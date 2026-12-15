@@ -1,0 +1,39 @@
+# Coworking dos crias
+
+Salão 3D online pra galera: cada um escolhe um personagem e um pet, anda pelo salão, conversa no chat, senta nas cadeiras, pega café, prega post-it no mural e coloca links na TV ao vivo.
+
+Feito com HTML + JS puro e Three.js, hospedado no **GitHub Pages**, usando o **Firebase** (login Google + Realtime Database) pra deixar tudo em tempo real.
+
+## Configurar (uma vez só)
+
+### 1. Firebase: dá pra usar o mesmo projeto do Gym Rats
+O Gym Rats usa o **Firestore**. Este jogo usa o **Realtime Database**, que é outro banco com regras próprias, então um não mexe no outro. O login Google e o domínio `devtheodorich.github.io` já estão liberados lá.
+
+1. Abra https://console.firebase.google.com e entre no projeto do Gym Rats.
+2. **Build > Realtime Database > Create database**. Escolha a localização (pode ser `us-central1`) e comece em **modo bloqueado (locked mode)**.
+3. Na aba **Rules** do Realtime Database, apague o que tiver, cole o conteúdo de `database.rules.json` e clique em **Publish**.
+4. **Configurações do projeto (engrenagem) > Seus apps**: abra o app da Web que já existe e copie o `firebaseConfig`. Agora ele traz uma linha a mais, o `databaseURL`.
+5. Cole esses valores em `firebase-config.js` e faça commit.
+
+Se preferir um projeto separado, faça o mesmo num projeto novo e, antes, ative o login Google em **Authentication > Sign-in method > Google**.
+
+### 2. GitHub Pages
+1. Crie o repositório (ex.: `coworking-dos-crias`) e suba todos os arquivos desta pasta.
+2. **Settings > Pages > Source: Deploy from a branch > main / (root)** e salve.
+3. Em 1 ou 2 minutos o jogo fica em `https://devtheodorich.github.io/coworking-dos-crias/`.
+
+### 3. Liberar o domínio no login (só se for um projeto novo)
+No Firebase: **Authentication > Settings > Authorized domains > Add domain** e adicione `devtheodorich.github.io`.
+
+### 4. Mandar pra galera
+Mande o link. Cada um entra com a conta Google, escolhe apelido, personagem e pet, e pronto.
+
+## Arquivos
+- `index.html`: o jogo inteiro (mapa 3D, personagens, chat, mural, TV)
+- `coworking-net.js`: login Google e a parte em tempo real (quem está no salão, mural e TV)
+- `firebase-config.js`: as chaves públicas do seu projeto Firebase (não são senha)
+- `database.rules.json`: regras de segurança. Só quem está logado lê e escreve, cada um só mexe na própria presença e só apaga os próprios recados.
+
+## Limites
+- O chat não fica salvo: quem chega depois só vê as mensagens a partir daí. O mural e a TV ficam salvos.
+- O plano grátis do Firebase (Spark) aceita até 100 pessoas conectadas ao mesmo tempo, mais que suficiente pra galera.
