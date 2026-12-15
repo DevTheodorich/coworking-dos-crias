@@ -1,12 +1,12 @@
-// Cole aqui o firebaseConfig do seu projeto (Configurações do projeto > Seus apps > app da Web).
-// Essas chaves são públicas (não são senha). Quem protege os dados são as regras em database.rules.json.
-// IMPORTANTE: o databaseURL só aparece depois que você cria o Realtime Database.
+// Configuração pública do projeto Firebase "gym-rats" (o mesmo do Gym Rats).
+// O Gym Rats usa o Firestore; este jogo usa o Realtime Database. Um não mexe no outro.
+// Esses valores não são senha: quem protege os dados são as regras em database.rules.json.
 window.FIREBASE_CONFIG = {
-  apiKey: "COLE_AQUI",
-  authDomain: "COLE_AQUI.firebaseapp.com",
-  databaseURL: "COLE_AQUI",
-  projectId: "COLE_AQUI",
-  storageBucket: "COLE_AQUI.appspot.com",
-  messagingSenderId: "COLE_AQUI",
-  appId: "COLE_AQUI"
+  apiKey: "AIzaSyD3LEDYZJwsTMVJGj1k4phasbLiCeoWNZw",
+  authDomain: "gym-rats-f893c.firebaseapp.com",
+  databaseURL: "https://gym-rats-f893c-default-rtdb.firebaseio.com",
+  projectId: "gym-rats-f893c",
+  storageBucket: "gym-rats-f893c.firebasestorage.app",
+  messagingSenderId: "659581729145",
+  appId: "1:659581729145:web:61e0525d842aa7b80017a8"
 };
