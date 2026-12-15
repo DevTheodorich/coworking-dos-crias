@@ -50,7 +50,7 @@
       ".read": "auth != null",
       "now": {
         ".write": "auth != null",
-        ".validate": "!newData.exists() || (newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500 && newData.child('uid').val() === auth.uid)"
+        ".validate": "!newData.exists() || (newData.child('uid').val() === auth.uid && ((newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500) || (newData.child('mode').val() === 'screen' && newData.child('share').val() === auth.uid)))"
       }
     },
     "sug": {

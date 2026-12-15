@@ -283,7 +283,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <div class="ov" id="tv2Ov"><div class="card">
   <button class="x" id="tv2X">Fechar</button>
   <h2>TV dos chamados</h2>
-  <p>Deixa um site aberto direto nessa TV, tipo o painel de chamados, pra galera não perder o foco.</p>
+  <p>Deixa um site aberto direto nessa TV, tipo o painel de chamados, ou compartilha a sua tela aqui pra todo mundo ver enquanto você faz outras coisas.</p>
   <p class="warn">Atenção: todo mundo que entra no coworking vê essa TV, inclusive amigos de fora do trabalho. Não coloque nada confidencial. Sistemas internos (como o GLPI da empresa) só aparecem pra quem estiver na rede do trabalho e logado neles, e muitos bloqueiam aparecer dentro de outro site.</p>
   <div id="tv2Cur"></div>
   <label for="tv2Url">Link do site</label>
@@ -293,6 +293,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <label for="tv2Ref">Atualizar a página</label>
   <select id="tv2Ref"><option value="1">A cada 1 minuto</option><option value="2" selected>A cada 2 minutos</option><option value="5">A cada 5 minutos</option><option value="0">Não atualizar</option></select>
   <button class="go" id="tv2Send">Colocar na TV dos chamados</button>
+  <button class="go" id="tv2Share" style="background:#2fa34f">Compartilhar minha tela nesta TV</button>
   <button class="go ghost" id="tv2Off" hidden>Desligar a TV dos chamados</button>
   <p class="tverr" id="tv2Err" role="status"></p>
 </div></div>
@@ -330,8 +331,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=9"></script>
-<script src="coworking-net.js?v=9"></script>
+<script src="firebase-config.js?v=10"></script>
+<script src="coworking-net.js?v=10"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -560,6 +561,7 @@ function updSeatBar(){
   $('#csSeatBtn').hidden=!gamer;$('#shareBtn').hidden=!!(gamer&&!sharing);if(gamer&&!sharing){$('#seatTxt').textContent='PC gamer';return}
   $('#shareBtn').textContent=sharing?'Parar de compartilhar':'Compartilhar minha tela';$('#shareBtn').classList.toggle('stop',sharing);
   if(!sharing)$('#seatTxt').textContent='Notebook da mesa';
+  else if(tv2&&tv2.mode==='screen'&&share&&tv2.share===share.key&&!/assistindo/.test($('#seatTxt').textContent))$('#seatTxt').textContent='Compartilhando na TV dos chamados';
 }
 function renderShares(){
   const el=$('#shareList');el.textContent='';let k=0;
@@ -573,6 +575,8 @@ function openWatch(id){
   if(!share||!shareList[id])return;if(watchId)closeWatch();
   watchId=id;busy=true;held=[];const v=$('#wVid');v.volume=store.get('cw.wVol',80)/100;$('#wVol').value=Math.round(v.volume*100);
   $('#wTitle').textContent='Tela de '+String(shareList[id].n||'Alguém').slice(0,16);$('#wSt').textContent='Conectando…';$('#watchOv').classList.add('on');
+  const tvv=tv2&&tv2.mode==='screen'&&tv2.share===id&&tv2Box&&tv2Box.querySelector('video');
+  if(tvv&&tvv.srcObject){v.srcObject=tvv.srcObject;v.play().catch(()=>{});$('#wSt').textContent='Ao vivo';viewStop=()=>{v.srcObject=null};renderShares();return}
   viewStop=share.watch(id,v,st=>{$('#wSt').textContent=st==='ok'||st==='connected'?'Ao vivo':st==='failed'?'Não deu pra conectar. A rede de um de vocês pode estar bloqueando (comum em redes de empresa).':st==='denied'?'Sem permissão pra assistir.':'Conectando…'});
   renderShares();
 }
@@ -586,9 +590,9 @@ $('#shareBtn').addEventListener('click',e=>{e.target.blur();if(!share)return;
     .catch(err=>{if(err&&err.name!=='NotAllowedError'&&err.name!=='AbortError')say2('Não deu pra compartilhar a tela: '+(err.message||err.name))});
 });
 window.cwShareReady&&window.cwShareReady.then(sh=>{share=sh;
-  sh.onList(l=>{shareList=l||{};renderShares()});
-  sh.onViewers(n=>{if(sharing)$('#seatTxt').textContent=n?`Compartilhando · ${n} assistindo`:'Compartilhando · ninguém assistindo ainda'});
-  sh.onStop(()=>{sharing=false;updSeatBar();pub();speak('parou de compartilhar a tela',true)});
+  sh.onList(l=>{shareList=l||{};renderShares();applyTV2()});
+  sh.onViewers(n=>{if(sharing){const onTv=tv2&&tv2.mode==='screen'&&tv2.share===sh.key;$('#seatTxt').textContent=(onTv?'Na TV dos chamados':'Compartilhando')+(n?` · ${n} assistindo`:' · ninguém assistindo ainda')}});
+  sh.onStop(()=>{sharing=false;updSeatBar();pub();speak('parou de compartilhar a tela',true);if(db&&tv2&&tv2.mode==='screen'&&tv2.share===sh.key)db.doc('tv2/now').delete().catch(()=>{})});
   updSeatBar();
 });
 addEventListener('beforeunload',()=>{if(share&&sharing)share.stop()});
@@ -628,20 +632,35 @@ function drawTV2(){
   g.globalAlpha=.08;g.fillStyle='#fff';for(let y=0;y<H;y+=4)g.fillRect(0,y,W,1);g.globalAlpha=1;g.textBaseline='top';
   g.fillStyle='#5be07a';g.font=`700 40px ${F}`;g.fillText('Painel de chamados',36,90);
   g.fillStyle='#c9f2d4';g.font=`500 24px ${F}`;
-  if(tv2){g.fillText(host(tv2.url),36,150);g.fillText(`por ${tv2.by}`,36,184)}else{g.fillText('Chegue na TV e aperte E pra',36,150);g.fillText('colocar o site dos chamados',36,184)}
+  if(tv2&&tv2.mode==='screen'){g.fillText(`Tela de ${tv2.by}`,36,150);g.fillText(shareList[tv2.share]?'Conectando…':'O compartilhamento terminou',36,184)}
+  else if(tv2){g.fillText(host(tv2.url),36,150);g.fillText(`por ${tv2.by}`,36,184)}else{g.fillText('Chegue na TV e aperte E pra',36,150);g.fillText('colocar o site ou sua tela',36,184)}
   if(tv2Tex)tv2Tex.needsUpdate=true;
 }
+let tv2View=null;
 function applyTV2(){
-  if(!tv2Box)return;const key=tv2?tv2.url+'|'+tv2.at+'|'+tv2.ref:'';if(key===tv2Key)return;tv2Key=key;
-  tv2Box.textContent='';clearInterval(tv2Timer);tv2Obj.visible=!!tv2;if(!tv2)return;
+  if(!tv2Box)return;
+  const live=tv2&&tv2.mode==='screen'&&!!shareList[tv2.share];
+  const key=!tv2?'':tv2.mode==='screen'?'scr|'+tv2.share+'|'+tv2.at+'|'+live:tv2.url+'|'+tv2.at+'|'+tv2.ref;
+  if(key===tv2Key)return;tv2Key=key;drawTV2();
+  if(tv2View){tv2View();tv2View=null}tv2Box.textContent='';clearInterval(tv2Timer);
+  tv2Obj.visible=!!tv2&&(tv2.mode!=='screen'||live);if(!tv2Obj.visible)return;
+  if(tv2.mode==='screen'){
+    const v=document.createElement('video');v.autoplay=true;v.muted=true;v.playsInline=true;v.style.cssText='width:768px;height:432px;object-fit:contain;background:#000;display:block';tv2Box.append(v);
+    if(share&&tv2.share===share.key&&share.getStream()){v.srcObject=share.getStream();v.play().catch(()=>{})}
+    else if(share){tv2View=share.watch(tv2.share,v,()=>{})}
+    return;
+  }
   const fr=document.createElement('iframe');fr.src=tv2.url;fr.referrerPolicy='no-referrer';fr.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');tv2Box.append(fr);
   if(tv2.ref>0)tv2Timer=setInterval(()=>{try{fr.src=tv2.url}catch(e){}},tv2.ref*60000);
 }
 function renderTV2Panel(){
   const cur=$('#tv2Cur');cur.textContent='';
+  const mineScreen=tv2&&tv2.mode==='screen'&&share&&tv2.share===share.key&&sharing;
   if(!tv2){const p=document.createElement('p');p.className='empty';p.textContent='A TV dos chamados está desligada.';cur.append(p)}
+  else if(tv2.mode==='screen'){const b=document.createElement('div');b.className='tvnow';b.style.background='#14301f';const t=document.createElement('strong');t.textContent=mineScreen?'Sua tela está nesta TV':`Tela de ${tv2.by} ao vivo`;const h=document.createElement('small');h.textContent=mineScreen?'Pode andar pelo salão e usar outras janelas. Só não feche esta aba do coworking.':shareList[tv2.share]?'Compartilhamento de tela':'O compartilhamento terminou';b.append(t,h);cur.append(b)}
   else{const b=document.createElement('div');b.className='tvnow';b.style.background='#14301f';const t=document.createElement('strong');t.textContent=tv2.title;const h=document.createElement('small');h.textContent=`${host(tv2.url)} · por ${tv2.by} · ${tv2.ref?'atualiza a cada '+tv2.ref+' min':'sem atualização automática'}`;const a=document.createElement('a');a.href=tv2.url;a.target='_blank';a.rel='noopener noreferrer';a.className='go';a.textContent='Abrir o site';b.append(t,h,a);cur.append(b)}
-  $('#tv2Off').hidden=!tv2;$('#tv2Err').textContent='';
+  $('#tv2Off').hidden=!tv2;$('#tv2Off').textContent=mineScreen?'Parar de compartilhar na TV':'Desligar a TV dos chamados';$('#tv2Err').textContent='';
+  $('#tv2Share').hidden=!(share&&share.canShare)||mineScreen;
 }
 function openTV2(){busy=true;held=[];renderTV2Panel();$('#tv2Ov').classList.add('on')}
 function closeTV2(){$('#tv2Ov').classList.remove('on');busy=false}
@@ -1328,7 +1347,15 @@ $('#tv2Send').addEventListener('click',()=>{
     .then(()=>{$('#tv2Url').value='';$('#tv2Title').value='';closeTV2();speak('colocou um site na TV dos chamados',true)})
     .catch(()=>{$('#tv2Err').textContent='Não deu pra mudar a TV. Tente de novo.'}).finally(()=>$('#tv2Send').disabled=false);
 });
-$('#tv2Off').addEventListener('click',()=>{if(db)db.doc('tv2/now').delete().then(renderTV2Panel).catch(()=>{$('#tv2Err').textContent='Não deu pra desligar.'})});
+$('#tv2Off').addEventListener('click',()=>{if(!db)return;const mine2=tv2&&tv2.mode==='screen'&&share&&tv2.share===share.key;db.doc('tv2/now').delete().then(()=>{if(mine2&&sharing)share.stop();renderTV2Panel()}).catch(()=>{$('#tv2Err').textContent='Não deu pra desligar.'})});
+$('#tv2Share').addEventListener('click',()=>{if(!share||!db)return;
+  const go=()=>db.doc('tv2/now').set({mode:'screen',share:share.key,title:'Tela de '+(me?.n||'alguém'),by:me?.n||'Alguém',at:Date.now()})
+    .then(()=>{closeTV2();tv2Key='';applyTV2();speak('compartilhou a tela na TV dos chamados',true);say2('Sua tela está na TV dos chamados. Pode andar pelo salão e usar outras janelas à vontade: só não feche esta aba do coworking. Pra parar, use o botão lá em cima ou volte na TV.')})
+    .catch(()=>{$('#tv2Err').textContent='Não deu pra colocar sua tela na TV.'});
+  if(sharing){go();return}
+  share.start({n:me?.n}).then(()=>{sharing=true;updSeatBar();$('#seatTxt').textContent='Compartilhando na TV dos chamados';pub();go()})
+    .catch(err=>{if(err&&err.name!=='NotAllowedError'&&err.name!=='AbortError')$('#tv2Err').textContent='Não deu pra compartilhar: '+(err.message||err.name)});
+});
 function tvErr(m){$('#tvErr').textContent=m}
 $('#tvSend').addEventListener('click',()=>{
   let u=$('#tvUrl').value.trim();if(!u){$('#tvUrl').focus();return}
@@ -1355,19 +1382,19 @@ $('#tvOff').addEventListener('click',()=>{if(!db)return;db.doc('tv/now').delete(
   try{db=await window.claude?.use('db')}catch(e){db=null}
   if(db){let tm=setTimeout(()=>{muralErr='O mural está demorando pra carregar.';renderMural()},10000);
     try{db.doc('cs/now').onSnapshot(snap=>{const v=snap.exists?snap.data()||{}:null;
-      const nv=v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now()}:null;
+      const nv=v&&v.mode==='screen'&&typeof v.share==='string'?{mode:'screen',share:v.share.slice(0,128),url:'',title:String(v.title||'Tela').slice(0,60),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),ref:0}:v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now()}:null;
       const ch=(nv&&nv.url+nv.at)!==(csNow&&csNow.url+csNow.at);csNow=nv;if(ch&&!csFirst&&nv)addMsg('',null,`${nv.by} definiu o servidor de CS da galera. Chega no canto do CS pra entrar.`,true);csFirst=false;
       if($('#csOv').classList.contains('on'))renderCS()},()=>{})}catch(e){}
     try{myUid=await user?.id?.()}catch(e){}
     try{db.collection('sug').orderBy('at','desc').limit(100).onSnapshot(s=>{sugs=s.docs.map(d=>{const v=d.data()||{};return{id:d.id,t:String(v.t||'').slice(0,240),n:String(v.n||'Alguém').slice(0,16),at:+v.at||0,uid:typeof v.uid==='string'?v.uid:''}});if($('#sugOv').classList.contains('on'))renderSug()},()=>{})}catch(e){}
     try{db.doc('sugv').onSnapshot(snap=>{const v=snap.exists?snap.data()||{}:{};sugVotes=v&&typeof v==='object'?v:{};if($('#sugOv').classList.contains('on'))renderSug()},()=>{})}catch(e){}
     try{db.doc('tv2/now').onSnapshot(snap=>{const v=snap.exists?snap.data()||{}:null;
-      const nv=v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),title:String(v.title||'').slice(0,60)||host(v.url),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),ref:[0,1,2,5].includes(+v.ref)?+v.ref:2}:null;
-      const ch=(nv&&nv.url+nv.at)!==(tv2&&tv2.url+tv2.at);tv2=nv;drawTV2();applyTV2();if(ch&&!tv2First&&nv)addMsg('',null,`${nv.by} colocou na TV dos chamados: ${nv.title}`,true);tv2First=false;
+      const nv=v&&v.mode==='screen'&&typeof v.share==='string'?{mode:'screen',share:v.share.slice(0,128),url:'',title:String(v.title||'Tela').slice(0,60),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),ref:0}:v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),title:String(v.title||'').slice(0,60)||host(v.url),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),ref:[0,1,2,5].includes(+v.ref)?+v.ref:2}:null;
+      const ch=(nv&&nv.url+nv.share+nv.at)!==(tv2&&tv2.url+tv2.share+tv2.at);tv2=nv;tv2Key='';applyTV2();drawTV2();if(ch&&!tv2First&&nv)addMsg('',null,nv.mode==='screen'?`${nv.by} está compartilhando a tela na TV dos chamados`:`${nv.by} colocou na TV dos chamados: ${nv.title}`,true);tv2First=false;
       if($('#tv2Ov').classList.contains('on'))renderTV2Panel()},()=>{})}catch(e){}
     try{db.doc('tv/now').onSnapshot(snap=>{
       const v=snap.exists?snap.data()||{}:null;
-      const nv=v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),title:String(v.title||'').slice(0,60)||host(v.url),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),kind:v.kind==='yt'&&typeof v.vid==='string'&&/^[\w-]{6,20}$/.test(v.vid)?'yt':'web',vid:typeof v.vid==='string'?v.vid:null,start:+v.start||+v.at||Date.now(),paused:v.paused===true,pos:+v.pos||0}:null;
+      const nv=v&&v.mode==='screen'&&typeof v.share==='string'?{mode:'screen',share:v.share.slice(0,128),url:'',title:String(v.title||'Tela').slice(0,60),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),ref:0}:v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),title:String(v.title||'').slice(0,60)||host(v.url),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),kind:v.kind==='yt'&&typeof v.vid==='string'&&/^[\w-]{6,20}$/.test(v.vid)?'yt':'web',vid:typeof v.vid==='string'?v.vid:null,start:+v.start||+v.at||Date.now(),paused:v.paused===true,pos:+v.pos||0}:null;
       const newLink=(nv&&nv.url+nv.at)!==(tv&&tv.url+tv.at);tv=nv;drawTV();applyTV();
       if(newLink&&!tvFirst)addMsg('',null,tv?`${tv.by} colocou na TV: ${tv.title}`:'A TV foi desligada',true);
       tvFirst=false;if($('#tvOv').classList.contains('on'))renderTVPanel();

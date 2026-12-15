@@ -158,7 +158,7 @@
       }).catch(()=>onState&&onState('denied'));
       return()=>{done=true;oRef.off();cRef.off();try{pc.close()}catch(e){}vRef.remove().catch(()=>{});vRef.onDisconnect().cancel();video.srcObject=null};
     }
-    return{key,start,stop,watch,canShare:!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia),isSharing:()=>!!stream,
+    return{key,start,stop,watch,getStream:()=>stream,canShare:!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia),isSharing:()=>!!stream,
       onList(h){listH.push(h);h(shares)},onViewers(h){countH=h},onStop(h){stopH=h}};
   }
   window.cwShareReady=authReady.then(u=>makeShare(u,u.uid));
