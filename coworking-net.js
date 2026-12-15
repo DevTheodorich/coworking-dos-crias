@@ -1,4 +1,4 @@
-/* Coworking dos crias — camada de rede no Firebase (login Google + Realtime Database).
+/* Coworking dos crias — camada de rede no Firebase (login com nick e senha, ou Google, + Realtime Database).
    Imita a mesma interface que o jogo usava no Claude (window.claude.use('room'|'db'|'user')),
    então o index.html quase não muda. */
 (function(){
@@ -7,7 +7,13 @@
 
   // ---------- tela de login ----------
   const ov=document.createElement('div');ov.className='ov';ov.id='loginOv';ov.style.zIndex='20';ov.style.background='#191a24';
-  ov.innerHTML='<div class="card" style="text-align:center"><h2>Coworking dos crias</h2><p id="lgP">Entre com sua conta Google pra encontrar a galera no salão.</p><button class="go" id="lgBtn">Entrar com Google</button><p id="lgErr" style="color:#b3261e;margin:12px 0 0;min-height:1.2em"></p></div>';
+  ov.innerHTML='<div class="card" style="text-align:center"><h2>Coworking dos crias</h2>'+
+    '<p id="lgP">Entre com seu nick e senha. Se é sua primeira vez, crie a conta: seu boneco e seu pet ficam salvos nela.</p>'+
+    '<form id="lgForm" style="text-align:left" autocomplete="on"><label for="lgNick">Nick</label><input type="text" id="lgNick" maxlength="16" autocomplete="username" placeholder="Ex.: ze_da_infra">'+
+    '<label for="lgPass">Senha</label><input type="password" id="lgPass" maxlength="64" autocomplete="current-password" placeholder="Pelo menos 6 caracteres">'+
+    '<div class="row2" style="margin-top:12px"><button type="submit" class="go" id="lgIn" style="margin:0">Entrar</button><button type="button" class="go ghost" id="lgNew" style="margin:0">Criar conta</button></div></form>'+
+    '<p id="lgErr" role="status" style="color:#b3261e;margin:12px 0 0;min-height:1.2em"></p>'+
+    '<button type="button" id="lgBtn" style="background:none;border:0;color:#8a8fa3;text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;margin-top:6px">Entrar com Google</button></div>';
   document.body.append(ov);
   const lgErr=t=>{$('#lgErr').textContent=t};
 
@@ -27,12 +33,34 @@
 
   auth.onAuthStateChanged(u=>{
     if(u){
-      me=u;ov.classList.remove('on');resolveAuth(u);
-      // sugere o primeiro nome do Google como apelido
-      try{if(!localStorage.getItem('vila.me')){const n=$('#nick');if(n&&!n.value)n.value=(u.displayName||'').split(' ')[0].slice(0,16)}}catch(e){}
+      me=u;ov.classList.remove('on');window.cwUid=u.uid;
+      const nick=pendingNick||(u.displayName||'').split(' ')[0].slice(0,16);
+      // boneco salvo na conta: carrega de qualquer aparelho
+      rtdb.ref('perfis/'+u.uid).once('value').then(s=>s.val(),()=>null).then(prof=>{
+        window.cwLastProfile={uid:u.uid,prof:prof&&typeof prof==='object'?prof:null,nick};window.dispatchEvent(new CustomEvent('cw-profile',{detail:window.cwLastProfile}));
+        resolveAuth(u);
+      });
       if(!$('#logoutBtn')){const b=document.createElement('button');b.className='hbtn';b.id='logoutBtn';b.textContent='Sair';b.onclick=()=>auth.signOut().then(()=>location.reload());$('header').append(b)}
     }else ov.classList.add('on');
   });
+  // ---------- login com nick + senha (vira um e-mail interno, ninguém vê) ----------
+  let pendingNick='';
+  const slug=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,'_').replace(/[^a-z0-9_.-]/g,'');
+  const MSG={'auth/email-already-in-use':'Esse nick já tem dono. Se é seu, clique em Entrar.','auth/weak-password':'A senha precisa ter pelo menos 6 caracteres.',
+    'auth/invalid-credential':'Nick ou senha errados.','auth/invalid-login-credentials':'Nick ou senha errados.','auth/wrong-password':'Nick ou senha errados.','auth/user-not-found':'Esse nick não existe ainda. Clique em Criar conta.',
+    'auth/too-many-requests':'Muitas tentativas. Espera um pouquinho e tenta de novo.','auth/operation-not-allowed':'O login por senha ainda não foi ligado no Firebase.','auth/network-request-failed':'Sem internet agora.'};
+  function nickLogin(create){
+    lgErr('');const raw=$('#lgNick').value.trim(),pw=$('#lgPass').value,sl=slug(raw);
+    if(sl.length<3){lgErr('O nick precisa ter pelo menos 3 letras ou números.');$('#lgNick').focus();return}
+    if(pw.length<6){lgErr('A senha precisa ter pelo menos 6 caracteres.');$('#lgPass').focus();return}
+    const email=sl+'@jogador.coworkingdoscrias.com';pendingNick=raw.slice(0,16);
+    $('#lgIn').disabled=$('#lgNew').disabled=true;
+    const p=create?auth.createUserWithEmailAndPassword(email,pw).then(c=>c.user.updateProfile({displayName:raw.slice(0,16)}).catch(()=>{})):auth.signInWithEmailAndPassword(email,pw);
+    p.catch(e=>lgErr(MSG[e&&e.code]||('Não deu pra entrar: '+(e&&(e.code||e.message))))).finally(()=>{$('#lgIn').disabled=$('#lgNew').disabled=false});
+  }
+  $('#lgForm').addEventListener('submit',e=>{e.preventDefault();nickLogin(false)});
+  $('#lgNew').addEventListener('click',()=>nickLogin(true));
+  window.cwSaveProfile=d=>{if(!me)return Promise.resolve();const v={n:String(d.n||'').slice(0,16),c:d.c|0,p:d.p|0,m:d.m|0,k:d.k|0,pn:String(d.pn||'').slice(0,14),at:firebase.database.ServerValue.TIMESTAMP};return rtdb.ref('perfis/'+me.uid).set(v).catch(()=>{})};
   $('#lgBtn').addEventListener('click',()=>{
     lgErr('');const prov=new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(prov).catch(e=>{

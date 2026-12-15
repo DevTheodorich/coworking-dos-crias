@@ -96,6 +96,13 @@
         ".write": "(auth != null && !root.child('bans').child(auth.uid).exists()) || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
         ".validate": "!newData.exists() || (newData.child('vid').isString() && newData.child('vid').val().length <= 20 && newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500)"
       }
+    },
+    "perfis": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 16 && newData.child('pn').isString() && newData.child('pn').val().length <= 14"
+      }
     }
   }
 }

@@ -147,7 +147,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 .card h2{font:700 30px/1.05 var(--px);margin:0 0 6px}
 .card p{margin:0 0 14px;color:#4a4b5c}
 .card label{font:600 15px var(--px);display:block;margin:14px 0 6px}
-.card input[type=text],.card textarea{width:100%;border:3px solid #1b1b22;border-radius:8px;padding:10px 12px;font-size:16px;background:#fff;color:#1b1b22}
+.card input[type=text],.card input[type=password],.card textarea{width:100%;border:3px solid #1b1b22;border-radius:8px;padding:10px 12px;font-size:16px;background:#fff;color:#1b1b22}
 .sw{display:flex;gap:8px;flex-wrap:wrap}
 .sw button{width:44px;height:44px;border-radius:50%;border:3px solid #1b1b22}
 .sw button[aria-pressed=true]{box-shadow:0 0 0 4px #fbfaf5,0 0 0 7px #1b1b22}
@@ -380,8 +380,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=12"></script>
-<script src="coworking-net.js?v=12"></script>
+<script src="firebase-config.js?v=13"></script>
+<script src="coworking-net.js?v=13"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -1470,7 +1470,7 @@ function buildJoin(){
 function openJoin(){pick={c:me?.c??0,p:me?.p??0,m:me?.m??0,k:me?.k??0};$('#nick').value=me?.n||'';$('#petName').value=me?.pn||'';buildJoin();$('#joinOv').classList.add('on');setTimeout(()=>$('#nick').focus(),50)}
 $('#goBtn').addEventListener('click',()=>{
   const n=$('#nick').value.trim().slice(0,16);if(!n){$('#nick').focus();$('#nick').placeholder='Escolha um apelido primeiro';return}
-  const first=!me;me={n,c:pick.c,p:pick.p,m:pick.m,k:pick.k,pn:$('#petName').value.trim().slice(0,14)};store.set('vila.me',me);$('#joinOv').classList.remove('on');renderPeople();pub();
+  const first=!me;me={n,c:pick.c,p:pick.p,m:pick.m,k:pick.k,pn:$('#petName').value.trim().slice(0,14)};store.set('vila.me',me);store.set('vila.meUid',window.cwUid||'');window.cwSaveProfile&&window.cwSaveProfile(me);$('#joinOv').classList.remove('on');renderPeople();pub();
   if(first)say2(`Oi, ${n}! Você e ${['o gato','o cachorro','o jabuti'][me.p]}${me.pn?' '+me.pn:''} chegaram no salão. Fale com a placa perto da entrada pra ver os comandos.`);
 });
 $('#nick').addEventListener('keydown',e=>{if(e.key==='Enter')$('#goBtn').click()});
@@ -1614,6 +1614,18 @@ $('#tvRestart').addEventListener('click',()=>tvState({paused:false,pos:0,start:s
 $('#tvOff').addEventListener('click',()=>{if(!db)return;db.doc('tv/now').delete().then(()=>{renderTVPanel()}).catch(()=>tvErr('Não deu pra desligar a TV.'))});
 ['tvUrl','tvTitle'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')$('#tvSend').click()}));
 
+/* ---------- perfil salvo na conta ---------- */
+function onProfile(d){
+  const {uid,prof,nick}=d||{};const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b?v:0;
+  if(prof&&typeof prof.n==='string'&&prof.n.trim()){
+    me={n:prof.n.slice(0,16),c:int(prof.c,0,5),p:int(prof.p,0,2),m:int(prof.m,0,3),k:int(prof.k,0,3),pn:typeof prof.pn==='string'?prof.pn.slice(0,14):''};
+    store.set('vila.me',me);store.set('vila.meUid',uid);$('#joinOv').classList.remove('on');renderPeople();pub();return}
+  const owner=store.get('vila.meUid',null);
+  if(me&&(owner===uid||owner===null)){store.set('vila.meUid',uid);window.cwSaveProfile&&window.cwSaveProfile(me);return}
+  // boneco deste navegador é de outra conta: começa um novo
+  me=null;store.set('vila.me',null);openJoin();if(nick&&!$('#nick').value)$('#nick').value=nick;
+}
+window.addEventListener('cw-profile',e=>onProfile(e.detail));
 /* ---------- capacidades ---------- */
 (async()=>{
   try{user=await window.claude?.use('user');canEdit=!!(await user?.canEdit?.())}catch(e){}
@@ -1661,7 +1673,7 @@ $('#tvOff').addEventListener('click',()=>{if(!db)return;db.doc('tv/now').delete(
 /* ---------- início ---------- */
 try{init3D()}catch(e){console.error(e);R=null;say2('Seu navegador não conseguiu abrir o modo 3D (WebGL). O chat e o mural continuam funcionando.')}
 renderPeople();
-if(!me)openJoin();
+if(window.cwLastProfile)onProfile(window.cwLastProfile);else if(!me)openJoin();
 requestAnimationFrame(loop);
 }
 </script>
