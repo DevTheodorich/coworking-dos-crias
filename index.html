@@ -41,6 +41,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
   <span class="chip" id="status"><span class="dot off"></span><span id="stTxt">Conectando…</span></span>
   <span class="sp"></span>
   <button class="hbtn" id="dexBtn" hidden>Coleção</button>
+  <button class="hbtn" id="admBtn" hidden style="background:#1b1b22;color:#ffcb3d">Admin</button>
   <button class="hbtn" id="fpBtn" title="Tecla V">1ª pessoa</button>
   <button class="hbtn" id="editBtn">Personagem</button>
 </header>
@@ -208,6 +209,14 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 .sg button{border:2px solid #1b1b22;border-radius:8px;background:#fff;font:700 14px var(--px);padding:6px 9px;min-width:54px;color:#1b1b22}
 .sg button.on{background:#2fa34f;color:#fff}
 .sg .del{min-width:0;border:0;background:none;font-size:18px;padding:2px 6px}
+.admlist{display:flex;flex-direction:column;gap:6px}
+.admrow{display:flex;align-items:center;gap:8px;background:#eef0f6;border:2px solid #1b1b22;border-radius:10px;padding:6px 6px 6px 10px}
+.admrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admrow button,.admgrid button{border:2px solid #1b1b22;border-radius:8px;background:#fff;font:700 13px var(--px);padding:7px 9px;color:#1b1b22}
+.admrow button.red,.admgrid button.sure{background:var(--red);color:#fff}
+.admgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admtip{font-size:13px;margin-top:10px!important}
+.pp.adm{cursor:pointer}
 .go.ghost{background:#fff;color:#1b1b22;margin-top:10px}
 .tverr{color:#b3261e;margin:10px 0 0;min-height:1.2em}
 .dex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -267,6 +276,31 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <h2>Você abriu em outro lugar</h2>
   <p>Sua conta entrou no coworking em outra aba ou aparelho, e cada pessoa tem um personagem só. Esta aba ficou em espera.</p>
   <button class="go" id="tabBtn">Usar o coworking aqui</button>
+</div></div>
+
+<div class="ov" id="admOv"><div class="card">
+  <button class="x" id="admX">Fechar</button>
+  <h2>Painel do admin</h2>
+  <p>Só a sua conta vê isso, e o Firebase só aceita essas ações vindas dela.</p>
+  <label>Na sala agora</label>
+  <div id="admPeople" class="admlist"></div>
+  <label>Banidos</label>
+  <div id="admBans" class="admlist"></div>
+  <label>Limpeza</label>
+  <div class="admgrid">
+    <button data-clear="mural">Apagar todos os recados do mural</button>
+    <button data-clear="sug">Apagar todas as sugestões</button>
+    <button data-clear="tvs">Desligar as TVs e o servidor de CS</button>
+    <button data-clear="ghosts">Remover bonecos antigos</button>
+  </div>
+  <p class="admtip">Recados e sugestões soltos dá pra apagar um por um no próprio mural, no ×.</p>
+  <p class="tverr" id="admErr" role="status"></p>
+</div></div>
+
+<div class="ov" id="kickOv" style="z-index:40"><div class="card" style="text-align:center">
+  <h2 id="kickT">Você foi expulso</h2>
+  <p id="kickP">Um admin te tirou do coworking.</p>
+  <button class="go" id="kickBtn">Entrar de novo</button>
 </div></div>
 
 <div class="ov" id="sugOv"><div class="card">
@@ -331,8 +365,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=10"></script>
-<script src="coworking-net.js?v=10"></script>
+<script src="firebase-config.js?v=11"></script>
+<script src="coworking-net.js?v=11"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -669,6 +703,36 @@ function closeTV2(){$('#tv2Ov').classList.remove('on');busy=false}
 addEventListener('cw-othertab',()=>{busy=true;held=[];fpKeys.clear();if(sharing&&share)share.stop();$('#tabOv').classList.add('on');setStatus(false,'Em outra aba')});
 $('#tabBtn').addEventListener('click',()=>{if(room&&room.reclaim){room.reclaim();pub()}$('#tabOv').classList.remove('on');busy=false;setStatus(true,'Online')});
 
+/* ---------- admin ---------- */
+let adm=null,banList={};
+function admRow(name,btns){const r=document.createElement('div');r.className='admrow';const sp=document.createElement('span');sp.textContent=name;r.append(sp);for(const [t,cls,fn] of btns){const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=fn;r.append(b)}return r}
+function renderAdm(){
+  if(!adm)return;const pe=$('#admPeople');pe.textContent='';let k=0;
+  for(const [id,o] of others){if(!o.n)continue;k++;
+    pe.append(admRow(o.n,[['Expulsar','',()=>adm.kick(id).then(()=>{addMsg('',null,`${o.n} foi expulso por um admin`,true);renderAdm()}).catch(()=>$('#admErr').textContent='Não deu pra expulsar.')],
+      ['Banir','red',()=>adm.ban(id,o.n).then(()=>{addMsg('',null,`${o.n} foi banido por um admin`,true);renderAdm()}).catch(()=>$('#admErr').textContent='Não deu pra banir.')]]))}
+  if(!k){const p=document.createElement('p');p.className='empty';p.textContent='Só você na sala.';pe.append(p)}
+  const bl=$('#admBans');bl.textContent='';const ids=Object.keys(banList);
+  for(const id of ids)bl.append(admRow(String(banList[id]&&banList[id].n||'Alguém'),[['Desbanir','',()=>adm.unban(id).catch(()=>$('#admErr').textContent='Não deu pra desbanir.')]]));
+  if(!ids.length){const p=document.createElement('p');p.className='empty';p.textContent='Ninguém banido.';bl.append(p)}
+}
+function openAdm(){if(!adm)return;busy=true;held=[];fpKeys.clear();$('#admErr').textContent='';document.querySelectorAll('.admgrid button').forEach(b=>{b.classList.remove('sure');b.textContent=b.dataset.t||b.textContent;b.dataset.t=b.textContent});renderAdm();$('#admOv').classList.add('on')}
+function closeAdm(){$('#admOv').classList.remove('on');busy=false}
+$('#admBtn').addEventListener('click',e=>{e.target.blur();openAdm()});
+$('#admX').addEventListener('click',closeAdm);
+document.querySelectorAll('.admgrid button').forEach(b=>b.addEventListener('click',()=>{
+  if(!adm)return;b.dataset.t=b.dataset.t||b.textContent;
+  if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tem certeza? Clique de novo';return}
+  b.classList.remove('sure');b.textContent=b.dataset.t;const w=b.dataset.clear;
+  const job=w==='mural'?adm.clear('mural'):w==='sug'?Promise.all([adm.clear('sug'),adm.clear('sugv')]):w==='tvs'?Promise.all([adm.clear('tv/now'),adm.clear('tv2/now'),adm.clear('cs/now')]):adm.cleanGhosts().then(n=>{$('#admErr').textContent=n?`${n} bonecos antigos removidos.`:'Não tinha boneco antigo.'});
+  job.then(()=>{if(w!=='ghosts')$('#admErr').textContent='Feito.'}).catch(()=>$('#admErr').textContent='Não deu. Confira se as regras do Firebase estão atualizadas.');
+}));
+window.cwAdminReady&&window.cwAdminReady.then(a=>{if(!a)return;adm=a;$('#admBtn').hidden=false;a.onBans(b=>{banList=b||{};if($('#admOv').classList.contains('on'))renderAdm()});renderPeople()});
+addEventListener('cw-kicked',e=>{const ban=e.detail&&e.detail.kind==='ban';busy=true;held=[];fpKeys.clear();if(sharing&&share)share.stop();
+  $('#kickT').textContent=ban?'Você foi banido':'Você foi expulso';$('#kickP').textContent=ban?'Um admin bloqueou sua conta no coworking.':'Um admin te tirou do coworking.';
+  $('#kickBtn').hidden=ban;$('#kickOv').classList.add('on');setStatus(false,ban?'Banido':'Expulso');others.clear();renderPeople()});
+$('#kickBtn').addEventListener('click',()=>location.reload());
+
 /* ---------- mural de sugestões ---------- */
 let sugs=[],sugVotes={},myUid=null;
 function renderSug(){
@@ -679,7 +743,7 @@ function renderSug(){
     const mine2=!!(myUid&&sugVotes[r.id]&&sugVotes[r.id][myUid]);const b=document.createElement('button');b.textContent=`▲ ${r.v}`;b.className=mine2?'on':'';b.setAttribute('aria-label',mine2?'Tirar voto':'Votar');
     b.onclick=()=>{if(!db||!myUid)return;const ref=db.doc('sugv/'+r.id+'/'+myUid);(mine2?ref.delete():ref.setRaw(true)).catch(()=>{$('#sugErr').textContent='Não deu pra votar agora.'})};
     d.append(t,b);
-    if(r.uid&&r.uid===myUid){const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label','Apagar sugestão');x.onclick=()=>db.doc('sug/'+r.id).delete().catch(()=>{});d.append(x)}
+    if((r.uid&&r.uid===myUid)||canEdit){const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label','Apagar sugestão');x.onclick=()=>db.doc('sug/'+r.id).delete().then(()=>{if(canEdit&&r.uid!==myUid)db.doc('sugv/'+r.id).delete().catch(()=>{})}).catch(()=>{});d.append(x)}
     el.append(d)}
 }
 function openSug(){busy=true;held=[];fpKeys.clear();renderSug();$('#sugOv').classList.add('on')}
@@ -1149,7 +1213,7 @@ function onPeer(p,isJoin){
 }
 function renderPeople(){
   const el=$('#people');el.textContent='';
-  const add=(n,c,you)=>{const s=document.createElement('span');s.className='pp';const i=document.createElement('i');i.style.background=COLORS[c];s.append(i,document.createTextNode(n));if(you){const sm=document.createElement('small');sm.textContent='você';s.append(sm)}el.append(s)};
+  const add=(n,c,you)=>{const s=document.createElement('span');s.className='pp'+(adm&&!you?' adm':'');if(adm&&!you)s.onclick=openAdm;const i=document.createElement('i');i.style.background=COLORS[c];s.append(i,document.createTextNode(n));if(you){const sm=document.createElement('small');sm.textContent='você';s.append(sm)}el.append(s)};
   if(me)add(me.n,me.c,true);
   let k=1;for(const o of others.values())if(o.n){add(o.n,o.c,false);k++}
   $('#whoH').textContent='No coworking agora · '+k;
@@ -1195,7 +1259,7 @@ function interact(){
 /* ---------- teclado / toque ---------- */
 const KEYS={ArrowDown:0,s:0,S:0,ArrowUp:1,w:1,W:1,ArrowLeft:2,a:2,A:2,ArrowRight:3,d:3,D:3};
 addEventListener('keydown',e=>{
-  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}if($('#csOv').classList.contains('on')){closeCS();return}if($('#tv2Ov').classList.contains('on')){closeTV2();return}if($('#sugOv').classList.contains('on')){if(!e.target.matches('textarea'))closeSug();else e.target.blur();return}document.querySelectorAll('.ov.on').forEach(o=>{if((o.id!=='joinOv'||me)&&o.id!=='tabOv')o.classList.remove('on')})}return}
+  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}if($('#csOv').classList.contains('on')){closeCS();return}if($('#tv2Ov').classList.contains('on')){closeTV2();return}if($('#admOv').classList.contains('on')){closeAdm();return}if($('#sugOv').classList.contains('on')){if(!e.target.matches('textarea'))closeSug();else e.target.blur();return}document.querySelectorAll('.ov.on').forEach(o=>{if((o.id!=='joinOv'||me)&&o.id!=='tabOv'&&o.id!=='kickOv')o.classList.remove('on')})}return}
   const typing=e.target.matches('input,textarea');
   if(typing){if(e.key==='Escape')e.target.blur();return}
   if(fp&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();fpKeys.add(e.code);return}

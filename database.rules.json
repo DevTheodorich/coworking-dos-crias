@@ -3,7 +3,7 @@
     "presence": {
       ".read": "auth != null",
       "$k": {
-        ".write": "auth != null && $k === auth.uid",
+        ".write": "(auth != null && $k === auth.uid && !root.child('bans').child(auth.uid).exists()) || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
         ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('x').isNumber() && newData.child('y').isNumber())"
       }
     },
@@ -13,21 +13,22 @@
         "at"
       ],
       "$id": {
-        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() === auth.uid))",
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && !root.child('bans').child(auth.uid).exists()) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true))))",
         ".validate": "!newData.exists() || (newData.child('t').isString() && newData.child('t').val().length <= 200 && newData.child('n').isString() && newData.child('at').isNumber())"
-      }
+      },
+      ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)"
     },
     "tv": {
       ".read": "auth != null",
       "now": {
-        ".write": "auth != null",
+        ".write": "(auth != null && !root.child('bans').child(auth.uid).exists()) || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
         ".validate": "!newData.exists() || (newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500 && newData.child('uid').val() === auth.uid)"
       }
     },
     "shares": {
       ".read": "auth != null",
       "$k": {
-        ".write": "auth != null && $k === auth.uid"
+        ".write": "(auth != null && $k === auth.uid && !root.child('bans').child(auth.uid).exists()) || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)"
       }
     },
     "rtc": {
@@ -42,14 +43,14 @@
     "cs": {
       ".read": "auth != null",
       "now": {
-        ".write": "auth != null",
+        ".write": "(auth != null && !root.child('bans').child(auth.uid).exists()) || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
         ".validate": "!newData.exists() || (newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500)"
       }
     },
     "tv2": {
       ".read": "auth != null",
       "now": {
-        ".write": "auth != null",
+        ".write": "(auth != null && !root.child('bans').child(auth.uid).exists()) || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
         ".validate": "!newData.exists() || (newData.child('uid').val() === auth.uid && ((newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500) || (newData.child('mode').val() === 'screen' && newData.child('share').val() === auth.uid)))"
       }
     },
@@ -59,17 +60,34 @@
         "at"
       ],
       "$id": {
-        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() === auth.uid))",
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && !root.child('bans').child(auth.uid).exists()) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true))))",
         ".validate": "!newData.exists() || (newData.child('t').isString() && newData.child('t').val().length <= 240 && newData.child('at').isNumber())"
-      }
+      },
+      ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)"
     },
     "sugv": {
       ".read": "auth != null",
       "$id": {
         "$uid": {
-          ".write": "auth != null && $uid === auth.uid",
+          ".write": "auth != null && $uid === auth.uid && !root.child('bans').child(auth.uid).exists()",
           ".validate": "!newData.exists() || newData.val() === true"
-        }
+        },
+        ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)"
+      },
+      ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)"
+    },
+    "kicks": {
+      ".read": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true))",
+        ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)"
+      }
+    },
+    "bans": {
+      ".read": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true))",
+        ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)"
       }
     }
   }

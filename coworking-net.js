@@ -48,10 +48,13 @@
   // Batimento a cada 20 s: quem some sem avisar (aba travada, internet caída) sai da sala em até 1 min.
   const tab=Math.random().toString(36).slice(2,8);
   let roomObj=null;
+  // Admin do jogo. As regras do Firebase (database.rules.json) checam o mesmo e-mail, então isso não dá pra burlar mexendo no código.
+  const ADMIN_EMAIL='migueldietrich@gmail.com';
+  const isAdmin=()=>!!(me&&me.email&&me.email.toLowerCase()===ADMIN_EMAIL&&me.emailVerified);
   function makeRoom(u){
     const key=u.uid,myRef=rtdb.ref('presence/'+key),pref=rtdb.ref('presence');
     const mine={},peers=new Map(),peerH=[],connH=[];
-    let pend={joined:[],updated:[],left:[]},sched=false,connected=false,wt=null,last=0,active=true,claim=window.serverNow?window.serverNow():Date.now();
+    let pend={joined:[],updated:[],left:[]},sched=false,connected=false,wt=null,last=0,active=true,kicked=false,claim=window.serverNow?window.serverNow():Date.now();const started=Date.now();
     const now=()=>window.serverNow?window.serverNow():Date.now();
     const STALE=70000;
     const fresh=v=>!!v&&typeof v==='object'&&(typeof v.hb!=='number'||now()-v.hb<STALE);
@@ -66,7 +69,11 @@
     pref.on('child_removed',s=>{const p=peers.get(s.key);if(p){peers.delete(s.key);q('left',p)}});
     setInterval(()=>{for(const [k,p] of peers)if(k!==key&&!fresh(p.presence)){peers.delete(k);q('left',p)}},10000);
     // outra aba/aparelho da mesma conta assumiu?
-    myRef.on('value',s=>{const v=s.val();if(active&&v&&v.tab&&v.tab!==tab&&(+v.claim||0)>=claim){active=false;try{myRef.onDisconnect().cancel()}catch(e){}window.dispatchEvent(new CustomEvent('cw-othertab'))}});
+    // expulsão e banimento (só o admin consegue escrever em kicks/ e bans/)
+    const kickOut=(kind,v)=>{if(kicked)return;kicked=true;active=false;try{myRef.onDisconnect().cancel()}catch(e){}myRef.remove().catch(()=>{});window.dispatchEvent(new CustomEvent('cw-kicked',{detail:{kind}}))};
+    rtdb.ref('kicks/'+u.uid).on('value',s=>{const v=s.val();if(v&&+v.at>started-5000+(srvOff||0))kickOut('kick',v)},()=>{});
+    rtdb.ref('bans/'+u.uid).on('value',s=>{const v=s.val();if(v!==null&&v!==undefined)kickOut('ban',v)},()=>{});
+    myRef.on('value',s=>{const v=s.val();if(kicked)return;if(active&&v&&v.tab&&v.tab!==tab&&(+v.claim||0)>=claim){active=false;try{myRef.onDisconnect().cancel()}catch(e){}window.dispatchEvent(new CustomEvent('cw-othertab'))}});
     rtdb.ref('.info/connected').on('value',s=>{
       connected=!!s.val();
       if(connected&&active){myRef.onDisconnect().remove();if(Object.keys(mine).length)write()}
@@ -77,7 +84,7 @@
     return{
       presence(patch){for(const k in patch){if(patch[k]===null||patch[k]===undefined)delete mine[k];else mine[k]=patch[k]}
         if(!wt)wt=setTimeout(write,Math.max(0,90-(Date.now()-last)));return Promise.resolve()},
-      reclaim(){claim=now();active=true;myRef.onDisconnect().remove();write()},
+      reclaim(){if(kicked)return;claim=now();active=true;myRef.onDisconnect().remove();write()},
       isActive:()=>active,
       onPeers(h){peerH.push(h);return()=>{const i=peerH.indexOf(h);if(i>=0)peerH.splice(i,1)}},
       onConnection(h){connH.push(h);setTimeout(()=>h(connected),0);return()=>{}},
@@ -102,7 +109,7 @@
   }
 
   // ---------- user ----------
-  const userApi={id:async()=>me&&me.uid,isOwner:async()=>false,canEdit:async()=>false,can:async()=>true,me:async()=>({id:me&&me.uid,name:me&&me.displayName||''})};
+  const userApi={id:async()=>me&&me.uid,isOwner:async()=>isAdmin(),canEdit:async()=>isAdmin(),can:async()=>true,me:async()=>({id:me&&me.uid,name:me&&me.displayName||''})};
 
   // ---------- compartilhamento de tela (WebRTC, sinalização pelo Realtime Database) ----------
   function makeShare(u,key){
@@ -162,6 +169,20 @@
       onList(h){listH.push(h);h(shares)},onViewers(h){countH=h},onStop(h){stopH=h}};
   }
   window.cwShareReady=authReady.then(u=>makeShare(u,u.uid));
+
+  // ---------- ferramentas do admin ----------
+  window.cwAdminReady=authReady.then(u=>{
+    if(!isAdmin())return null;
+    const TS=firebase.database.ServerValue.TIMESTAMP;
+    return{
+      kick:uid=>rtdb.ref('kicks/'+uid).set({at:TS}).then(()=>rtdb.ref('presence/'+uid).remove()).then(()=>rtdb.ref('shares/'+uid).remove()),
+      ban:(uid,n)=>rtdb.ref('bans/'+uid).set({at:TS,n:String(n||'Alguém').slice(0,16)}).then(()=>rtdb.ref('presence/'+uid).remove()).then(()=>rtdb.ref('shares/'+uid).remove()),
+      unban:uid=>rtdb.ref('bans/'+uid).remove(),
+      onBans:cb=>rtdb.ref('bans').on('value',s=>cb(s.val()||{}),()=>cb({})),
+      cleanGhosts:()=>rtdb.ref('presence').once('value').then(s=>{const up={};s.forEach(c=>{if(c.key.includes('_'))up[c.key]=null});const n=Object.keys(up).length;return n?rtdb.ref('presence').update(up).then(()=>n):0}),
+      clear:path=>rtdb.ref(path).remove()
+    };
+  });
 
   window.claude={use:async name=>{
     const u=await authReady;
