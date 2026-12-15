@@ -38,6 +38,13 @@
           ".write": "auth != null && ($share.beginsWith(auth.uid + '_') || $viewer.beginsWith(auth.uid + '_'))"
         }
       }
+    },
+    "cs": {
+      ".read": "auth != null",
+      "now": {
+        ".write": "auth != null",
+        ".validate": "!newData.exists() || (newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500)"
+      }
     }
   }
 }

@@ -81,7 +81,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
 <section class="stage" id="stage" aria-label="Mapa da vila">
   <canvas id="cv"></canvas>
   <div class="tags" id="tags"></div>
-  <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button></div>
+  <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button><button id="csSeatBtn" hidden>Jogar CS 1.6</button></div>
   <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>TV</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><button id="tvNear">Assistir de perto</button><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
   <div class="hint">Setas/WASD andam · E interage · Enter conversa · Roda do mouse dá zoom</div>
   <div class="pad" id="pad">
@@ -192,6 +192,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 .tvnow small{color:#bcd6ff;overflow-wrap:anywhere}
 .tvnow .go{margin-top:8px;text-align:center;text-decoration:none;display:block}
 .live{align-self:flex-start;background:#e3412b;color:#fff;font:700 13px var(--px);border-radius:99px;padding:4px 10px}
+.cslink{flex:1;display:block;text-align:center;border:3px solid #1b1b22;border-radius:10px;padding:10px;font:700 15px var(--px);color:#1b1b22;background:#fff;text-decoration:none;box-shadow:0 4px 0 #1b1b22}
+.csnow{background:#1b1c24;color:#fff;border:3px solid #ff7a1a;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.csnow strong{font:700 20px/1.2 var(--px);overflow-wrap:anywhere}.csnow small{color:#ffcf9e;overflow-wrap:anywhere}
+.csnow a{margin-top:8px;text-align:center;text-decoration:none;display:block;background:#ff7a1a}
+#csWho{font-size:14px;color:#4a4b5c;margin-top:8px}
+.csdica{font-size:13px;margin-top:12px!important}
 .go.ghost{background:#fff;color:#1b1b22;margin-top:10px}
 .tverr{color:#b3261e;margin:10px 0 0;min-height:1.2em}
 .dex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -231,6 +237,20 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <p class="sc-err" id="scErr" role="status"></p>
 </div></div>
 
+<div class="ov" id="csOv"><div class="card">
+  <button class="x" id="csX">Fechar</button>
+  <h2>Canto do CS 1.6</h2>
+  <p>O CS 1.6 roda no navegador, em sites como o Play-CS e o CS-Online. Escolham um servidor, alguém cola o link aqui e todo mundo entra no mesmo com um clique.</p>
+  <div id="csCur"></div>
+  <div id="csWho"></div>
+  <label for="csUrl">Link do servidor da galera</label>
+  <input type="text" id="csUrl" inputmode="url" placeholder="Cole aqui o link do servidor ou convite" autocomplete="off">
+  <button class="go" id="csSet">Definir servidor da galera</button>
+  <div class="row2"><a class="cslink" href="https://play-cs.com" target="_blank" rel="noopener noreferrer">Achar servidor no Play-CS</a><a class="cslink" href="https://cs-online.club" target="_blank" rel="noopener noreferrer">Achar servidor no CS-Online</a></div>
+  <p class="csdica">Dica: use o Chrome. Na primeira vez o jogo demora um pouco pra baixar os arquivos. O jogo abre numa aba nova; quando voltar pra cá, você volta pro salão.</p>
+  <p class="tverr" id="csErr" role="status"></p>
+</div></div>
+
 <div class="ov" id="tvOv"><div class="card">
   <button class="x" id="tvX">Fechar</button>
   <h2>TV do salão</h2>
@@ -264,8 +284,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=5"></script>
-<script src="coworking-net.js?v=5"></script>
+<script src="firebase-config.js?v=6"></script>
+<script src="coworking-net.js?v=6"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -340,9 +360,11 @@ map[11][22]='c';map[12][22]='c';map[13][22]='c';map[9][22]='B';map[10][22]='l';
 map[11][19]='u';map[13][19]='u';map[14][20]='u';map[12][20]='z';map[14][16]='p';map[14][22]='p';
 // resto
 map[8][0]='G';map[9][0]='G';map[6][1]='p';map[14][1]='p';map[13][7]='S';
-const BLOCK='TWJwGVYXhCKMRQcuzlBpS';
+// canto do CS 1.6 (LAN): 3 PCs gamer na parede oeste
+for(const y of [11,12,13]){map[y][1]='D';map[y][2]='g'}map[12][0]='N';
+const BLOCK='TWJwGVYXhCKMRQcuzlBpSDgN';
 const walk=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&!BLOCK.includes(map[y][x]);
-const LABELS=[{x:3.5,y:2.9,t:'Café'},{x:20,y:3.4,t:'Switches'},{x:19.5,y:15.2,t:'Descanso'}];
+const LABELS=[{x:3.5,y:2.9,t:'Café'},{x:20,y:3.4,t:'Switches'},{x:19.5,y:15.2,t:'Descanso'},{x:2,y:15.2,t:'CS 1.6'}];
 
 /* ---------- estado ---------- */
 let me=store.get('vila.me',null);
@@ -375,6 +397,8 @@ const mapC=document.createElement('canvas');mapC.width=MW*TS;mapC.height=MH*TS;
  }
  // piso do café em xadrez
  for(let y=1;y<=4;y++)for(let x=1;x<=6;x++)if(map[y][x]!=='w'){const ox=x*TS,oy=y*TS;for(let j=0;j<2;j++)for(let i=0;i<2;i++)P(ox+i*8,oy+j*8,8,8,(i+j)%2?'#e8e1d3':'#3b3f4a')}
+ // tapete da LAN
+ {const ox=TS+2,oy=10*TS+4,w=3*TS-4,h=5*TS-8;P(ox,oy,w,h,'#ff7a1a');P(ox+2,oy+2,w-4,h-4,'#1b1c24');for(let i=0;i<60;i++)P(ox+4+(r()*(w-10)|0),oy+4+(r()*(h-10)|0),1,1,'#2b2d36')}
  // tapete felpudo do descanso
  {const ox=16*TS+4,oy=10*TS+4,w=6*TS-4,h=5*TS-8;P(ox,oy,w,h,'#b5523b');P(ox+4,oy+4,w-8,h-8,'#d9734f');for(let i=0;i<260;i++)P(ox+4+(r()*(w-10)|0),oy+4+(r()*(h-10)|0),2,1,r()<.5?'#e88a61':'#c4613f');P(ox+10,oy+10,w-20,2,'#f2c79b');P(ox+10,oy+h-12,w-20,2,'#f2c79b')}
  for(const [x,y] of TABLES){const ox=(x-1)*TS+6,oy=(y-1)*TS+6,w=6*TS-12,h=4*TS-12;P(ox,oy,w,h,'#2e4a6e');P(ox+3,oy+3,w-6,h-6,'#3d5f8a');P(ox+6,oy+6,w-12,h-12,'#2e4a6e');P(ox+8,oy+8,w-16,h-16,'#3d5f8a')}
@@ -475,8 +499,9 @@ function renderTVPanel(){
 let share=null,sharing=false,shareList={},viewStop=null,watchId=null;
 const atNotebook=()=>P1.sit&&P1.t>=1&&map[P1.y][P1.x]==='h';
 function updSeatBar(){
-  const bar=$('#seatbar'),show=share&&(sharing||(atNotebook()&&share.canShare));
+  const bar=$('#seatbar'),gamer=P1.sit&&P1.t>=1&&map[P1.y][P1.x]==='g',show=gamer||(share&&(sharing||(atNotebook()&&share.canShare)));
   bar.classList.toggle('on',!!show);if(!show)return;
+  $('#csSeatBtn').hidden=!gamer;$('#shareBtn').hidden=!!(gamer&&!sharing);if(gamer&&!sharing){$('#seatTxt').textContent='PC gamer';return}
   $('#shareBtn').textContent=sharing?'Parar de compartilhar':'Compartilhar minha tela';$('#shareBtn').classList.toggle('stop',sharing);
   if(!sharing)$('#seatTxt').textContent='Notebook da mesa';
 }
@@ -511,6 +536,32 @@ window.cwShareReady&&window.cwShareReady.then(sh=>{share=sh;
   updSeatBar();
 });
 addEventListener('beforeunload',()=>{if(share&&sharing)share.stop()});
+
+/* ---------- canto do CS 1.6 ---------- */
+let csNow=null,csFirst=true,P1cs=false;
+function renderCS(){
+  const cur=$('#csCur');cur.textContent='';
+  if(!csNow){const p=document.createElement('p');p.className='empty';p.textContent='Nenhum servidor definido ainda. Achem um servidor e colem o link abaixo.';cur.append(p)}
+  else{const b=document.createElement('div');b.className='csnow';const t=document.createElement('strong');t.textContent='Servidor da galera';const h=document.createElement('small');h.textContent=`${csNow.url.replace(/^https:\/\//,'').slice(0,60)} · por ${csNow.by} · ${ago(csNow.at)}`;
+    const a=document.createElement('a');a.className='go';a.href=csNow.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Entrar no jogo';a.onclick=()=>{P1cs=true;pub();speak('foi jogar CS 1.6',true);closeCS()};b.append(t,h,a);cur.append(b)}
+  const who=[...others.values()].filter(o=>o.n&&o.cs).map(o=>o.n);if(P1cs&&me)who.unshift(me.n);
+  $('#csWho').textContent=who.length?'Jogando agora: '+who.join(', '):'Ninguém jogando agora.';
+  $('#csErr').textContent=!db?'Sem conexão com o servidor. Recarregue a página.':'';
+}
+function openCS(){busy=true;held=[];renderCS();$('#csOv').classList.add('on')}
+function closeCS(){$('#csOv').classList.remove('on');busy=false}
+$('#csX').addEventListener('click',closeCS);
+$('#csSeatBtn').addEventListener('click',e=>{e.target.blur();openCS()});
+$('#csSet').addEventListener('click',()=>{
+  let u=$('#csUrl').value.trim();if(!u){$('#csUrl').focus();return}
+  if(!/^https?:\/\//i.test(u))u='https://'+u;let ok=null;try{ok=new URL(u)}catch(e){}
+  if(!ok||ok.protocol!=='https:'){$('#csErr').textContent='Use um link que comece com https://';return}
+  if(!db)return;$('#csSet').disabled=true;
+  db.doc('cs/now').set({url:ok.href.slice(0,500),by:me?.n||'Alguém',at:Date.now()}).then(()=>{$('#csUrl').value='';speak('definiu o servidor de CS da galera',true);renderCS()})
+    .catch(()=>{$('#csErr').textContent='Não deu pra salvar o servidor. Tente de novo.'}).finally(()=>$('#csSet').disabled=false);
+});
+$('#csUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#csSet').click()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&P1cs){P1cs=false;pub()}});
 
 /* ---------- player da TV (YouTube sincronizado / outros sites em iframe) ---------- */
 const snow=()=>(window.serverNow?window.serverNow():Date.now());
@@ -680,9 +731,10 @@ void main(){vec3 c=mix(vec3(.42,.44,.48),vec3(.47,.49,.53),vn(vW.xz*.7));c*=1.-c
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
     const t=map[y][x],cx=x+.5,cz=y+.5;
     if(t==='T'){const s=.85+tr()*.35,ry=tr()*6;bx(cx,0,cz,.2,.6*s,.2,'#6b4226');add(ICO,cx,.95*s,cz,.62*s,.55*s,.62*s,G1[tr()*4|0],ry,1);add(ICO,cx+.05,1.38*s,cz-.04,.42*s,.4*s,.42*s,G2[tr()*3|0],ry+1,1)}
-    else if('WJVYG'.includes(t)){const h=y===MH-1?.3:1.4;bx(cx,0,cz,1,h,1,'#d9d3c7');bx(cx,h,cz,1.02,.07,1.02,'#9aa1b2');bx(cx,0,cz,1.01,.12,1.01,'#8a6a4a');
+    else if('WJVYGN'.includes(t)){const h=y===MH-1?.3:1.4;bx(cx,0,cz,1,h,1,'#d9d3c7');bx(cx,h,cz,1.02,.07,1.02,'#9aa1b2');bx(cx,0,cz,1.01,.12,1.01,'#8a6a4a');
       if(t==='J'){bx(cx,.45,cz+.51,.78,.7,.02,'#cfeeff',{e:1});bx(cx,.78,cz+.52,.78,.04,.02,'#9aa1b2');bx(cx,.4,cz+.56,.86,.04,.1,'#ffffff')}
       if(t==='V'&&map[y][x+1]==='V'){bx(cx+.5,.3,cz+.53,1.98,1.06,.05,'#1b1c24');bx(cx+.5,.26,cz+.53,.3,.05,.12,'#1b1c24')}
+      if(t==='N'){[[0,0,.04,.5],[0,0,.5,.04]].forEach(([dy,dz,h,d])=>bx(cx+.53,.75+dy,cz+dz,.02,h,d,'#ff7a1a',{e:1}));bx(cx+.53,.75,cz-.14,.02,.2,.02,'#ff7a1a',{e:1});bx(cx+.53,.75,cz+.14,.02,.2,.02,'#ff7a1a',{e:1});bx(cx+.53,.89,cz,.02,.02,.2,'#ff7a1a',{e:1});bx(cx+.53,.61,cz,.02,.02,.2,'#ff7a1a',{e:1});bx(cx+.53,.25,cz,.02,.04,3,'#ff3df0',{e:1})}
       if(t==='Y'){bx(cx,.9,cz+.53,.36,.36,.04,'#22202a');bx(cx,.9,cz+.555,.3,.3,.01,'#ffffff');bx(cx,.95,cz+.565,.02,.12,.005,'#22202a');bx(cx+.04,.9,cz+.565,.1,.02,.005,'#e3412b')}
       if(t==='G'&&map[y+1][x]==='G'){bx(cx+.53,.45,cz+.5,.04,.85,1.8,'#9aa1b2');bx(cx+.56,.48,cz+.5,.01,.75,1.66,'#fbfbf8');
         [[.0,-.5,'#2f7de1'],[.0,.0,'#2f7de1'],[.0,.5,'#2fa34f']].forEach(([yy,zz,c])=>bx(cx+.565,.85+yy-.1,cz+.5+zz,.005,.16,.26,c));bx(cx+.565,.6,cz+.5,.005,.03,1.1,'#e3412b');bx(cx+.565,.42,cz+.2,.005,.03,.6,'#22202a');bx(cx+.6,.42,cz+.9,.05,.03,.4,'#7b4a29')}}
@@ -699,6 +751,9 @@ void main(){vec3 c=mix(vec3(.42,.44,.48),vec3(.47,.49,.53),vn(vW.xz*.7));c*=1.-c
     else if(t==='Q'){bx(cx-.4,0,cz,.06,1.6,.06,'#2b2d36');bx(cx+.4,0,cz,.06,1.6,.06,'#2b2d36');bx(cx,1.6,cz,.86,.05,.5,'#2b2d36');for(let k=0;k<6;k++){const yy=.25+k*.22;bx(cx,yy,cz,.78,.1,.45,'#d5d8e0');for(let l=0;l<10;l++)bx(cx-.33+l*.072,yy+.03,cz+.23,.04,.03,.01,tr()<.15?'#ffb000':'#5be07a',{e:1});if(k%2)bx(cx,yy+.11,cz+.24,.7,.015,.015,'#2f7de1')}}
     else if(t==='C'){bx(cx,0,cz,.8,.9,.6,'#7b4a29');bx(cx,.9,cz,.86,.05,.66,'#e8e1d3');bx(cx,.95,cz-.05,.5,.55,.4,'#c9ccd4');bx(cx,1.5,cz-.05,.52,.08,.42,'#e3412b');bx(cx,1.05,cz+.16,.2,.2,.02,'#33343f');bx(cx,1.0,cz+.15,.08,.1,.08,'#ffffff');bx(cx+.17,1.3,cz+.16,.06,.06,.01,'#7dff9a',{e:1})}
     else if(t==='K'){bx(cx,0,cz,.8,.9,1,'#7b4a29');bx(cx,.9,cz,.86,.05,1.04,'#e8e1d3');for(let k=0;k<3;k++)bx(cx-.1+k*.12,.95,cz-.3+k*.25,.09,.11,.09,['#ffffff','#e3412b','#2f7de1'][k]);bx(cx+.2,.95,cz+.3,.22,.06,.22,'#c78a52')}
+    else if(t==='D'){bx(cx,0,cz,.9,.48,.96,'#2b2d36');bx(cx,.48,cz,.92,.04,.98,'#1b1c24');bx(cx-.25,.52,cz,.1,.05,.24,'#2b2d36');bx(cx-.25,.56,cz,.04,.16,.06,'#2b2d36');bx(cx-.22,.62,cz,.05,.4,.74,'#111217');bx(cx-.19,.64,cz,.01,.34,.66,'#3b4a32',{e:.55});bx(cx-.185,.8,cz,.005,.02,.12,'#9dff5a',{e:1});bx(cx-.185,.75,cz,.005,.12,.02,'#9dff5a',{e:1});bx(cx-.185,.68,cz-.22,.005,.03,.12,'#ff7a1a',{e:1});
+      bx(cx+.15,.52,cz-.05,.16,.02,.5,'#2b2d36');bx(cx+.155,.535,cz-.05,.13,.01,.45,['#ff3df0','#3df0ff','#9dff5a'][y%3],{e:.7});bx(cx+.18,.52,cz+.32,.1,.03,.07,'#2b2d36');bx(cx+.2,.02,cz,.6,.02,.96,'#ff3df0',{e:1});bx(cx-.3,0,cz+.3,.22,.42,.2,'#22232b');bx(cx-.19,.1,cz+.3,.01,.05,.12,'#3df0ff',{e:1})}
+    else if(t==='g'){bx(cx,0,cz,.07,.25,.07,'#22232b');bx(cx,.02,cz,.44,.03,.07,'#22232b');bx(cx,.02,cz,.07,.03,.44,'#22232b');bx(cx,.25,cz,.48,.09,.48,'#1b1c24');bx(cx,.3,cz,.4,.03,.2,'#d0342c');bx(cx+.22,.25,cz,.08,.72,.48,'#1b1c24');bx(cx+.215,.4,cz,.085,.5,.14,'#d0342c');bx(cx,.42,cz-.22,.34,.04,.06,'#1b1c24');bx(cx,.42,cz+.22,.34,.04,.06,'#1b1c24')}
     else if(t==='S'){bx(cx,0,cz,.1,.72,.1,'#6b4226');bx(cx,.5,cz,.82,.46,.08,'#6b4226');bx(cx,.53,cz+.045,.72,.38,.01,'#c08a50')}
   }
   // mural no cantinho do café (parede norte, tiles 4-5)
@@ -759,7 +814,7 @@ c*=1.-smoothstep(.42,.9,distance(vUv,vec2(.5)))*.38;gl_FragColor=vec4(c,1.);}`})
   const mb=tagFor('mural');mb.classList.add('badge');mb._w=[5.9,1.75,1.2];
 }
 
-const SEATY={h:.33,u:.36,c:.4},CS=1.3;
+const SEATY={h:.33,u:.36,c:.4,g:.36},CS=1.3;
 function place(key,x,z,d,moving,look,petx,petz,name,sayT,isMe,sit,cup,now){
   const e=entFor(key,look);const c=e.cp;
   e.yaw=angTo(e.yaw,YAW[d],.25);e.ch.rotation.y=e.yaw;
@@ -801,12 +856,12 @@ function render3d(now){
   place('me',px,py,P1.d,P1.t<1&&!P1.sit,[me?.m||0,me?.c||0,me?.k||0,me?.p||0],P1.pet.fx+(P1.pet.x-P1.pet.fx)*P1.t,P1.pet.fy+(P1.pet.y-P1.pet.fy)*P1.t,(me?.n||'Você')+(sharing?' · tela':''),(say&&now-sayAt<7000)?say.t:null,true,sitT,P1.cup>now,now);
   const push=U.uPush.value;push[0].set(px+.5,1,py+.5);let k=1;
   for(const [key,o] of others){if(o.n==null)continue;
-    place(key,o.rx,o.ry,o.d,o.moving,[o.m||0,o.c,o.k||0,o.p],o.prx,o.pry,o.n+(o.sh?' · tela':''),(o.say&&now-o.sayAt<7000)?o.say:null,false,o.s&&!o.moving?map[o.ty]?.[o.tx]:null,o.cup,now);if(k<8)push[k++].set(o.rx+.5,1,o.ry+.5)}
+    place(key,o.rx,o.ry,o.d,o.moving,[o.m||0,o.c,o.k||0,o.p],o.prx,o.pry,o.n+(o.sh?' · tela':'')+(o.cs?' · no CS':''),(o.say&&now-o.sayAt<7000)?o.say:null,false,o.s&&!o.moving?map[o.ty]?.[o.tx]:null,o.cup,now);if(k<8)push[k++].set(o.rx+.5,1,o.ry+.5)}
   for(;k<8;k++)push[k].set(-99,0,-99);
   for(const key of [...ents.keys()])if(key!=='me'&&!others.get(key)?.n)dropEnt(key);
   // câmera
   const a=1-Math.pow(.001,Math.min(.05,(now-(render3d.l||now))/1000));render3d.l=now;
-  const gx=Math.max(6,Math.min(MW-6,px+.5)),gz=Math.max(4.5,Math.min(MH-5,py+.5));camT.x+=(gx-camT.x)*a*1.6;camT.z+=(gz-camT.z)*a*1.6;
+  const gx=Math.max(4.5,Math.min(MW-6,px+.5)),gz=Math.max(4.5,Math.min(MH-5,py+.5));camT.x+=(gx-camT.x)*a*1.6;camT.z+=(gz-camT.z)*a*1.6;
   let cx0=camT.x,cy0=8.2*zoom,cz0=camT.z+7.4*zoom,lx=camT.x,ly=0,lz=camT.z-.6;
   if(muralAnim){let q=Math.min(1,(now-muralAnim.t0)/650);if(muralAnim.back&&q>=1){muralAnim=null;q=1}const k0=muralAnim&&!muralAnim.back?q:1-q;const k=k0*k0*(3-2*k0);
     cx0+=(5-cx0)*k;cy0+=(1.05-cy0)*k;cz0+=(3.1-cz0)*k;lx+=(5-lx)*k;ly+=(.85-ly)*k;lz+=(1.1-lz)*k;const m3=ents.get('me');if(m3)m3.ch.visible=m3.pt.visible=k<.25}
@@ -833,7 +888,7 @@ function sitOn(f){
   const t=map[f.y][f.x];
   if([...others.values()].some(o=>o.n&&o.s&&o.tx===f.x&&o.ty===f.y)){say2('Esse lugar já está ocupado.');return}
   P1.sit={x:P1.x,y:P1.y};
-  if(t==='h')P1.d=map[f.y+1]?.[f.x]==='X'?0:1;else if(t==='c')P1.d=2;
+  if(t==='h')P1.d=map[f.y+1]?.[f.x]==='X'?0:1;else if(t==='c'||t==='g')P1.d=2;
   P1.fx=P1.x;P1.fy=P1.y;P1.x=f.x;P1.y=f.y;P1.t=0;pub();setTimeout(updSeatBar,STEP+30);
 }
 function tryStep(d){
@@ -867,7 +922,7 @@ function arrived(){
 }
 
 /* ---------- presença / chat ---------- */
-function pub(){if(!room||!me)return;room.presence({n:me.n,c:me.c,p:me.p,m:me.m||0,k:me.k||0,x:P1.x,y:P1.y,d:P1.d,s:P1.sit?1:0,cup:P1.cup>performance.now()?1:0,sh:sharing?1:0,say:say||null}).catch(()=>{})}
+function pub(){if(!room||!me)return;room.presence({n:me.n,c:me.c,p:me.p,m:me.m||0,k:me.k||0,x:P1.x,y:P1.y,d:P1.d,s:P1.sit?1:0,cup:P1.cup>performance.now()?1:0,sh:sharing?1:0,cs:P1cs?1:0,say:say||null}).catch(()=>{})}
 const logEl=$('#log');
 function addMsg(nick,col,text,sys){
   const d=document.createElement('div');d.className='msg'+(sys?' sys':'');
@@ -886,7 +941,7 @@ const clean=pr=>{
   const n=typeof pr.n==='string'?pr.n.slice(0,16).trim():null;if(!n)return null;
   const int=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;
   const s=pr.say&&typeof pr.say==='object'&&typeof pr.say.t==='string'&&typeof pr.say.i==='string'?{i:pr.say.i.slice(0,40),t:pr.say.t.slice(0,150),a:+pr.say.a||0}:null;
-  return{n,c:int(pr.c,0,5,0),p:int(pr.p,0,2,0),x:int(pr.x,0,MW-1,spawn.x),y:int(pr.y,0,MH-1,spawn.y),d:int(pr.d,0,3,0),s:pr.s===1,m:int(pr.m,0,3,0),k:int(pr.k,0,3,0),cup:pr.cup===1,sh:pr.sh===1,say:s};
+  return{n,c:int(pr.c,0,5,0),p:int(pr.p,0,2,0),x:int(pr.x,0,MW-1,spawn.x),y:int(pr.y,0,MH-1,spawn.y),d:int(pr.d,0,3,0),s:pr.s===1,m:int(pr.m,0,3,0),k:int(pr.k,0,3,0),cup:pr.cup===1,sh:pr.sh===1,cs:pr.cs===1,say:s};
 };
 function onPeer(p,isJoin){
   if(p.sameTab||p.kind!=='viewer')return;
@@ -902,7 +957,7 @@ function onPeer(p,isJoin){
       o.tx=c.x;o.ty=c.y;
     }
     if(o.n!==c.n||o.c!==c.c)renderPeople();
-    o.n=c.n;o.c=c.c;o.p=c.p;o.d=c.d;o.s=c.s;o.m=c.m;o.k=c.k;o.cup=c.cup;o.sh=c.sh;
+    o.n=c.n;o.c=c.c;o.p=c.p;o.d=c.d;o.s=c.s;o.m=c.m;o.k=c.k;o.cup=c.cup;o.sh=c.sh;o.cs=c.cs;
   }
   if(c.say&&!seen.has(c.say.i)){
     seen.add(c.say.i);
@@ -932,7 +987,8 @@ function interact(){
   if(o&&o.sh){const id=[...others.entries()].find(([k,v])=>v===o)?.[0];if(id&&shareList[id]){openWatch(id);return}}
   if(o){say2(`${o.n} está com seu ${PETS[o.p].n.toLowerCase()}${o.cup?' e um café na mão':''}. Puxe assunto pelo chat!`);return}
   if(P1.sit){standUp();return}
-  if(t==='h'||t==='u'||t==='c'){sitOn(f);return}
+  if(t==='h'||t==='u'||t==='c'||t==='g'){sitOn(f);return}
+  if(t==='D'||t==='N'){openCS();return}
   if(t==='M')openMural();
   else if(t==='S')say2('Bem-vindo ao salão da equipe! Setas ou WASD andam, E ou Espaço interage (dá pra sentar nas cadeiras, puffs e no sofá) e Enter abre o chat. O mural fica no cantinho do café.');
   else if(t==='C'){P1.cup=performance.now()+120000;speak('pegou um café',true);say2('Você pegou um café quentinho. Ele fica na sua mão por uns minutos, e a galera vê.')}
@@ -954,7 +1010,7 @@ function interact(){
 /* ---------- teclado / toque ---------- */
 const KEYS={ArrowDown:0,s:0,S:0,ArrowUp:1,w:1,W:1,ArrowLeft:2,a:2,A:2,ArrowRight:3,d:3,D:3};
 addEventListener('keydown',e=>{
-  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}document.querySelectorAll('.ov.on').forEach(o=>{if(o.id!=='joinOv'||me)o.classList.remove('on')})}return}
+  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}if($('#csOv').classList.contains('on')){closeCS();return}document.querySelectorAll('.ov.on').forEach(o=>{if(o.id!=='joinOv'||me)o.classList.remove('on')})}return}
   const typing=e.target.matches('input,textarea');
   if(typing){if(e.key==='Escape')e.target.blur();return}
   if(e.key in KEYS){e.preventDefault();const d=KEYS[e.key];if(!held.includes(d))held.push(d)}
@@ -1102,6 +1158,10 @@ $('#tvOff').addEventListener('click',()=>{if(!db)return;db.doc('tv/now').delete(
   try{user=await window.claude?.use('user');canEdit=!!(await user?.canEdit?.())}catch(e){}
   try{db=await window.claude?.use('db')}catch(e){db=null}
   if(db){let tm=setTimeout(()=>{muralErr='O mural está demorando pra carregar.';renderMural()},10000);
+    try{db.doc('cs/now').onSnapshot(snap=>{const v=snap.exists?snap.data()||{}:null;
+      const nv=v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now()}:null;
+      const ch=(nv&&nv.url+nv.at)!==(csNow&&csNow.url+csNow.at);csNow=nv;if(ch&&!csFirst&&nv)addMsg('',null,`${nv.by} definiu o servidor de CS da galera. Chega no canto do CS pra entrar.`,true);csFirst=false;
+      if($('#csOv').classList.contains('on'))renderCS()},()=>{})}catch(e){}
     try{db.doc('tv/now').onSnapshot(snap=>{
       const v=snap.exists?snap.data()||{}:null;
       const nv=v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),title:String(v.title||'').slice(0,60)||host(v.url),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),kind:v.kind==='yt'&&typeof v.vid==='string'&&/^[\w-]{6,20}$/.test(v.vid)?'yt':'web',vid:typeof v.vid==='string'?v.vid:null,start:+v.start||+v.at||Date.now(),paused:v.paused===true,pos:+v.pos||0}:null;
