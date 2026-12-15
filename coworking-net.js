@@ -43,27 +43,42 @@
   });
 
   // ---------- room: presença de quem está no salão ----------
+  // Uma conta = um boneco. A chave da presença é o próprio uid; se a mesma conta abrir outra aba
+  // ou outro aparelho, a aba mais nova assume e a antiga fica em espera (pode retomar).
+  // Batimento a cada 20 s: quem some sem avisar (aba travada, internet caída) sai da sala em até 1 min.
   const tab=Math.random().toString(36).slice(2,8);
   let roomObj=null;
   function makeRoom(u){
-    const key=u.uid+'_'+tab,myRef=rtdb.ref('presence/'+key),pref=rtdb.ref('presence');
+    const key=u.uid,myRef=rtdb.ref('presence/'+key),pref=rtdb.ref('presence');
     const mine={},peers=new Map(),peerH=[],connH=[];
-    let pend={joined:[],updated:[],left:[]},sched=false,connected=false,wt=null,last=0;
-    const mk=(k,v)=>Object.freeze({peer:k,by:k.split('_')[0],isMe:k.startsWith(u.uid+'_'),sameTab:k===key,kind:'viewer',guest:false,presence:Object.freeze(v||{}),updatedAt:Date.now()});
+    let pend={joined:[],updated:[],left:[]},sched=false,connected=false,wt=null,last=0,active=true,claim=window.serverNow?window.serverNow():Date.now();
+    const now=()=>window.serverNow?window.serverNow():Date.now();
+    const STALE=70000;
+    const fresh=v=>!!v&&typeof v==='object'&&(typeof v.hb!=='number'||now()-v.hb<STALE);
+    const mk=(k,v)=>Object.freeze({peer:k,by:k,isMe:k===key,sameTab:k===key,kind:'viewer',guest:false,presence:Object.freeze(v||{}),updatedAt:Date.now()});
     const flush=()=>{sched=false;const ch={peers:[...peers.values()],joined:pend.joined,updated:pend.updated,left:pend.left};pend={joined:[],updated:[],left:[]};peerH.forEach(h=>{try{h(ch)}catch(e){console.error(e)}})};
     const q=(t,p)=>{pend[t].push(p);if(!sched){sched=true;requestAnimationFrame(flush)}};
-    pref.on('child_added',s=>{const p=mk(s.key,s.val());peers.set(s.key,p);q('joined',p)});
-    pref.on('child_changed',s=>{const p=mk(s.key,s.val());peers.set(s.key,p);q('updated',p)});
-    pref.on('child_removed',s=>{const p=peers.get(s.key)||mk(s.key,{});peers.delete(s.key);q('left',p)});
+    const upsert=(k,v)=>{if(k.includes('_'))return; // formato antigo (uma presença por aba): ignora
+      if(!fresh(v)){if(peers.has(k)){const p=peers.get(k);peers.delete(k);q('left',p)}return}
+      const had=peers.has(k);const p=mk(k,v);peers.set(k,p);q(had?'updated':'joined',p)};
+    pref.on('child_added',s=>upsert(s.key,s.val()));
+    pref.on('child_changed',s=>upsert(s.key,s.val()));
+    pref.on('child_removed',s=>{const p=peers.get(s.key);if(p){peers.delete(s.key);q('left',p)}});
+    setInterval(()=>{for(const [k,p] of peers)if(k!==key&&!fresh(p.presence)){peers.delete(k);q('left',p)}},10000);
+    // outra aba/aparelho da mesma conta assumiu?
+    myRef.on('value',s=>{const v=s.val();if(active&&v&&v.tab&&v.tab!==tab&&(+v.claim||0)>=claim){active=false;try{myRef.onDisconnect().cancel()}catch(e){}window.dispatchEvent(new CustomEvent('cw-othertab'))}});
     rtdb.ref('.info/connected').on('value',s=>{
       connected=!!s.val();
-      if(connected){myRef.onDisconnect().remove();if(Object.keys(mine).length)myRef.set(mine).catch(()=>{})}
+      if(connected&&active){myRef.onDisconnect().remove();if(Object.keys(mine).length)write()}
       connH.forEach(h=>h(connected));
     });
-    const write=()=>{wt=null;last=Date.now();myRef.set(mine).catch(e=>console.warn('presença',e))};
+    function write(){wt=null;last=Date.now();if(!active)return;mine.tab=tab;mine.claim=claim;mine.hb=now();myRef.set(mine).catch(e=>console.warn('presença',e))}
+    setInterval(()=>{if(active&&connected&&Object.keys(mine).length)write()},20000);
     return{
       presence(patch){for(const k in patch){if(patch[k]===null||patch[k]===undefined)delete mine[k];else mine[k]=patch[k]}
         if(!wt)wt=setTimeout(write,Math.max(0,90-(Date.now()-last)));return Promise.resolve()},
+      reclaim(){claim=now();active=true;myRef.onDisconnect().remove();write()},
+      isActive:()=>active,
       onPeers(h){peerH.push(h);return()=>{const i=peerH.indexOf(h);if(i>=0)peerH.splice(i,1)}},
       onConnection(h){connH.push(h);setTimeout(()=>h(connected),0);return()=>{}},
       connected:()=>connected,peers:()=>[...peers.values()],
@@ -146,7 +161,7 @@
     return{key,start,stop,watch,canShare:!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia),isSharing:()=>!!stream,
       onList(h){listH.push(h);h(shares)},onViewers(h){countH=h},onStop(h){stopH=h}};
   }
-  window.cwShareReady=authReady.then(u=>makeShare(u,u.uid+'_'+tab));
+  window.cwShareReady=authReady.then(u=>makeShare(u,u.uid));
 
   window.claude={use:async name=>{
     const u=await authReady;

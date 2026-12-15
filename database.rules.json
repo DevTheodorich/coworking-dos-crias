@@ -3,7 +3,7 @@
     "presence": {
       ".read": "auth != null",
       "$k": {
-        ".write": "auth != null && $k.beginsWith(auth.uid + '_')",
+        ".write": "auth != null && $k === auth.uid",
         ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('x').isNumber() && newData.child('y').isNumber())"
       }
     },
@@ -27,15 +27,15 @@
     "shares": {
       ".read": "auth != null",
       "$k": {
-        ".write": "auth != null && $k.beginsWith(auth.uid + '_')"
+        ".write": "auth != null && $k === auth.uid"
       }
     },
     "rtc": {
       ".read": "auth != null",
       "$share": {
-        ".write": "auth != null && $share.beginsWith(auth.uid + '_')",
+        ".write": "auth != null && $share === auth.uid",
         "$viewer": {
-          ".write": "auth != null && ($share.beginsWith(auth.uid + '_') || $viewer.beginsWith(auth.uid + '_'))"
+          ".write": "auth != null && ($share === auth.uid || $viewer === auth.uid)"
         }
       }
     },

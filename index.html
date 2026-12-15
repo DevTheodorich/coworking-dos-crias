@@ -263,6 +263,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <p class="tverr" id="csErr" role="status"></p>
 </div></div>
 
+<div class="ov" id="tabOv" style="z-index:30"><div class="card" style="text-align:center">
+  <h2>Você abriu em outro lugar</h2>
+  <p>Sua conta entrou no coworking em outra aba ou aparelho, e cada pessoa tem um personagem só. Esta aba ficou em espera.</p>
+  <button class="go" id="tabBtn">Usar o coworking aqui</button>
+</div></div>
+
 <div class="ov" id="sugOv"><div class="card">
   <button class="x" id="sugX">Fechar</button>
   <h2>Mural de sugestões</h2>
@@ -324,8 +330,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=8"></script>
-<script src="coworking-net.js?v=8"></script>
+<script src="firebase-config.js?v=9"></script>
+<script src="coworking-net.js?v=9"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -639,6 +645,10 @@ function renderTV2Panel(){
 }
 function openTV2(){busy=true;held=[];renderTV2Panel();$('#tv2Ov').classList.add('on')}
 function closeTV2(){$('#tv2Ov').classList.remove('on');busy=false}
+
+/* ---------- uma conta, um personagem ---------- */
+addEventListener('cw-othertab',()=>{busy=true;held=[];fpKeys.clear();if(sharing&&share)share.stop();$('#tabOv').classList.add('on');setStatus(false,'Em outra aba')});
+$('#tabBtn').addEventListener('click',()=>{if(room&&room.reclaim){room.reclaim();pub()}$('#tabOv').classList.remove('on');busy=false;setStatus(true,'Online')});
 
 /* ---------- mural de sugestões ---------- */
 let sugs=[],sugVotes={},myUid=null;
@@ -1019,7 +1029,7 @@ const LEFT_OF=[3,2,0,1],RIGHT_OF=[2,3,1,0];
 const fpKeys=new Set();let fpYawT=0,lastFpPub=0;
 const yawToDir=y=>{const s=Math.sin(y),c=Math.cos(y);return Math.abs(c)>=Math.abs(s)?(c>0?0:1):(s>0?3:2)};
 function fpFree(x,z){const r=.22;for(const [ax,az] of [[x-r,z-r],[x+r,z-r],[x-r,z+r],[x+r,z+r]])if(!walk(Math.floor(ax),Math.floor(az)))return false;
-  for(const o of others.values())if(o.n&&Math.hypot(o.rx+.5-x,o.ry+.5-z)<.45)return false;return true}
+  return true}
 function fpTick(dt,now){
   if(busy||dlgOpen||document.activeElement?.matches('input,textarea')){P1.fpMoving=false;return}
   const K=fpKeys;let turn=0;if(K.has('ArrowLeft')||K.has('PadL'))turn+=1;if(K.has('ArrowRight')||K.has('PadR'))turn-=1;
@@ -1050,7 +1060,7 @@ function tryStep(d){
   if(P1.sit){standUp();return}
   const turned=P1.d!==d;P1.d=d;
   const nx=P1.x+DX[d],ny=P1.y+DY[d];
-  const blocked=!walk(nx,ny)||[...others.values()].some(o=>o.tx===nx&&o.ty===ny);
+  const blocked=!walk(nx,ny);
   if(blocked){if(turned)pub();return}
   P1.pet.fx=P1.pet.x;P1.pet.fy=P1.pet.y;P1.pet.x=P1.x;P1.pet.y=P1.y;
   P1.fx=P1.x;P1.fy=P1.y;P1.x=nx;P1.y=ny;P1.t=0;pub();
@@ -1166,7 +1176,7 @@ function interact(){
 /* ---------- teclado / toque ---------- */
 const KEYS={ArrowDown:0,s:0,S:0,ArrowUp:1,w:1,W:1,ArrowLeft:2,a:2,A:2,ArrowRight:3,d:3,D:3};
 addEventListener('keydown',e=>{
-  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}if($('#csOv').classList.contains('on')){closeCS();return}if($('#tv2Ov').classList.contains('on')){closeTV2();return}if($('#sugOv').classList.contains('on')){if(!e.target.matches('textarea'))closeSug();else e.target.blur();return}document.querySelectorAll('.ov.on').forEach(o=>{if(o.id!=='joinOv'||me)o.classList.remove('on')})}return}
+  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}if($('#csOv').classList.contains('on')){closeCS();return}if($('#tv2Ov').classList.contains('on')){closeTV2();return}if($('#sugOv').classList.contains('on')){if(!e.target.matches('textarea'))closeSug();else e.target.blur();return}document.querySelectorAll('.ov.on').forEach(o=>{if((o.id!=='joinOv'||me)&&o.id!=='tabOv')o.classList.remove('on')})}return}
   const typing=e.target.matches('input,textarea');
   if(typing){if(e.key==='Escape')e.target.blur();return}
   if(fp&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();fpKeys.add(e.code);return}
