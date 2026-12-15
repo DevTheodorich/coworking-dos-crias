@@ -77,6 +77,7 @@
       doc(path){const ref=rtdb.ref(path);return{
         onSnapshot(cb,err){const f=s=>{const v=s.val();cb({exists:v!==null,data:()=>v})};ref.on('value',f,err);return()=>ref.off('value',f)},
         set(v){return ref.set(Object.assign({},v,{uid:u.uid}))},
+        setRaw(v){return ref.set(v)},
         delete(){return ref.remove()}}},
       collection(path){let lim=50;const api={orderBy(){return api},limit(n){lim=n;return api},
         onSnapshot(cb,err){const qq=rtdb.ref(path).orderByChild('at').limitToLast(lim);

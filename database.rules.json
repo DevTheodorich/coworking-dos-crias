@@ -52,6 +52,25 @@
         ".write": "auth != null",
         ".validate": "!newData.exists() || (newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500 && newData.child('uid').val() === auth.uid)"
       }
+    },
+    "sug": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "at"
+      ],
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() === auth.uid))",
+        ".validate": "!newData.exists() || (newData.child('t').isString() && newData.child('t').val().length <= 240 && newData.child('at').isNumber())"
+      }
+    },
+    "sugv": {
+      ".read": "auth != null",
+      "$id": {
+        "$uid": {
+          ".write": "auth != null && $uid === auth.uid",
+          ".validate": "!newData.exists() || newData.val() === true"
+        }
+      }
     }
   }
 }
