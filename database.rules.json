@@ -89,6 +89,13 @@
         ".read": "auth != null && (auth.uid === $uid || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true))",
         ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)"
       }
+    },
+    "cine": {
+      ".read": "auth != null",
+      "now": {
+        ".write": "(auth != null && !root.child('bans').child(auth.uid).exists()) || (auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
+        ".validate": "!newData.exists() || (newData.child('vid').isString() && newData.child('vid').val().length <= 20 && newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500)"
+      }
     }
   }
 }
