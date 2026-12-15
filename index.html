@@ -41,6 +41,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
   <span class="chip" id="status"><span class="dot off"></span><span id="stTxt">Conectando…</span></span>
   <span class="sp"></span>
   <button class="hbtn" id="dexBtn" hidden>Coleção</button>
+  <button class="hbtn" id="fpBtn" title="Tecla V">1ª pessoa</button>
   <button class="hbtn" id="editBtn">Personagem</button>
 </header>
 <main>
@@ -49,8 +50,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
 #cv{display:block;width:100%;height:100%;touch-action:none}
 .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .css3d{position:absolute!important;inset:0;pointer-events:none;overflow:hidden}
-.tvbox{width:744px;height:384px;background:#000;overflow:hidden;pointer-events:none}
-.tvbox iframe,.tvbox>div{width:744px!important;height:384px!important;border:0;display:block;pointer-events:none}
+.tvbox{width:768px;height:432px;background:#000;overflow:hidden;pointer-events:none}
+.tvbox iframe,.tvbox>div{width:768px!important;height:432px!important;border:0;display:block;pointer-events:none}
 .tvbar{position:absolute;left:12px;top:10px;display:none;align-items:center;gap:8px;background:#000c;color:#fff;border-radius:10px;padding:6px 10px;font:600 13px var(--px);pointer-events:auto;max-width:calc(100% - 24px);flex-wrap:wrap}
 .tvbar.on{display:flex}
 .tvbar b{color:#ff8a7a}
@@ -83,7 +84,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
   <div class="tags" id="tags"></div>
   <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button><button id="csSeatBtn" hidden>Jogar CS 1.6</button></div>
   <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>TV</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><button id="tvNear">Assistir de perto</button><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
-  <div class="hint">Setas/WASD andam · E interage · Enter conversa · Roda do mouse dá zoom</div>
+  <div class="hint">Setas/WASD andam · E interage · Enter conversa · V muda a visão · Roda do mouse dá zoom</div>
   <div class="pad" id="pad">
     <span></span><button data-d="1" aria-label="Cima">▲</button><span></span>
     <button data-d="2" aria-label="Esquerda">◀</button><span></span><button data-d="3" aria-label="Direita">▶</button>
@@ -198,6 +199,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 .csnow a{margin-top:8px;text-align:center;text-decoration:none;display:block;background:#ff7a1a}
 #csWho{font-size:14px;color:#4a4b5c;margin-top:8px}
 .csdica{font-size:13px;margin-top:12px!important}
+.warn{background:#fff4d6;border:2px solid #e0a800;border-radius:8px;padding:10px 12px;font-size:14px;color:#5a4300!important}
+.card select{width:100%;border:3px solid #1b1b22;border-radius:8px;padding:10px 12px;font-size:16px;background:#fff;color:#1b1b22}
 .go.ghost{background:#fff;color:#1b1b22;margin-top:10px}
 .tverr{color:#b3261e;margin:10px 0 0;min-height:1.2em}
 .dex{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -251,6 +254,23 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <p class="tverr" id="csErr" role="status"></p>
 </div></div>
 
+<div class="ov" id="tv2Ov"><div class="card">
+  <button class="x" id="tv2X">Fechar</button>
+  <h2>TV dos chamados</h2>
+  <p>Deixa um site aberto direto nessa TV, tipo o painel de chamados, pra galera não perder o foco.</p>
+  <p class="warn">Atenção: todo mundo que entra no coworking vê essa TV, inclusive amigos de fora do trabalho. Não coloque nada confidencial. Sistemas internos (como o GLPI da empresa) só aparecem pra quem estiver na rede do trabalho e logado neles, e muitos bloqueiam aparecer dentro de outro site.</p>
+  <div id="tv2Cur"></div>
+  <label for="tv2Url">Link do site</label>
+  <input type="text" id="tv2Url" inputmode="url" placeholder="https://…" autocomplete="off">
+  <label for="tv2Title">Nome (opcional)</label>
+  <input type="text" id="tv2Title" maxlength="60" placeholder="Ex.: Fila de chamados">
+  <label for="tv2Ref">Atualizar a página</label>
+  <select id="tv2Ref"><option value="1">A cada 1 minuto</option><option value="2" selected>A cada 2 minutos</option><option value="5">A cada 5 minutos</option><option value="0">Não atualizar</option></select>
+  <button class="go" id="tv2Send">Colocar na TV dos chamados</button>
+  <button class="go ghost" id="tv2Off" hidden>Desligar a TV dos chamados</button>
+  <p class="tverr" id="tv2Err" role="status"></p>
+</div></div>
+
 <div class="ov" id="tvOv"><div class="card">
   <button class="x" id="tvX">Fechar</button>
   <h2>TV do salão</h2>
@@ -284,8 +304,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=6"></script>
-<script src="coworking-net.js?v=6"></script>
+<script src="firebase-config.js?v=7"></script>
+<script src="coworking-net.js?v=7"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -349,7 +369,7 @@ const fill=(x,y,w,h,t)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(j>=0&&j<
 fill(0,0,MW,MH,'W');fill(1,1,MW-2,MH-2,'o');
 const TABLES=[[5,7],[11,7]];
 for(const [x,y] of TABLES){fill(x,y,4,2,'X');fill(x,y-1,4,1,'h');fill(x,y+2,4,1,'h')}
-[7,13,14].forEach(x=>map[0][x]='J');map[0][9]='V';map[0][10]='V';map[0][3]='Y';
+[7,16].forEach(x=>map[0][x]='J');[8,9,10,11].forEach(x=>map[0][x]='V');[13,14,15].forEach(x=>map[0][x]='U');map[0][3]='Y';
 // café + mural
 map[1][1]='C';map[1][2]='C';map[1][4]='M';map[1][5]='M';map[3][1]='K';map[4][1]='K';map[2][6]='p';
 // salinha dos switches
@@ -362,9 +382,9 @@ map[11][19]='u';map[13][19]='u';map[14][20]='u';map[12][20]='z';map[14][16]='p';
 map[8][0]='G';map[9][0]='G';map[6][1]='p';map[14][1]='p';map[13][7]='S';
 // canto do CS 1.6 (LAN): 3 PCs gamer na parede oeste
 for(const y of [11,12,13]){map[y][1]='D';map[y][2]='g'}map[12][0]='N';
-const BLOCK='TWJwGVYXhCKMRQcuzlBpSDgN';
+const BLOCK='TWJwGVYXhCKMRQcuzlBpSDgNU';
 const walk=(x,y)=>x>=0&&y>=0&&x<MW&&y<MH&&!BLOCK.includes(map[y][x]);
-const LABELS=[{x:3.5,y:2.9,t:'Café'},{x:20,y:3.4,t:'Switches'},{x:19.5,y:15.2,t:'Descanso'},{x:2,y:15.2,t:'CS 1.6'}];
+const LABELS=[{x:3.5,y:2.9,t:'Café'},{x:20,y:3.4,t:'Switches'},{x:19.5,y:15.2,t:'Descanso'},{x:2,y:15.2,t:'CS 1.6'},{x:14.5,y:2.1,t:'Chamados'}];
 
 /* ---------- estado ---------- */
 let me=store.get('vila.me',null);
@@ -465,11 +485,11 @@ function iconCanvas(parts,piv,side,sz=96){
 }
 
 /* ---------- TV ao vivo ---------- */
-const tvC=document.createElement('canvas');tvC.width=620;tvC.height=320;
+const tvC=document.createElement('canvas');tvC.width=640;tvC.height=360;
 let tvTex=null,tv=null,tvFirst=true,tvBlink=0;
 const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return''}};
 function drawTV(){
-  const g=tvC.getContext('2d'),W=620,H=320;
+  const g=tvC.getContext('2d'),W=640,H=360;
   const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,tv?'#173a6e':'#1d2130');gr.addColorStop(1,tv?'#0e2142':'#12141d');g.fillStyle=gr;g.fillRect(0,0,W,H);
   g.globalAlpha=.08;g.fillStyle='#fff';for(let y=0;y<H;y+=4)g.fillRect(0,y,W,1);g.globalAlpha=1;
   g.textBaseline='top';const F='"Pixelify Sans",monospace';
@@ -563,6 +583,33 @@ $('#csSet').addEventListener('click',()=>{
 $('#csUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#csSet').click()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&P1cs){P1cs=false;pub()}});
 
+/* ---------- TV dos chamados (um site fixo, atualizando sozinho) ---------- */
+const tv2C=document.createElement('canvas');tv2C.width=640;tv2C.height=360;
+let tv2=null,tv2First=true,tv2Tex=null,tv2Obj=null,tv2Box=null,tv2Key='',tv2Timer=null;
+function drawTV2(){
+  const g=tv2C.getContext('2d'),W=640,H=360,F='"Pixelify Sans",monospace';
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#14301f');gr.addColorStop(1,'#0c1d13');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.globalAlpha=.08;g.fillStyle='#fff';for(let y=0;y<H;y+=4)g.fillRect(0,y,W,1);g.globalAlpha=1;g.textBaseline='top';
+  g.fillStyle='#5be07a';g.font=`700 40px ${F}`;g.fillText('Painel de chamados',36,90);
+  g.fillStyle='#c9f2d4';g.font=`500 24px ${F}`;
+  if(tv2){g.fillText(host(tv2.url),36,150);g.fillText(`por ${tv2.by}`,36,184)}else{g.fillText('Chegue na TV e aperte E pra',36,150);g.fillText('colocar o site dos chamados',36,184)}
+  if(tv2Tex)tv2Tex.needsUpdate=true;
+}
+function applyTV2(){
+  if(!tv2Box)return;const key=tv2?tv2.url+'|'+tv2.at+'|'+tv2.ref:'';if(key===tv2Key)return;tv2Key=key;
+  tv2Box.textContent='';clearInterval(tv2Timer);tv2Obj.visible=!!tv2;if(!tv2)return;
+  const fr=document.createElement('iframe');fr.src=tv2.url;fr.referrerPolicy='no-referrer';fr.setAttribute('sandbox','allow-scripts allow-same-origin allow-forms');tv2Box.append(fr);
+  if(tv2.ref>0)tv2Timer=setInterval(()=>{try{fr.src=tv2.url}catch(e){}},tv2.ref*60000);
+}
+function renderTV2Panel(){
+  const cur=$('#tv2Cur');cur.textContent='';
+  if(!tv2){const p=document.createElement('p');p.className='empty';p.textContent='A TV dos chamados está desligada.';cur.append(p)}
+  else{const b=document.createElement('div');b.className='tvnow';b.style.background='#14301f';const t=document.createElement('strong');t.textContent=tv2.title;const h=document.createElement('small');h.textContent=`${host(tv2.url)} · por ${tv2.by} · ${tv2.ref?'atualiza a cada '+tv2.ref+' min':'sem atualização automática'}`;const a=document.createElement('a');a.href=tv2.url;a.target='_blank';a.rel='noopener noreferrer';a.className='go';a.textContent='Abrir o site';b.append(t,h,a);cur.append(b)}
+  $('#tv2Off').hidden=!tv2;$('#tv2Err').textContent='';
+}
+function openTV2(){busy=true;held=[];renderTV2Panel();$('#tv2Ov').classList.add('on')}
+function closeTV2(){$('#tv2Ov').classList.remove('on');busy=false}
+
 /* ---------- player da TV (YouTube sincronizado / outros sites em iframe) ---------- */
 const snow=()=>(window.serverNow?window.serverNow():Date.now());
 function parseMedia(u){
@@ -573,12 +620,13 @@ function parseMedia(u){
   }catch(e){}
   return{kind:'web'};
 }
-let tvNear=false,tvZoom=0,cssR=null,cssScene=null,tvObj=null,tvBox=null,ytP=null,ytApi=null,tvKey='',tvVol=store.get('cw.tvVol',70),tvMuted=store.get('cw.tvMuted',false);
+let fp=false,fpK=0,fpYaw=0,fpLook=0,fpPitch=0,fpDrag=null,tvNear=false,tvZoom=0,cssR=null,cssScene=null,tvObj=null,tvBox=null,ytP=null,ytApi=null,tvKey='',tvVol=store.get('cw.tvVol',70),tvMuted=store.get('cw.tvMuted',false);
 function initTVLayer(){
   if(!window.THREE||!THREE.CSS3DRenderer)return;
   cssR=new THREE.CSS3DRenderer();cssR.domElement.classList.add('css3d');stage.insertBefore(cssR.domElement,tagsEl);
   cssScene=new THREE.Scene();tvBox=document.createElement('div');tvBox.className='tvbox';
-  tvObj=new THREE.CSS3DObject(tvBox);tvObj.position.set(10,.83,1.09);tvObj.scale.setScalar(1.86/744);tvObj.visible=false;cssScene.add(tvObj);
+  tv2Box=document.createElement('div');tv2Box.className='tvbox';tv2Obj=new THREE.CSS3DObject(tv2Box);tv2Obj.position.set(14.5,1.18,1.1);tv2Obj.scale.setScalar(2.56/768);tv2Obj.visible=false;cssScene.add(tv2Obj);applyTV2();
+  tvObj=new THREE.CSS3DObject(tvBox);tvObj.position.set(10,1.22,1.1);tvObj.scale.setScalar(3.36/768);tvObj.visible=false;cssScene.add(tvObj);
 }
 function loadYT(){if(ytApi)return ytApi;ytApi=new Promise(res=>{if(window.YT&&YT.Player)return res();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res()};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.append(sc)});return ytApi}
 function applyVol(){
@@ -611,7 +659,7 @@ function applyTV(){
     $('#tvNote').textContent='';
     const d=document.createElement('div');tvBox.append(d);
     loadYT().then(()=>{if(tvKey!==key)return;
-      ytP=new YT.Player(d,{width:744,height:384,videoId:tv.vid,host:'https://www.youtube.com',playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,start:Math.floor(tvExpected())},
+      ytP=new YT.Player(d,{width:768,height:432,videoId:tv.vid,host:'https://www.youtube.com',playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,start:Math.floor(tvExpected())},
         events:{onReady:()=>{applyVol();syncYT()},onError:e=>{tvBox.textContent='';const m=document.createElement('div');m.style.cssText='display:grid;place-items:center;color:#fff;font:600 28px Pixelify Sans,monospace;text-align:center;padding:30px;background:#16213a';m.textContent=[101,150].includes(e.data)?'Esse vídeo não deixa tocar fora do YouTube.':'Não deu pra tocar esse vídeo.';tvBox.append(m)}}});
     });
   }else{
@@ -731,9 +779,10 @@ void main(){vec3 c=mix(vec3(.42,.44,.48),vec3(.47,.49,.53),vn(vW.xz*.7));c*=1.-c
   for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
     const t=map[y][x],cx=x+.5,cz=y+.5;
     if(t==='T'){const s=.85+tr()*.35,ry=tr()*6;bx(cx,0,cz,.2,.6*s,.2,'#6b4226');add(ICO,cx,.95*s,cz,.62*s,.55*s,.62*s,G1[tr()*4|0],ry,1);add(ICO,cx+.05,1.38*s,cz-.04,.42*s,.4*s,.42*s,G2[tr()*3|0],ry+1,1)}
-    else if('WJVYGN'.includes(t)){const h=y===MH-1?.3:1.4;bx(cx,0,cz,1,h,1,'#d9d3c7');bx(cx,h,cz,1.02,.07,1.02,'#9aa1b2');bx(cx,0,cz,1.01,.12,1.01,'#8a6a4a');
+    else if('WJVYGNU'.includes(t)){const h=y===MH-1?.3:y===0?2.3:1.4;bx(cx,0,cz,1,h,1,'#d9d3c7');bx(cx,h,cz,1.02,.07,1.02,'#9aa1b2');bx(cx,0,cz,1.01,.12,1.01,'#8a6a4a');
       if(t==='J'){bx(cx,.45,cz+.51,.78,.7,.02,'#cfeeff',{e:1});bx(cx,.78,cz+.52,.78,.04,.02,'#9aa1b2');bx(cx,.4,cz+.56,.86,.04,.1,'#ffffff')}
-      if(t==='V'&&map[y][x+1]==='V'){bx(cx+.5,.3,cz+.53,1.98,1.06,.05,'#1b1c24');bx(cx+.5,.26,cz+.53,.3,.05,.12,'#1b1c24')}
+      if(t==='V'&&map[y][x-1]!=='V'){bx(cx+1.5,.2,cz+.53,3.56,2.04,.06,'#1b1c24');bx(cx+1.5,.14,cz+.55,.5,.06,.14,'#1b1c24')}
+      if(t==='U'&&map[y][x-1]!=='U'){bx(cx+1,.38,cz+.53,2.72,1.6,.06,'#1b1c24');bx(cx+1,.32,cz+.55,.4,.06,.14,'#1b1c24');bx(cx+2.2,.42,cz+.565,.06,.06,.01,'#5be07a',{e:1})}
       if(t==='N'){[[0,0,.04,.5],[0,0,.5,.04]].forEach(([dy,dz,h,d])=>bx(cx+.53,.75+dy,cz+dz,.02,h,d,'#ff7a1a',{e:1}));bx(cx+.53,.75,cz-.14,.02,.2,.02,'#ff7a1a',{e:1});bx(cx+.53,.75,cz+.14,.02,.2,.02,'#ff7a1a',{e:1});bx(cx+.53,.89,cz,.02,.02,.2,'#ff7a1a',{e:1});bx(cx+.53,.61,cz,.02,.02,.2,'#ff7a1a',{e:1});bx(cx+.53,.25,cz,.02,.04,3,'#ff3df0',{e:1})}
       if(t==='Y'){bx(cx,.9,cz+.53,.36,.36,.04,'#22202a');bx(cx,.9,cz+.555,.3,.3,.01,'#ffffff');bx(cx,.95,cz+.565,.02,.12,.005,'#22202a');bx(cx+.04,.9,cz+.565,.1,.02,.005,'#e3412b')}
       if(t==='G'&&map[y+1][x]==='G'){bx(cx+.53,.45,cz+.5,.04,.85,1.8,'#9aa1b2');bx(cx+.56,.48,cz+.5,.01,.75,1.66,'#fbfbf8');
@@ -786,8 +835,10 @@ float pulse=.75+.25*sin(uTime*3.+vW.x*4.);c=mix(c,vC*1.25*pulse,vE);gl_FragColor
   scene.add(new THREE.Mesh(sg,sm));
   // tela da TV: textura desenhada em canvas, atualizada ao vivo
   tvTex=new THREE.CanvasTexture(tvC);tvTex.minFilter=THREE.LinearFilter;tvTex.generateMipmaps=false;
-  const tvScr=new THREE.Mesh(new THREE.PlaneGeometry(1.86,.96),new THREE.MeshBasicMaterial({map:tvTex,fog:false,toneMapped:false}));
-  tvScr.position.set(10,.83,1.085);scene.add(tvScr);drawTV();
+  const tvScr=new THREE.Mesh(new THREE.PlaneGeometry(3.36,1.89),new THREE.MeshBasicMaterial({map:tvTex,fog:false,toneMapped:false}));
+  tvScr.position.set(10,1.22,1.095);
+  tv2Tex=new THREE.CanvasTexture(tv2C);tv2Tex.minFilter=THREE.LinearFilter;tv2Tex.generateMipmaps=false;
+  const tv2Scr=new THREE.Mesh(new THREE.PlaneGeometry(2.56,1.44),new THREE.MeshBasicMaterial({map:tv2Tex,fog:false,toneMapped:false}));tv2Scr.position.set(14.5,1.18,1.095);scene.add(tv2Scr);drawTV2();scene.add(tvScr);drawTV();
 
   /* personagens */
   CB=new THREE.BoxGeometry(1,1,1);CICO=new THREE.IcosahedronGeometry(1,1);CICO.computeVertexNormals();
@@ -797,10 +848,10 @@ float pulse=.75+.25*sin(uTime*3.+vW.x*4.);c=mix(c,vC*1.25*pulse,vE);gl_FragColor
   /* pós-processamento: tilt-shift (efeito maquete), gradação de cor e vinheta */
   rt=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false});rt.texture.generateMipmaps=false;rt.depthTexture=new THREE.DepthTexture(2,2);rt.depthTexture.type=THREE.UnsignedIntType;
   postS=new THREE.Scene();postC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  postM=new THREE.ShaderMaterial({uniforms:{tD:{value:rt.texture},uRes:{value:new THREE.Vector2(1,1)}},depthTest:false,depthWrite:false,
+  postM=new THREE.ShaderMaterial({uniforms:{tD:{value:rt.texture},uRes:{value:new THREE.Vector2(1,1)},uTilt:{value:1}},depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`uniform sampler2D tD;uniform vec2 uRes;varying vec2 vUv;
-void main(){float a=smoothstep(.2,.58,abs(vUv.y-.5));vec2 px=a*2.6/uRes;vec3 c=texture2D(tD,vUv).rgb*.2;
+    fragmentShader:`uniform sampler2D tD;uniform vec2 uRes;uniform float uTilt;varying vec2 vUv;
+void main(){float a=smoothstep(.2,.58,abs(vUv.y-.5))*uTilt;vec2 px=a*2.6/uRes;vec3 c=texture2D(tD,vUv).rgb*.2;
 for(int i=0;i<8;i++){float an=float(i)*.7854;c+=texture2D(tD,vUv+vec2(cos(an),sin(an))*px).rgb*.1;}
 float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.18);c=(c-.5)*1.06+.5;c*=vec3(1.03,1.,.95);
 c*=1.-smoothstep(.42,.9,distance(vUv,vec2(.5)))*.38;gl_FragColor=vec4(c,1.);}`});
@@ -867,14 +918,23 @@ function render3d(now){
     cx0+=(5-cx0)*k;cy0+=(1.05-cy0)*k;cz0+=(3.1-cz0)*k;lx+=(5-lx)*k;ly+=(.85-ly)*k;lz+=(1.1-lz)*k;const m3=ents.get('me');if(m3)m3.ch.visible=m3.pt.visible=k<.25}
   else{const m3=ents.get('me');if(m3)m3.ch.visible=m3.pt.visible=true}
   tvZoom+=((tvNear&&tv?1:0)-tvZoom)*Math.min(1,a*2.2);
-  if(tvZoom>.001&&!muralAnim){const k=tvZoom*tvZoom*(3-2*tvZoom);cx0+=(10-cx0)*k;cy0+=(1.1-cy0)*k;cz0+=(4.1-cz0)*k;lx+=(10-lx)*k;ly+=(.85-ly)*k;lz+=(1.09-lz)*k}
+  if(tvZoom>.001&&!muralAnim){const k=tvZoom*tvZoom*(3-2*tvZoom);cx0+=(10-cx0)*k;cy0+=(1.3-cy0)*k;cz0+=(5.6-cz0)*k;lx+=(10-lx)*k;ly+=(1.2-ly)*k;lz+=(1.09-lz)*k}
+  // visão em 1ª pessoa
+  fpK+=((fp&&!muralAnim&&tvZoom<.01?1:0)-fpK)*Math.min(1,a*2.5);
+  const m4=ents.get('me');if(m4&&fpK>.5&&!muralAnim)m4.ch.visible=false;
+  if(fpK>.001){const tgt=YAW[P1.d]+fpLook;fpYaw=angTo(fpYaw,tgt,Math.min(1,a*2.2));if(!fpDrag)fpLook*=.92;
+    const sitT2=P1.sit&&P1.t>=1,ey=sitT2?.8:.98,ex=px+.5+Math.sin(fpYaw)*.12,ez=py+.5+Math.cos(fpYaw)*.12;
+    const fx=ex+Math.sin(fpYaw),fz=ez+Math.cos(fpYaw),fy=ey+fpPitch;const k=fpK*fpK*(3-2*fpK);
+    cx0+=(ex-cx0)*k;cy0+=(ey-cy0)*k;cz0+=(ez-cz0)*k;lx+=(fx-lx)*k;ly+=(fy-ly)*k;lz+=(fz-lz)*k}
+  else fpYaw=YAW[P1.d];
+  postM.uniforms.uTilt.value=1-fpK;
   cam.position.set(cx0,cy0,cz0);cam.lookAt(lx,ly,lz);
   scene.fog.near=9*zoom+3;scene.fog.far=24*zoom+8;
-  R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR&&tvObj.visible)cssR.render(cssScene,cam);
+  R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR&&(tvObj.visible||tv2Obj.visible))cssR.render(cssScene,cam);
   // etiquetas HTML
   const w=stage.clientWidth,h=stage.clientHeight;
   const mb=tagEls.get('mural');if(mb){const fresh=notes.some(n=>n.at>(store.get('vila.muralSeen',0)));mb._n.textContent=notes.length?String(Math.min(9,notes.length)):'';mb.style.visibility=notes.length?'visible':'hidden';mb.classList.toggle('new',fresh)}
-  for(const t of tagEls.values()){if(!t._w)continue;PV.set(t._w[0],t._w[1],t._w[2]).project(cam);
+  for(const t of tagEls.values()){if(!t._w)continue;if(fpK>.5&&t===tagEls.get('me')&&!(say&&now-sayAt<7000)){t.style.display='none';continue}PV.set(t._w[0],t._w[1],t._w[2]).project(cam);
     if(PV.z>1||PV.x<-1.2||PV.x>1.2||PV.y<-1.2||PV.y>1.2){t.style.display='none';continue}
     t.style.display='';t.style.transform=`translate(${((PV.x+1)/2*w).toFixed(1)}px,${((1-PV.y)/2*h).toFixed(1)}px)`}
 }
@@ -890,6 +950,14 @@ function sitOn(f){
   P1.sit={x:P1.x,y:P1.y};
   if(t==='h')P1.d=map[f.y+1]?.[f.x]==='X'?0:1;else if(t==='c'||t==='g')P1.d=2;
   P1.fx=P1.x;P1.fy=P1.y;P1.x=f.x;P1.y=f.y;P1.t=0;pub();setTimeout(updSeatBar,STEP+30);
+}
+const LEFT_OF=[3,2,0,1],RIGHT_OF=[2,3,1,0];
+function fpTurn(left){if(busy||dlgOpen||P1.sit)return;P1.d=left?LEFT_OF[P1.d]:RIGHT_OF[P1.d];fpLook=0;pub()}
+function fpMove(k){ // k=1 frente, 0 trás
+  if(P1.t<1||busy||dlgOpen)return;if(tvNear){tvLeave();return}if(P1.sit){standUp();return}
+  const d=k?P1.d:[1,0,3,2][P1.d],nx=P1.x+DX[d],ny=P1.y+DY[d];
+  if(!walk(nx,ny)||[...others.values()].some(o=>o.tx===nx&&o.ty===ny))return;
+  P1.pet.fx=P1.pet.x;P1.pet.fy=P1.pet.y;P1.pet.x=P1.x;P1.pet.y=P1.y;P1.fx=P1.x;P1.fy=P1.y;P1.x=nx;P1.y=ny;P1.t=0;pub();
 }
 function tryStep(d){
   if(P1.t<1||busy||dlgOpen)return;
@@ -907,7 +975,7 @@ function loop(now){
   const dt=Math.min(100,now-last);last=now;
   if(P1.t<1){P1.t=Math.min(1,P1.t+dt/STEP);if(P1.t>=1)arrived()}
   if(P1.cup&&now>P1.cup){P1.cup=0;pub()}
-  if(P1.t>=1&&held.length&&!document.activeElement?.matches('input,textarea'))tryStep(held[held.length-1]);
+  if(P1.t>=1&&held.length&&!document.activeElement?.matches('input,textarea')){const hd=held[held.length-1];if(fp){if(hd===1||hd===0)fpMove(hd===1)}else tryStep(hd)}
   const sp=dt/STEP;
   for(const o of others.values()){
     const mv=(a,b)=>Math.abs(b-a)<=sp?b:a+Math.sign(b-a)*sp;
@@ -998,6 +1066,7 @@ function interact(){
   else if(t==='w')say2('Parede de vidro da salinha dos switches. Entrada pela porta do meio.');
   else if(t==='X')say2('Mesa de reunião. Tem notebooks, canecas e post-its espalhados.');
   else if(t==='V')openTV();
+  else if(t==='U')openTV2();
   else if(t==='G')say2('Um quadro branco com um diagrama de rede meio apagado. Alguém escreveu “não apagar” no canto.');
   else if(t==='Y')say2('O relógio da parede. Sempre parece mais tarde do que é.');
   else if(t==='B')say2('Uma estante com livros de redes, um manual de impressora de 2009 e um mangá esquecido.');
@@ -1010,10 +1079,11 @@ function interact(){
 /* ---------- teclado / toque ---------- */
 const KEYS={ArrowDown:0,s:0,S:0,ArrowUp:1,w:1,W:1,ArrowLeft:2,a:2,A:2,ArrowRight:3,d:3,D:3};
 addEventListener('keydown',e=>{
-  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}if($('#csOv').classList.contains('on')){closeCS();return}document.querySelectorAll('.ov.on').forEach(o=>{if(o.id!=='joinOv'||me)o.classList.remove('on')})}return}
+  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}if($('#csOv').classList.contains('on')){closeCS();return}if($('#tv2Ov').classList.contains('on')){closeTV2();return}document.querySelectorAll('.ov.on').forEach(o=>{if(o.id!=='joinOv'||me)o.classList.remove('on')})}return}
   const typing=e.target.matches('input,textarea');
   if(typing){if(e.key==='Escape')e.target.blur();return}
-  if(e.key in KEYS){e.preventDefault();const d=KEYS[e.key];if(!held.includes(d))held.push(d)}
+  if(e.key in KEYS){e.preventDefault();const d=KEYS[e.key];if(fp&&(d===2||d===3)){if(!e.repeat)fpTurn(d===2);return}if(!held.includes(d))held.push(d)}
+  else if(e.key==='v'||e.key==='V'){toggleFP()}
   else if(e.key==='e'||e.key==='E'||e.key===' '){e.preventDefault();interact()}
   else if(e.key==='Enter'){e.preventDefault();if(dlgOpen)closeDlg();else $('#msgIn').focus()}
 });
@@ -1021,11 +1091,16 @@ addEventListener('keyup',e=>{if(e.key in KEYS)held=held.filter(d=>d!==KEYS[e.key
 addEventListener('blur',()=>held=[]);
 document.querySelectorAll('#pad button').forEach(b=>{
   const d=+b.dataset.d;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);if(!held.includes(d))held.push(d)});
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(fp&&(d===2||d===3)){fpTurn(d===2);return}b.setPointerCapture?.(e.pointerId);if(!held.includes(d))held.push(d)});
   const up=()=>held=held.filter(x=>x!==d);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
 });
 $('#abtn').addEventListener('click',interact);
 stage.addEventListener('click',()=>{if(dlgOpen)closeDlg()});
+function toggleFP(){fp=!fp;fpLook=0;fpPitch=0;$('#fpBtn').textContent=fp?'3ª pessoa':'1ª pessoa';$('#fpBtn').blur();if(fp&&!store.get('cw.fpTip',false)){store.set('cw.fpTip',true);say2('Visão em 1ª pessoa! Setas cima/baixo andam pra frente e pra trás, esquerda/direita viram. Arraste o mouse na tela pra olhar em volta. Tecla V volta pra visão de cima.')}}
+$('#fpBtn').addEventListener('click',toggleFP);
+cv.addEventListener('pointerdown',e=>{if(!fp)return;fpDrag={x:e.clientX,y:e.clientY,l:fpLook,p:fpPitch};cv.setPointerCapture?.(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!fpDrag)return;fpLook=Math.max(-1.4,Math.min(1.4,fpDrag.l-(e.clientX-fpDrag.x)*.006));fpPitch=Math.max(-.6,Math.min(.5,fpDrag.p-(e.clientY-fpDrag.y)*.004))});
+const endDrag=()=>{fpDrag=null};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 
 /* ---------- personagem ---------- */
 let pick={};
@@ -1133,6 +1208,17 @@ function closeMural(){
 }
 $('#muralX').addEventListener('click',closeMural);
 $('#tvX').addEventListener('click',closeTV);
+$('#tv2X').addEventListener('click',closeTV2);
+$('#tv2Send').addEventListener('click',()=>{
+  let u=$('#tv2Url').value.trim();if(!u){$('#tv2Url').focus();return}
+  if(!/^https?:\/\//i.test(u))u='https://'+u;let ok=null;try{ok=new URL(u)}catch(e){}
+  if(!ok||ok.protocol!=='https:'){$('#tv2Err').textContent='Use um link que comece com https://';return}
+  if(!db)return;$('#tv2Send').disabled=true;
+  db.doc('tv2/now').set({url:ok.href.slice(0,500),title:($('#tv2Title').value.trim()||host(ok.href)).slice(0,60),by:me?.n||'Alguém',at:Date.now(),ref:+$('#tv2Ref').value})
+    .then(()=>{$('#tv2Url').value='';$('#tv2Title').value='';closeTV2();speak('colocou um site na TV dos chamados',true)})
+    .catch(()=>{$('#tv2Err').textContent='Não deu pra mudar a TV. Tente de novo.'}).finally(()=>$('#tv2Send').disabled=false);
+});
+$('#tv2Off').addEventListener('click',()=>{if(db)db.doc('tv2/now').delete().then(renderTV2Panel).catch(()=>{$('#tv2Err').textContent='Não deu pra desligar.'})});
 function tvErr(m){$('#tvErr').textContent=m}
 $('#tvSend').addEventListener('click',()=>{
   let u=$('#tvUrl').value.trim();if(!u){$('#tvUrl').focus();return}
@@ -1162,6 +1248,10 @@ $('#tvOff').addEventListener('click',()=>{if(!db)return;db.doc('tv/now').delete(
       const nv=v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now()}:null;
       const ch=(nv&&nv.url+nv.at)!==(csNow&&csNow.url+csNow.at);csNow=nv;if(ch&&!csFirst&&nv)addMsg('',null,`${nv.by} definiu o servidor de CS da galera. Chega no canto do CS pra entrar.`,true);csFirst=false;
       if($('#csOv').classList.contains('on'))renderCS()},()=>{})}catch(e){}
+    try{db.doc('tv2/now').onSnapshot(snap=>{const v=snap.exists?snap.data()||{}:null;
+      const nv=v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),title:String(v.title||'').slice(0,60)||host(v.url),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),ref:[0,1,2,5].includes(+v.ref)?+v.ref:2}:null;
+      const ch=(nv&&nv.url+nv.at)!==(tv2&&tv2.url+tv2.at);tv2=nv;drawTV2();applyTV2();if(ch&&!tv2First&&nv)addMsg('',null,`${nv.by} colocou na TV dos chamados: ${nv.title}`,true);tv2First=false;
+      if($('#tv2Ov').classList.contains('on'))renderTV2Panel()},()=>{})}catch(e){}
     try{db.doc('tv/now').onSnapshot(snap=>{
       const v=snap.exists?snap.data()||{}:null;
       const nv=v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),title:String(v.title||'').slice(0,60)||host(v.url),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),kind:v.kind==='yt'&&typeof v.vid==='string'&&/^[\w-]{6,20}$/.test(v.vid)?'yt':'web',vid:typeof v.vid==='string'?v.vid:null,start:+v.start||+v.at||Date.now(),paused:v.paused===true,pos:+v.pos||0}:null;
