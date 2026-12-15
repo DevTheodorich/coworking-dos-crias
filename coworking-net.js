@@ -20,6 +20,8 @@
 
   firebase.initializeApp(cfg);
   const auth=firebase.auth(),rtdb=firebase.database();
+  // relógio do servidor, pra todo mundo ver o vídeo da TV no mesmo ponto
+  let srvOff=0;rtdb.ref('.info/serverTimeOffset').on('value',s=>{srvOff=s.val()||0});window.serverNow=()=>Date.now()+srvOff;
   let resolveAuth;const authReady=new Promise(r=>resolveAuth=r);
   let me=null;
 
