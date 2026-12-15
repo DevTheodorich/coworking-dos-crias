@@ -81,6 +81,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
 <section class="stage" id="stage" aria-label="Mapa da vila">
   <canvas id="cv"></canvas>
   <div class="tags" id="tags"></div>
+  <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button></div>
   <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>TV</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><button id="tvNear">Assistir de perto</button><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
   <div class="hint">Setas/WASD andam · E interage · Enter conversa · Roda do mouse dá zoom</div>
   <div class="pad" id="pad">
@@ -92,7 +93,26 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
   <div class="dlg" id="dlg" role="status"></div>
 </section>
 <style>
-aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
+aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-height:0}
+.shares{padding:10px 14px;border-bottom:2px solid var(--line)}
+.shares:not(.on){padding:0;border:0;height:0;overflow:hidden}
+.shares h2{font:600 15px/1 var(--px);margin:0 0 8px;color:#7fd4ff}
+.shi{display:flex;align-items:center;gap:8px;background:#ffffff10;border-radius:10px;padding:6px 6px 6px 10px;margin-top:6px}
+.shi span{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shi i{width:8px;height:8px;border-radius:50%;background:#ff5a4a;flex:none;animation:blink 1.2s steps(2) infinite}
+.shi button{background:#7fd4ff;color:#1b1b22;border:0;border-radius:7px;font:700 13px var(--px);padding:7px 10px}
+.seatbar{position:absolute;left:50%;top:10px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#0b2a3acc;color:#fff;border:2px solid #7fd4ff;border-radius:12px;padding:7px 10px;font:600 14px var(--px);pointer-events:auto;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+.seatbar.on{display:flex}
+.seatbar button{background:#7fd4ff;color:#1b1b22;border:0;border-radius:8px;font:700 14px var(--px);padding:8px 12px}
+.seatbar button.stop{background:var(--red);color:#fff}
+.watch{background:#05060acc}
+.wbox{width:min(1200px,100%);display:flex;flex-direction:column;gap:10px}
+.wtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff}
+.wtop h2{font:700 24px/1.1 var(--px);margin:0;flex:1}
+.wtop button{background:#fff;color:#1b1b22;border:0;border-radius:8px;font:700 14px var(--px);padding:8px 12px}
+.wtop input{width:120px;accent-color:#7fd4ff}
+.wvid{width:100%;max-height:calc(100dvh - 130px);background:#000;border:3px solid #7fd4ff;border-radius:10px;aspect-ratio:16/9;object-fit:contain}
+.wst{color:#bfe9ff;margin:0;min-height:1.3em}
 @media (max-width:820px){aside{border-left:0;border-top:4px solid #1b1b22}}
 .who{padding:12px 14px;border-bottom:2px solid var(--line)}
 .who h2,.log-h{font:600 15px/1 var(--px);margin:0 0 8px;color:var(--sun)}
@@ -110,6 +130,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </style>
 <aside>
   <div class="who"><h2 id="whoH">No coworking</h2><div class="people" id="people"></div></div>
+  <div class="shares" id="shares"><h2>Telas compartilhadas</h2><div id="shareList"></div></div>
   <div class="log" id="log" aria-live="polite"><div class="msg sys">Bem-vindo! As mensagens aparecem aqui e em balões em cima dos personagens.</div></div>
   <form class="send" id="sendF"><input id="msgIn" maxlength="140" placeholder="Fale com a galera…" autocomplete="off" aria-label="Mensagem"><button>Enviar</button></form>
 </aside>
@@ -225,6 +246,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <p class="tverr" id="tvErr" role="status"></p>
 </div></div>
 
+<div class="ov watch" id="watchOv"><div class="wbox">
+  <div class="wtop"><h2 id="wTitle">Tela</h2><span>Volume</span><input type="range" id="wVol" min="0" max="100" value="80" aria-label="Volume da tela"><button id="wFull">Tela cheia</button><button id="wX">Sair</button></div>
+  <video class="wvid" id="wVid" autoplay playsinline></video>
+  <p class="wst" id="wSt">Conectando…</p>
+</div></div>
+
 <div class="ov" id="dexOv"><div class="card">
   <button class="x" id="dexX">Fechar</button>
   <h2>Sua coleção</h2>
@@ -237,8 +264,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=4"></script>
-<script src="coworking-net.js?v=4"></script>
+<script src="firebase-config.js?v=5"></script>
+<script src="coworking-net.js?v=5"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -444,6 +471,47 @@ function renderTVPanel(){
   $('#tvCtl').hidden=!(tv&&tv.kind==='yt');if(tv&&tv.kind==='yt')$('#tvPause').textContent=tv.paused?'Continuar pra todos':'Pausar pra todos';
   $('#tvOff').hidden=!tv;$('#tvErr').textContent=!db?'A TV precisa de conexão com o servidor. Recarregue a página.':'';
 }
+/* ---------- compartilhar tela pelos notebooks ---------- */
+let share=null,sharing=false,shareList={},viewStop=null,watchId=null;
+const atNotebook=()=>P1.sit&&P1.t>=1&&map[P1.y][P1.x]==='h';
+function updSeatBar(){
+  const bar=$('#seatbar'),show=share&&(sharing||(atNotebook()&&share.canShare));
+  bar.classList.toggle('on',!!show);if(!show)return;
+  $('#shareBtn').textContent=sharing?'Parar de compartilhar':'Compartilhar minha tela';$('#shareBtn').classList.toggle('stop',sharing);
+  if(!sharing)$('#seatTxt').textContent='Notebook da mesa';
+}
+function renderShares(){
+  const el=$('#shareList');el.textContent='';let k=0;
+  for(const [id,v] of Object.entries(shareList)){if(share&&id===share.key)continue;k++;
+    const row=document.createElement('div');row.className='shi';const i=document.createElement('i');const sp=document.createElement('span');sp.textContent=String(v&&v.n||'Alguém').slice(0,16)+' está compartilhando';
+    const b=document.createElement('button');b.textContent=watchId===id?'Assistindo':'Assistir';b.onclick=()=>openWatch(id);row.append(i,sp,b);el.append(row)}
+  $('#shares').classList.toggle('on',k>0);
+  if(watchId&&!shareList[watchId]){const n=$('#wTitle').textContent.replace('Tela de ','');closeWatch();say2(`${n} parou de compartilhar a tela.`)}
+}
+function openWatch(id){
+  if(!share||!shareList[id])return;if(watchId)closeWatch();
+  watchId=id;busy=true;held=[];const v=$('#wVid');v.volume=store.get('cw.wVol',80)/100;$('#wVol').value=Math.round(v.volume*100);
+  $('#wTitle').textContent='Tela de '+String(shareList[id].n||'Alguém').slice(0,16);$('#wSt').textContent='Conectando…';$('#watchOv').classList.add('on');
+  viewStop=share.watch(id,v,st=>{$('#wSt').textContent=st==='ok'||st==='connected'?'Ao vivo':st==='failed'?'Não deu pra conectar. A rede de um de vocês pode estar bloqueando (comum em redes de empresa).':st==='denied'?'Sem permissão pra assistir.':'Conectando…'});
+  renderShares();
+}
+function closeWatch(){if(viewStop){viewStop();viewStop=null}watchId=null;$('#watchOv').classList.remove('on');busy=false;renderShares()}
+$('#wX').addEventListener('click',closeWatch);
+$('#wVol').addEventListener('input',e=>{$('#wVid').volume=e.target.value/100;store.set('cw.wVol',+e.target.value)});
+$('#wFull').addEventListener('click',()=>{const v=$('#wVid');(v.requestFullscreen||v.webkitRequestFullscreen||(()=>{})).call(v)});
+$('#shareBtn').addEventListener('click',e=>{e.target.blur();if(!share)return;
+  if(sharing){share.stop();return}
+  share.start({n:me?.n}).then(()=>{sharing=true;updSeatBar();$('#seatTxt').textContent='Compartilhando · ninguém assistindo ainda';pub();speak('começou a compartilhar a tela',true)})
+    .catch(err=>{if(err&&err.name!=='NotAllowedError'&&err.name!=='AbortError')say2('Não deu pra compartilhar a tela: '+(err.message||err.name))});
+});
+window.cwShareReady&&window.cwShareReady.then(sh=>{share=sh;
+  sh.onList(l=>{shareList=l||{};renderShares()});
+  sh.onViewers(n=>{if(sharing)$('#seatTxt').textContent=n?`Compartilhando · ${n} assistindo`:'Compartilhando · ninguém assistindo ainda'});
+  sh.onStop(()=>{sharing=false;updSeatBar();pub();speak('parou de compartilhar a tela',true)});
+  updSeatBar();
+});
+addEventListener('beforeunload',()=>{if(share&&sharing)share.stop()});
+
 /* ---------- player da TV (YouTube sincronizado / outros sites em iframe) ---------- */
 const snow=()=>(window.serverNow?window.serverNow():Date.now());
 function parseMedia(u){
@@ -730,10 +798,10 @@ function render3d(now){
   U.uTime.value=now/1000;
   const px=P1.fx+(P1.x-P1.fx)*P1.t,py=P1.fy+(P1.y-P1.fy)*P1.t;
   const sitT=P1.sit&&P1.t>=1?map[P1.y][P1.x]:null;
-  place('me',px,py,P1.d,P1.t<1&&!P1.sit,[me?.m||0,me?.c||0,me?.k||0,me?.p||0],P1.pet.fx+(P1.pet.x-P1.pet.fx)*P1.t,P1.pet.fy+(P1.pet.y-P1.pet.fy)*P1.t,me?.n||'Você',(say&&now-sayAt<7000)?say.t:null,true,sitT,P1.cup>now,now);
+  place('me',px,py,P1.d,P1.t<1&&!P1.sit,[me?.m||0,me?.c||0,me?.k||0,me?.p||0],P1.pet.fx+(P1.pet.x-P1.pet.fx)*P1.t,P1.pet.fy+(P1.pet.y-P1.pet.fy)*P1.t,(me?.n||'Você')+(sharing?' · tela':''),(say&&now-sayAt<7000)?say.t:null,true,sitT,P1.cup>now,now);
   const push=U.uPush.value;push[0].set(px+.5,1,py+.5);let k=1;
   for(const [key,o] of others){if(o.n==null)continue;
-    place(key,o.rx,o.ry,o.d,o.moving,[o.m||0,o.c,o.k||0,o.p],o.prx,o.pry,o.n,(o.say&&now-o.sayAt<7000)?o.say:null,false,o.s&&!o.moving?map[o.ty]?.[o.tx]:null,o.cup,now);if(k<8)push[k++].set(o.rx+.5,1,o.ry+.5)}
+    place(key,o.rx,o.ry,o.d,o.moving,[o.m||0,o.c,o.k||0,o.p],o.prx,o.pry,o.n+(o.sh?' · tela':''),(o.say&&now-o.sayAt<7000)?o.say:null,false,o.s&&!o.moving?map[o.ty]?.[o.tx]:null,o.cup,now);if(k<8)push[k++].set(o.rx+.5,1,o.ry+.5)}
   for(;k<8;k++)push[k].set(-99,0,-99);
   for(const key of [...ents.keys()])if(key!=='me'&&!others.get(key)?.n)dropEnt(key);
   // câmera
@@ -759,14 +827,14 @@ function render3d(now){
 /* ---------- movimento ---------- */
 function frontTile(){return{x:P1.x+DX[P1.d],y:P1.y+DY[P1.d]}}
 function standUp(){
-  const s=P1.sit;P1.sit=null;P1.fx=P1.x;P1.fy=P1.y;P1.x=s.x;P1.y=s.y;P1.t=0;pub();
+  const s=P1.sit;P1.sit=null;P1.fx=P1.x;P1.fy=P1.y;P1.x=s.x;P1.y=s.y;P1.t=0;pub();updSeatBar();
 }
 function sitOn(f){
   const t=map[f.y][f.x];
   if([...others.values()].some(o=>o.n&&o.s&&o.tx===f.x&&o.ty===f.y)){say2('Esse lugar já está ocupado.');return}
   P1.sit={x:P1.x,y:P1.y};
   if(t==='h')P1.d=map[f.y+1]?.[f.x]==='X'?0:1;else if(t==='c')P1.d=2;
-  P1.fx=P1.x;P1.fy=P1.y;P1.x=f.x;P1.y=f.y;P1.t=0;pub();
+  P1.fx=P1.x;P1.fy=P1.y;P1.x=f.x;P1.y=f.y;P1.t=0;pub();setTimeout(updSeatBar,STEP+30);
 }
 function tryStep(d){
   if(P1.t<1||busy||dlgOpen)return;
@@ -799,7 +867,7 @@ function arrived(){
 }
 
 /* ---------- presença / chat ---------- */
-function pub(){if(!room||!me)return;room.presence({n:me.n,c:me.c,p:me.p,m:me.m||0,k:me.k||0,x:P1.x,y:P1.y,d:P1.d,s:P1.sit?1:0,cup:P1.cup>performance.now()?1:0,say:say||null}).catch(()=>{})}
+function pub(){if(!room||!me)return;room.presence({n:me.n,c:me.c,p:me.p,m:me.m||0,k:me.k||0,x:P1.x,y:P1.y,d:P1.d,s:P1.sit?1:0,cup:P1.cup>performance.now()?1:0,sh:sharing?1:0,say:say||null}).catch(()=>{})}
 const logEl=$('#log');
 function addMsg(nick,col,text,sys){
   const d=document.createElement('div');d.className='msg'+(sys?' sys':'');
@@ -818,7 +886,7 @@ const clean=pr=>{
   const n=typeof pr.n==='string'?pr.n.slice(0,16).trim():null;if(!n)return null;
   const int=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;
   const s=pr.say&&typeof pr.say==='object'&&typeof pr.say.t==='string'&&typeof pr.say.i==='string'?{i:pr.say.i.slice(0,40),t:pr.say.t.slice(0,150),a:+pr.say.a||0}:null;
-  return{n,c:int(pr.c,0,5,0),p:int(pr.p,0,2,0),x:int(pr.x,0,MW-1,spawn.x),y:int(pr.y,0,MH-1,spawn.y),d:int(pr.d,0,3,0),s:pr.s===1,m:int(pr.m,0,3,0),k:int(pr.k,0,3,0),cup:pr.cup===1,say:s};
+  return{n,c:int(pr.c,0,5,0),p:int(pr.p,0,2,0),x:int(pr.x,0,MW-1,spawn.x),y:int(pr.y,0,MH-1,spawn.y),d:int(pr.d,0,3,0),s:pr.s===1,m:int(pr.m,0,3,0),k:int(pr.k,0,3,0),cup:pr.cup===1,sh:pr.sh===1,say:s};
 };
 function onPeer(p,isJoin){
   if(p.sameTab||p.kind!=='viewer')return;
@@ -834,7 +902,7 @@ function onPeer(p,isJoin){
       o.tx=c.x;o.ty=c.y;
     }
     if(o.n!==c.n||o.c!==c.c)renderPeople();
-    o.n=c.n;o.c=c.c;o.p=c.p;o.d=c.d;o.s=c.s;o.m=c.m;o.k=c.k;o.cup=c.cup;
+    o.n=c.n;o.c=c.c;o.p=c.p;o.d=c.d;o.s=c.s;o.m=c.m;o.k=c.k;o.cup=c.cup;o.sh=c.sh;
   }
   if(c.say&&!seen.has(c.say.i)){
     seen.add(c.say.i);
@@ -861,6 +929,7 @@ function interact(){
   if(busy||P1.t<1)return;
   const f=frontTile(),t=map[f.y]?.[f.x];
   const o=[...others.values()].find(o=>o.n&&o.tx===f.x&&o.ty===f.y);
+  if(o&&o.sh){const id=[...others.entries()].find(([k,v])=>v===o)?.[0];if(id&&shareList[id]){openWatch(id);return}}
   if(o){say2(`${o.n} está com seu ${PETS[o.p].n.toLowerCase()}${o.cup?' e um café na mão':''}. Puxe assunto pelo chat!`);return}
   if(P1.sit){standUp();return}
   if(t==='h'||t==='u'||t==='c'){sitOn(f);return}
@@ -885,7 +954,7 @@ function interact(){
 /* ---------- teclado / toque ---------- */
 const KEYS={ArrowDown:0,s:0,S:0,ArrowUp:1,w:1,W:1,ArrowLeft:2,a:2,A:2,ArrowRight:3,d:3,D:3};
 addEventListener('keydown',e=>{
-  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}document.querySelectorAll('.ov.on').forEach(o=>{if(o.id!=='joinOv'||me)o.classList.remove('on')})}return}
+  if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}document.querySelectorAll('.ov.on').forEach(o=>{if(o.id!=='joinOv'||me)o.classList.remove('on')})}return}
   const typing=e.target.matches('input,textarea');
   if(typing){if(e.key==='Escape')e.target.blur();return}
   if(e.key in KEYS){e.preventDefault();const d=KEYS[e.key];if(!held.includes(d))held.push(d)}

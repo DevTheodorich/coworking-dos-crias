@@ -88,6 +88,65 @@
   // ---------- user ----------
   const userApi={id:async()=>me&&me.uid,isOwner:async()=>false,canEdit:async()=>false,can:async()=>true,me:async()=>({id:me&&me.uid,name:me&&me.displayName||''})};
 
+  // ---------- compartilhamento de tela (WebRTC, sinalização pelo Realtime Database) ----------
+  function makeShare(u,key){
+    const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+    const TS=firebase.database.ServerValue.TIMESTAMP;
+    let stream=null,stopH=null,countH=null,shares={};const pcs=new Map(),listH=[];
+    const shRef=rtdb.ref('shares/'+key),rtcRef=rtdb.ref('rtc/'+key);
+    rtdb.ref('shares').on('value',s=>{shares=s.val()||{};listH.forEach(h=>h(shares))});
+    const addCand=(pc,c,q)=>{if(!c)return;if(pc.remoteDescription&&pc.remoteDescription.type)pc.addIceCandidate(c).catch(()=>{});else q.push(c)};
+    const flush=(pc,q)=>{while(q.length)pc.addIceCandidate(q.shift()).catch(()=>{})};
+    const count=()=>countH&&countH(pcs.size);
+    function closePc(vk){const x=pcs.get(vk);if(!x)return;try{x.pc.close()}catch(e){}x.refs.forEach(r=>r.off());pcs.delete(vk);count()}
+    async function onViewer(s){
+      const vk=s.key;if(pcs.has(vk)||!stream)return;
+      const pc=new RTCPeerConnection(ICE),q=[],vRef=rtcRef.child(vk),aRef=vRef.child('answer'),cRef=vRef.child('cv');
+      pcs.set(vk,{pc,refs:[aRef,cRef]});count();
+      stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+      pc.onicecandidate=e=>{if(e.candidate)vRef.child('cs').push(e.candidate.toJSON())};
+      pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')closePc(vk)};
+      const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+      await vRef.child('offer').set({type:offer.type,sdp:offer.sdp});
+      aRef.on('value',a=>{const v=a.val();if(v&&!pc.currentRemoteDescription)pc.setRemoteDescription(v).then(()=>flush(pc,q)).catch(()=>{})});
+      cRef.on('child_added',c=>addCand(pc,c.val(),q));
+    }
+    async function start(meta){
+      if(stream)return stream;
+      const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:24}},audio:true});
+      stream=st;st.getVideoTracks()[0].addEventListener('ended',()=>stop());
+      await rtcRef.remove().catch(()=>{});
+      shRef.onDisconnect().remove();rtcRef.onDisconnect().remove();
+      await shRef.set({n:String(meta.n||'Alguém').slice(0,16),at:TS});
+      rtcRef.on('child_added',onViewer);rtcRef.on('child_removed',s=>closePc(s.key));
+      return st;
+    }
+    async function stop(){
+      const had=!!stream;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+      rtcRef.off();[...pcs.keys()].forEach(closePc);
+      await shRef.remove().catch(()=>{});await rtcRef.remove().catch(()=>{});
+      shRef.onDisconnect().cancel();rtcRef.onDisconnect().cancel();
+      if(had&&stopH)stopH();
+    }
+    function watch(id,video,onState){
+      const vRef=rtdb.ref('rtc/'+id+'/'+key),oRef=vRef.child('offer'),cRef=vRef.child('cs');
+      const pc=new RTCPeerConnection(ICE),q=[];let done=false;
+      pc.ontrack=e=>{if(video.srcObject!==e.streams[0]){video.srcObject=e.streams[0];video.play().catch(()=>{})}onState&&onState('ok')};
+      pc.onicecandidate=e=>{if(e.candidate)vRef.child('cv').push(e.candidate.toJSON())};
+      pc.onconnectionstatechange=()=>onState&&onState(pc.connectionState);
+      vRef.onDisconnect().remove();
+      vRef.set({req:TS}).then(()=>{if(done)return;
+        oRef.on('value',async s=>{const o=s.val();if(!o||pc.currentRemoteDescription)return;
+          try{await pc.setRemoteDescription(o);flush(pc,q);const ans=await pc.createAnswer();await pc.setLocalDescription(ans);await vRef.child('answer').set({type:ans.type,sdp:ans.sdp})}catch(e){onState&&onState('failed')}});
+        cRef.on('child_added',c=>addCand(pc,c.val(),q));
+      }).catch(()=>onState&&onState('denied'));
+      return()=>{done=true;oRef.off();cRef.off();try{pc.close()}catch(e){}vRef.remove().catch(()=>{});vRef.onDisconnect().cancel();video.srcObject=null};
+    }
+    return{key,start,stop,watch,canShare:!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia),isSharing:()=>!!stream,
+      onList(h){listH.push(h);h(shares)},onViewers(h){countH=h},onStop(h){stopH=h}};
+  }
+  window.cwShareReady=authReady.then(u=>makeShare(u,u.uid+'_'+tab));
+
   window.claude={use:async name=>{
     const u=await authReady;
     if(name==='room')return roomObj||(roomObj=makeRoom(u));

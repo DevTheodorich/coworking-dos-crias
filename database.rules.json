@@ -9,7 +9,9 @@
     },
     "mural": {
       ".read": "auth != null",
-      ".indexOn": ["at"],
+      ".indexOn": [
+        "at"
+      ],
       "$id": {
         ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() === auth.uid))",
         ".validate": "!newData.exists() || (newData.child('t').isString() && newData.child('t').val().length <= 200 && newData.child('n').isString() && newData.child('at').isNumber())"
@@ -20,6 +22,21 @@
       "now": {
         ".write": "auth != null",
         ".validate": "!newData.exists() || (newData.child('url').isString() && newData.child('url').val().beginsWith('https://') && newData.child('url').val().length <= 500 && newData.child('uid').val() === auth.uid)"
+      }
+    },
+    "shares": {
+      ".read": "auth != null",
+      "$k": {
+        ".write": "auth != null && $k.beginsWith(auth.uid + '_')"
+      }
+    },
+    "rtc": {
+      ".read": "auth != null",
+      "$share": {
+        ".write": "auth != null && $share.beginsWith(auth.uid + '_')",
+        "$viewer": {
+          ".write": "auth != null && ($share.beginsWith(auth.uid + '_') || $viewer.beginsWith(auth.uid + '_'))"
+        }
       }
     }
   }
