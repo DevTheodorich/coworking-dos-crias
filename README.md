@@ -39,6 +39,10 @@ No **Painel do admin**, clique em **Mudar móveis de lugar**. Aí é só clicar 
 
 Pra isso funcionar, as regras do Firebase precisam ter o trecho `layout`: copie o `database.rules.json` inteiro de novo pra aba **Rules** do Realtime Database e clique em **Publish**.
 
+## Biblioteca de móveis (só admin)
+No modo decoração tem o botão **📚 Biblioteca de móveis**: 142 móveis pra colocar onde quiser (assentos, mesas, camas, armários, luz, tapetes, plantas, decoração e natureza). Clique no móvel, leve até o lugar e clique pra soltar; **R** gira, **Delete** apaga. Cadeiras, sofás e poltronas dão pra sentar, camas dão pra deitar e tapetes podem ficar por baixo dos outros móveis. Os móveis novos ficam salvos em `layout/extra` no Firebase (limite de 200).
+Fontes: KayKit Furniture Bits (`assets/catalogo/kaykit-moveis.glb`), Kenney Furniture Kit e Nature Kit (já no `props.bin`) e modelos do Poly Haven. Tudo CC0.
+
 ## Personagens e gestos
 Cada jogador escolhe um dos 9 bonecos do KayKit (Cavaleiro, Bárbaro, Mago, Ladino, Ladino de capuz e 4 esqueletos) e um pet. Quem já tinha um boneco montado no editor antigo ganha um KayKit automático até escolher o seu. A tecla **G** (ou o botão 🙌 no celular) abre os gestos: comemorar, pular, provocar, magia, soco, pegar algo, defender, sentar no chão e deitar. Todo mundo vê.
 
