@@ -37,3 +37,8 @@ Mande o link. Cada um entra com a conta Google, escolhe apelido, personagem e pe
 ## Limites
 - O chat não fica salvo: quem chega depois só vê as mensagens a partir daí. O mural e a TV ficam salvos.
 - O plano grátis do Firebase (Spark) aceita até 100 pessoas conectadas ao mesmo tempo, mais que suficiente pra galera.
+
+## Créditos dos gráficos (licenças livres)
+- Árvores, plantas, flores, cogumelos e pedras: **Kenney Nature Kit** (www.kenney.nl), licença CC0.
+- Tapetes e quadros: **KayKit Furniture Bits**, de Kay Lousberg (www.kaylousberg.com), licença CC0.
+- Motor 3D: **three.js** (MIT). Efeitos de tela: **pmndrs/postprocessing** (zlib) e **N8AO** (CC0), empacotados em `vendor/three-bundle.js`.
