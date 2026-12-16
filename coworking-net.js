@@ -109,6 +109,10 @@
     });
     function write(){wt=null;last=Date.now();if(!active)return;mine.tab=tab;mine.claim=claim;mine.hb=now();myRef.set(mine).catch(e=>console.warn('presença',e))}
     setInterval(()=>{if(active&&connected&&Object.keys(mine).length)write()},20000);
+    // ping: mede quanto tempo o servidor leva pra confirmar uma escrita pequena e publica na presença (aparece na lista de online)
+    let pingMs=-1;const pingT=()=>{if(!active||!connected||!Object.keys(mine).length)return;const t=performance.now();
+      myRef.child('pg').set(pingMs<0?0:pingMs).then(()=>{pingMs=Math.min(9999,Math.round(performance.now()-t));mine.pg=pingMs;window.cwMyPing=pingMs}).catch(()=>{})};
+    setTimeout(pingT,3000);setInterval(pingT,5000);
     return{
       presence(patch){for(const k in patch){if(patch[k]===null||patch[k]===undefined)delete mine[k];else mine[k]=patch[k]}
         if(!wt)wt=setTimeout(write,Math.max(0,90-(Date.now()-last)));return Promise.resolve()},

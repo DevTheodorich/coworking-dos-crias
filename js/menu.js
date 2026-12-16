@@ -8,7 +8,11 @@ const css=`
 header{display:none!important}
 .app{grid-template-rows:minmax(0,1fr)!important}
 #cwOnl{position:fixed;top:14px;left:16px;z-index:40;font:600 11.5px/1 Nunito,system-ui,sans-serif;color:#e8eaf0;background:rgba(15,23,42,.35);padding:6px 10px;border-radius:999px;opacity:.55;transition:opacity .25s;pointer-events:auto;user-select:none;backdrop-filter:blur(4px)}
-#cwOnl:hover{opacity:.9}#cwOnl .d{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5be07a;margin-right:6px;vertical-align:1px}#cwOnl.off .d{background:#e3412b}
+#cwOnl:hover{opacity:.95}#cwOnl .hd{cursor:pointer}#cwOnl ul{list-style:none;margin:7px 0 0;padding:6px 0 0;border-top:1px solid rgba(255,255,255,.12);max-height:42vh;overflow:auto;min-width:180px}#cwOnl.min ul{display:none}
+#cwOnl li{display:flex;align-items:center;gap:8px;padding:3px 0;font-size:12px}#cwOnl li .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}#cwOnl li .you{opacity:.6;font-size:10.5px}#cwOnl li .pg{font:700 11px ui-monospace,Menlo,monospace;opacity:.9}#cwOnl li .pg i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:1px}
+#cwMenu .tvbar{position:static!important;display:flex!important;background:rgba(0,0,0,.25);opacity:1!important}
+#cwChatB{position:fixed;right:16px;bottom:16px;z-index:40;display:none;background:rgba(24,24,28,.75);color:#fff;border:0;border-radius:22px;padding:9px 14px;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}#cwChatB b{background:#e5484d;border-radius:999px;padding:1px 7px;margin-left:6px}
+#cwOnl{border-radius:12px}#cwOnl .d{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5be07a;margin-right:6px;vertical-align:1px}#cwOnl.off .d{background:#e3412b}
 #cwMHint{position:fixed;top:12px;right:16px;z-index:40;font:600 12px Nunito,system-ui,sans-serif;color:#fff;background:rgba(24,24,28,.6);border:0;padding:6px 11px;border-radius:10px;cursor:pointer;backdrop-filter:blur(6px);opacity:.75}
 #cwMHint:hover{opacity:1}.kc{display:inline-block;min-width:18px;padding:1px 5px;margin-right:5px;border-radius:5px;background:linear-gradient(#f4f4f6,#d9dbe2);color:#22242c;box-shadow:0 2px 0 #9a9caa,inset 0 -1px 0 #c3c5ce;font:800 11px/1.4 ui-monospace,Menlo,monospace;text-align:center}
 #cwMenu{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(8,10,16,.35)}
@@ -27,7 +31,7 @@ header{display:none!important}
 #cwMenu h3{font-size:13px;margin:12px 0 4px;color:#ffcb3d;text-transform:uppercase;letter-spacing:.04em}
 #cwMenu label.f{display:block;font-size:13px;margin:8px 0 3px;opacity:.85}
 #cwMenu select,#cwMenu input[type=text],#cwMenu input[type=url],#cwMenu textarea{width:100%;box-sizing:border-box;background:rgba(0,0,0,.3);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:9px;padding:8px 10px;font:14px Nunito,system-ui,sans-serif}
-#cwMenu .note{font-size:12.5px;opacity:.75;margin:4px 0 10px}
+#cwMenu .mnote{font-size:12.5px;opacity:.75;margin:4px 0 10px}
 #cwMenu .pl{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.06)}#cwMenu .pl span{flex:1}
 #cwMenu .tg2{display:flex;align-items:center;gap:10px;margin:8px 0}#cwMenu .tg2 input{width:18px;height:18px;accent-color:#ffcb3d}
 #cwMenu .wxw{position:relative;display:inline-block}#cwMenu .wxmenu{left:0;right:auto}
@@ -38,7 +42,11 @@ header{display:none!important}
 const st=document.createElement('style');st.textContent=css;document.head.append(st);
 
 const $=s=>document.querySelector(s);
-const onl=document.createElement('div');onl.id='cwOnl';onl.innerHTML='<span class="d"></span><span id="cwOnlT">… online</span>';onl.title='Jogadores conectados / vagas liberadas no rack';document.body.append(onl);
+const onl=document.createElement('div');onl.id='cwOnl';onl.innerHTML='<div class="hd" title="Clique pra mostrar/esconder a lista"><span class="d"></span><span id="cwOnlT">… online</span></div><ul id="cwOnlL" aria-label="Quem está online"></ul>';document.body.append(onl);
+try{if(localStorage.getItem('cw.onlMin')==='1')onl.classList.add('min')}catch(e){}
+onl.querySelector('.hd').onclick=()=>{onl.classList.toggle('min');try{localStorage.setItem('cw.onlMin',onl.classList.contains('min')?'1':'0')}catch(e){}};
+// chat fechado: bolinha com mensagens novas pra reabrir
+const chB=document.createElement('button');chB.id='cwChatB';chB.type='button';document.body.append(chB);chB.onclick=()=>{W.setChat(true)};
 const mh=document.createElement('button');mh.id='cwMHint';mh.type='button';mh.innerHTML='<span class="kc">M</span>Menu';document.body.append(mh);
 
 const TABS=[['geral','Geral'],['audio','Áudio e voz'],['telas','TVs e telas'],['chat','Chat'],['perfil','Perfil e câmera'],['graf','Gráficos'],['sobre','Sobre e atalhos']];
@@ -52,7 +60,10 @@ M.querySelectorAll('.mt button').forEach(b=>b.onclick=()=>tab(b.dataset.k));
 const open=k=>{M.classList.add('on');tab(k||M.dataset.last||'geral');window.dispatchEvent(new Event('cw-menu-open'))};
 const close=()=>{M.classList.remove('on');const t=M.querySelector('.mt button.on');if(t)M.dataset.last=t.dataset.k};
 window.cwMenu={open,close,isOpen:()=>M.classList.contains('on'),tab};
-M.querySelector('.mx').onclick=close;M.addEventListener('click',e=>{if(e.target===M)close()});mh.onclick=()=>open();
+M.querySelector('.mx').onclick=close;
+// botões que abrem janela (perfil, personagem, admin, coleção, tela cheia…) fecham o menu antes
+const WIN=new Set(['cvBtn','editBtn','admBtn','dexBtn','fpBtn','logoutBtn','cwShowOnb']);
+M.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!M.contains(b))return;if(WIN.has(b.id)||(b.closest('#tvWatch')))setTimeout(close,0)},true);M.addEventListener('click',e=>{if(e.target===M)close()});mh.onclick=()=>open();
 
 // ---------- Geral: os botões que ficavam na barra vermelha vêm pra cá ----------
 const g=sec('geral');
@@ -61,7 +72,8 @@ const mv=(id,dst)=>{const e=document.getElementById(id);if(e&&e.parentNode!==dst
 function adopt(){const H=$('header');if(!H)return;
   mv('status',$('#cwStRow'));
   const wx=document.querySelector('header .wxw');if(wx)$('#cwWorldRow').append(wx);
-  ['pvpBtn','chatBtn'].forEach(id=>mv(id,$('#cwWorldRow')));
+  mv('chatBtn',$('#cwChatRow'));const pv=document.getElementById('pvpBtn');if(pv)pv.hidden=true;
+  const tb=document.getElementById('tvbar'),stg=document.getElementById('stage');if(tb&&stg){const watching=stg.classList.contains('watching');const dst=watching?stg:$('#cwTvRow');if(tb.parentNode!==dst)dst.append(tb)}
   ['admBtn','dexBtn','logoutBtn'].forEach(id=>mv(id,$('#cwAccRow')));
   mv('voiceBtn',$('#cwAudRow'));['cvBtn','editBtn','fpBtn'].forEach(id=>mv(id,$('#cwPerfRow')));}
 // ---------- Áudio ----------
@@ -69,9 +81,9 @@ const a=sec('audio');
 a.innerHTML=`<h3>Voz por proximidade</h3><div class="row" id="cwAudRow"></div>
 <label class="f" for="cwMic">Microfone (entrada)</label><select id="cwMic"></select>
 <label class="f" for="cwOut">Saída de som (alto-falante / fone)</label><select id="cwOut"></select>
-<p class="note" id="cwDevNote">Os nomes dos aparelhos aparecem depois que você permite o microfone uma vez.</p>
+<p class="mnote" id="cwDevNote">Os nomes dos aparelhos aparecem depois que você permite o microfone uma vez.</p>
 <label class="f" for="cwVolG">Volume das vozes</label><input type="range" id="cwVolG" min="0" max="150" style="width:100%;accent-color:#ffcb3d">
-<h3>Silenciar pessoas (só pra você)</h3><p class="note">Silenciar aqui não tira o som da pessoa pra mais ninguém.</p><div id="cwMuteList"></div>`;
+<h3>Silenciar pessoas (só pra você)</h3><p class="mnote">Silenciar aqui não tira o som da pessoa pra mais ninguém.</p><div id="cwMuteList"></div>`;
 async function devs(){let L=[];try{L=await navigator.mediaDevices.enumerateDevices()}catch(e){}
   const fill=(sel,kind,key)=>{const cur=localStorage.getItem(key)||'';sel.textContent='';const d=document.createElement('option');d.value='';d.textContent='Padrão do sistema';sel.append(d);
     L.filter(x=>x.kind===kind).forEach((x,i)=>{const o=document.createElement('option');o.value=x.deviceId;o.textContent=x.label||((kind==='audioinput'?'Microfone ':'Saída ')+(i+1));if(x.deviceId===cur)o.selected=true;sel.append(o)})};
@@ -84,13 +96,19 @@ try{navigator.mediaDevices.addEventListener('devicechange',devs)}catch(e){}
 $('#cwVolG').oninput=e=>{const s=document.getElementById('vVol');if(s){s.value=e.target.value;s.dispatchEvent(new Event('input'))}else{try{localStorage.setItem('cw.vVol',JSON.stringify(+e.target.value))}catch(x){}}};
 function muteList(){const box=$('#cwMuteList');box.textContent='';let L={};L=W.vList||{};
   const me=window.cwUid;const ks=Object.keys(L).filter(k=>k!==me);
-  if(!ks.length){box.innerHTML='<p class="note">Ninguém na voz agora.</p>';return}
+  if(!ks.length){box.innerHTML='<p class="mnote">Ninguém na voz agora.</p>';return}
   for(const k of ks){const r=document.createElement('div');r.className='pl';const s=document.createElement('span');s.textContent=L[k].n||'Alguém';const b=document.createElement('button');b.className='mbtn';
     const VM=W.VMUTE;const m=VM.has(k);b.textContent=m?'🔇 Silenciado':'🔊 Ouvindo';b.onclick=()=>{if(VM.has(k))VM.delete(k);else VM.add(k);W.store.set('cw.vmute',[...VM]);W.renderPeople();muteList()};r.append(s,b);box.append(r)}}
+// ---------- TVs e telas ----------
+const tv=sec('telas');tv.innerHTML='<h3>Som das TVs e tela cheia</h3><div id="cwTvRow"></div><p class="mnote">O volume e o mudo valem só pra você. "Tela cheia" abre a TV que estiver passando alguma coisa.</p>';
+// ---------- Chat ----------
+const ch=sec('chat');ch.innerHTML=`<h3>Chat da sala</h3><label class="tg2"><input type="checkbox" id="cwChatOn"> Mostrar o chat na lateral</label>
+<p class="mnote">Com o chat escondido, as mensagens continuam chegando: aparece uma bolinha no canto com quantas são novas. Aperte <kbd>Enter</kbd> pra abrir e escrever.</p><div class="row" id="cwChatRow" hidden></div>`;
+$('#cwChatOn').onchange=e=>{W.setChat(e.target.checked)};
 // ---------- Perfil e câmera ----------
-const pf=sec('perfil');pf.innerHTML='<h3>Perfil e personagem</h3><div class="row" id="cwPerfRow"></div><p class="note" id="cwCamNote"></p>';
+const pf=sec('perfil');pf.innerHTML='<h3>Perfil e personagem</h3><div class="row" id="cwPerfRow"></div><p class="mnote" id="cwCamNote"></p>';
 // ---------- Gráficos ----------
-const gf=sec('graf');gf.innerHTML='<h3>Qualidade</h3><div class="row"><button class="mbtn" id="cwGfxA">Alto (sombras, oclusão, antisserrilhado)</button><button class="mbtn" id="cwGfxL">Leve (pra PC mais fraco)</button></div><p class="note" id="cwGfxN"></p>';
+const gf=sec('graf');gf.innerHTML='<h3>Qualidade</h3><div class="row"><button class="mbtn" id="cwGfxA">Alto (sombras, oclusão, antisserrilhado)</button><button class="mbtn" id="cwGfxL">Leve (pra PC mais fraco)</button></div><p class="mnote" id="cwGfxN"></p>';
 const gfxN=()=>{const G=W.GFX;$('#cwGfxN').textContent='Agora: '+(G&&G.q==='leve'?'leve':'alto')};
 $('#cwGfxA').onclick=()=>{W.gfxSet('alto',true);gfxN()};$('#cwGfxL').onclick=()=>{W.gfxSet('leve',true);gfxN()};
 // ---------- Sobre e atalhos ----------
@@ -100,7 +118,7 @@ const sb=sec('sobre');sb.innerHTML=`<h3>O que é o Coworking dos crias</h3><div 
 <tr><td><kbd>T</kbd></td><td>Veículo equipado (subir / descer)</td></tr><tr><td>Roda do mouse, <kbd>+</kbd>/<kbd>−</kbd></td><td>Zoom</td></tr><tr><td>Clique num jogador</td><td>Perfil, conexão, mensagem e duelo</td></tr></table>`;
 $('#cwShowOnb').onclick=()=>{close();window.cwOnboarding&&window.cwOnboarding(true)};
 
-window.addEventListener('cw-menu-open',()=>{adopt();devs();muteList();gfxN();const v=document.getElementById('vVol');if(v)$('#cwVolG').value=v.value;
+window.addEventListener('cw-menu-open',()=>{adopt();$('#cwChatOn').checked=!W.chatOff;devs();muteList();gfxN();const v=document.getElementById('vVol');if(v)$('#cwVolG').value=v.value;
   const lock=window.cwFPLock&&window.cwFPLock();$('#cwCamNote').textContent=lock?'Você está na área secreta: a câmera fica travada em 1ª pessoa até voltar pro andar de cima.':'Tecla V alterna entre 1ª e 3ª pessoa.'});
 setInterval(adopt,1500);adopt();
 
@@ -113,6 +131,15 @@ addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.ta
     if(!busyUI&&!inMini&&!document.fullscreenElement&&!document.pointerLockElement){e.preventDefault();open()}}},true);
 
 // contador de online (jogadores / vagas liberadas pelo rack)
-setInterval(()=>{const O=W.others;const n=O?[...O.values()].filter(o=>o.n).length+(W.me?1:0):0;const cap=window.cwCap?window.cwCap():0;
-  $('#cwOnlT').textContent=cap?`${n}/${cap} online`:`${n} online`;onl.classList.toggle('off',!!cap&&n>cap)},1000);
+const pgCol=ms=>ms<0?'#8a90a6':ms<100?'#5be07a':ms<250?'#ffcb3d':'#e5484d';
+let lastL='';
+setInterval(()=>{const O=W.others;const L=[];if(W.me)L.push({n:W.me.n,pg:window.cwMyPing==null?-1:window.cwMyPing,you:1});
+  if(O)for(const o of O.values())if(o&&o.n)L.push({n:o.n,pg:o.pg==null?-1:o.pg});
+  const n=L.length,cap=window.cwCap?window.cwCap():0;
+  $('#cwOnlT').textContent=cap?`${n}/${cap} online`:`${n} online`;onl.classList.toggle('off',!!cap&&n>cap);
+  const html=L.map(p=>`<li><span class="n"></span><span class="pg"><i style="background:${pgCol(p.pg)}"></i>${p.pg<0?'…':p.pg+' ms'}</span></li>`).join('');
+  const key=JSON.stringify(L);if(key!==lastL){lastL=key;const ul=$('#cwOnlL');ul.innerHTML=html;[...ul.children].forEach((li,i)=>{const s=li.querySelector('.n');s.textContent=L[i].n;if(L[i].you){const y=document.createElement('span');y.className='you';y.textContent=' (você)';s.append(y)}})}
+  // bolinha do chat fechado
+  const off=!!W.chatOff,un=W.unread|0;chB.style.display=off?'block':'none';chB.innerHTML='💬 Chat'+(un?`<b>${un>99?'99+':un}</b>`:'');
+  const cb=document.getElementById('cwChatOn');if(cb&&document.activeElement!==cb)cb.checked=!off},1000);
 })();

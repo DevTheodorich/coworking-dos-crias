@@ -65,7 +65,7 @@ main.nochat aside{display:none}
   <button class="hbtn" id="dexBtn" hidden>Coleção</button>
   <button class="hbtn" id="admBtn" hidden style="background:#1b1b22;color:#ffcb3d">Admin</button>
   <span class="wxw"><button class="hbtn" id="wxBtn" title="Mudar o clima pra todo mundo">🕒 Automático</button><span class="wxmenu" id="wxMenu"><button data-m="sol">☀️ Sol</button><button data-m="chuva">🌧️ Chuva</button><button data-m="noite">🌙 Noite</button><button data-m="noitechuva">⛈️ Noite chuvosa</button><button data-m="auto">🕒 Automático (horário real)</button><button id="gfxBtn" data-g="1">🎨 Gráficos: alto</button></span></span>
-  <button class="hbtn" id="pvpBtn" title="Liga/desliga o modo PvP">PvP</button>
+  <button class="hbtn" id="pvpBtn" title="PvP só dentro da Arena" hidden>PvP</button>
   <button class="hbtn" id="voiceBtn" title="Voz por proximidade">Voz</button>
   <button class="hbtn" id="chatBtn" title="Mostrar ou esconder o chat">Fechar chat</button>
   <button class="hbtn" id="fpBtn" title="Tecla V">1ª pessoa</button>
@@ -501,12 +501,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <div class="dex" id="dex"></div>
 </div></div>
 
-<script src="vendor/three-bundle.js?v=35"></script>
+<script src="vendor/three-bundle.js?v=41"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=39"></script>
-<script src="coworking-net.js?v=39"></script>
+<script src="firebase-config.js?v=41"></script>
+<script src="coworking-net.js?v=41"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -1942,7 +1942,7 @@ const clean=pr=>{
   const n=typeof pr.n==='string'?pr.n.slice(0,16).trim():null;if(!n)return null;
   const int=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;const num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b?v:d;
   const s=pr.say&&typeof pr.say==='object'&&typeof pr.say.t==='string'&&typeof pr.say.i==='string'?{i:pr.say.i.slice(0,40),t:pr.say.t.slice(0,150),a:+pr.say.a||0}:null;
-  return{n,c:int(pr.c,0,5,0),p:int(pr.p,0,8,0),x:num(pr.x,-.5,MW-.5,spawn.x),y:num(pr.y,-NORTH-.5,MH-.5,spawn.y),pn:typeof pr.pn==='string'?pr.pn.slice(0,14):'',sc:pr.sc===1,d:int(pr.d,0,3,0),s:pr.s===1,m:int(pr.m,0,3,0),k:int(pr.k,0,3,0),cup:pr.cup===2?2:pr.cup===1?1:0,sh:pr.sh===1,cs:pr.cs===1,say:s,qx:typeof pr.qx==='number'&&isFinite(pr.qx)?pr.qx:null,qy:typeof pr.qy==='number'&&isFinite(pr.qy)?pr.qy:null,av:typeof pr.av==='string'?pr.av.slice(0,140):'',bt:btClean(pr.bt),vh:int(pr.vh,0,3,0),kl:int(pr.kl,0,9999,0)};
+  return{n,c:int(pr.c,0,5,0),p:int(pr.p,0,8,0),x:num(pr.x,-.5,MW-.5,spawn.x),y:num(pr.y,-NORTH-.5,MH-.5,spawn.y),pn:typeof pr.pn==='string'?pr.pn.slice(0,14):'',sc:pr.sc===1,d:int(pr.d,0,3,0),s:pr.s===1,m:int(pr.m,0,3,0),k:int(pr.k,0,3,0),cup:pr.cup===2?2:pr.cup===1?1:0,sh:pr.sh===1,cs:pr.cs===1,say:s,qx:typeof pr.qx==='number'&&isFinite(pr.qx)?pr.qx:null,qy:typeof pr.qy==='number'&&isFinite(pr.qy)?pr.qy:null,av:typeof pr.av==='string'?pr.av.slice(0,140):'',bt:btClean(pr.bt),vh:int(pr.vh,0,3,0),kl:int(pr.kl,0,9999,0),pg:int(pr.pg,0,9999,-1)};
 };
 function onPeer(p,isJoin){
   if(p.sameTab||p.kind!=='viewer')return;
@@ -2078,7 +2078,7 @@ function pvpAimFrom(e){const r=cv.getBoundingClientRect(),n={x:(e.clientX-r.left
 cv.addEventListener('pointerdown',e=>{if(!PV.on||mini||e.button!==0)return;if(fp){if(document.pointerLockElement===cv){PV.down=true;pvpFire(performance.now())}return}pvpAimFrom(e);PV.down=true;pvpFire(performance.now())});
 cv.addEventListener('pointermove',e=>{if(PV.on&&!fp&&!mini)pvpAimFrom(e)});
 addEventListener('pointerup',()=>{PV.down=false});
-$('#pvpBtn').addEventListener('click',e=>{e.currentTarget.blur();pvpToggle()});setTimeout(pvpUI,0);
+$('#pvpBtn').addEventListener('click',e=>{e.currentTarget.blur();say2('O PvP só funciona dentro da Arena PvP, no subsolo. Ele liga sozinho quando você entra lá.')});setTimeout(pvpUI,0);
 const endDrag=()=>{fpDrag=null};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 
 /* ---------- personagem ---------- */
@@ -2554,8 +2554,7 @@ function pvpUI(){const b=$('#pvpBtn');b.classList.toggle('on',PV.on);b.textConte
   $('#pvpHud').classList.toggle('on',PV.on);document.getElementById('stage').classList.toggle('pvp',PV.on);
   const g=PVG[PV.gun];$('#pvpHp i').style.width=Math.max(0,PV.hp)+'%';$('#pvpHp i').style.background=PV.hp>60?'#5be07a':PV.hp>30?'#ffcb3d':'#ff3b30';
   $('#pvpTxt').textContent=`${Math.max(0,Math.ceil(PV.hp))} HP · ${g.n} ${PV.reload?'recarregando…':PV.ammo+'/'+g.mag} · Abates ${PV.kills} · Quedas ${PV.deaths}`}
-function pvpToggle(){PV.on=!PV.on;store.set('cw.pvp',PV.on);PV.hp=100;PV.dead=0;PV.inv=performance.now()+2000;pvpUI();pub();
-  speak(PV.on?'ligou o modo PvP':'desligou o modo PvP',true);if(PV.on)say2('PvP ligado! Clique pra atirar (na 1ª pessoa, no centro da mira). 1/2/3 trocam de arma, R recarrega. Só quem também ligou o PvP pode te acertar.')}
+function pvpToggle(){PV.on=!PV.on;store.set('cw.pvp',PV.on);PV.hp=100;PV.dead=0;PV.inv=performance.now()+2000;pvpUI();pub()}
 function myPos(){return fp?{x:P1.cx,z:P1.cz}:{x:P1.fx+(P1.x-P1.fx)*P1.t+.5,z:P1.fy+(P1.y-P1.fy)*P1.t+.5}}
 function wallBetween(ax,az,bx,bz){const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);for(let d=.3;d<L;d+=.15){const t=map[Math.floor(az+dz*d/L)]?.[Math.floor(ax+dx*d/L)];if(t&&WALLSET.includes(t))return true}return false}
 function pvpFire(now){if(!PV.on||PV.dead||busy||dlgOpen||mini||document.querySelector('.ov.on'))return;const g=PVG[PV.gun];
@@ -2583,7 +2582,8 @@ function pvpOnHits(docs){if(!PV.on)return;for(const d of docs){if(PV.seenHits.ha
       speak(`foi abatido por ${PV.kf.byn} (${wn})`,true);$('#deadTxt').textContent=`Você foi abatido por ${PV.kf.byn}. Voltando em 3 segundos…`;$('#dead').classList.add('on');if(P1.sit)standUp()}
     pvpUI();pub()}}
 function pvpRespawn(){PV.dead=0;PV.hp=100;PV.inv=performance.now()+2500;PV.ammo=PVG[PV.gun].mag;PV.reload=0;$('#dead').classList.remove('on');
-  P1.sit=null;P1.x=P1.fx=spawn.x;P1.y=P1.fy=spawn.y;P1.t=1;P1.cx=spawn.x+.5;P1.cz=spawn.y+.5;PET.init=false;pvpUI();pub()}
+  const SP=[[6,30],[17,30],[6,39],[17,39],[11,30],[11,39]].filter(([x,y])=>walk(x,y));const q=SP[Math.random()*SP.length|0]||[spawn.x,spawn.y];
+  P1.sit=null;P1.x=P1.fx=q[0];P1.y=P1.fy=q[1];P1.t=1;P1.cx=q[0]+.5;P1.cz=q[1]+.5;PET.init=false;pvpUI();pub()}
 // riscos dos tiros
 const TRC=[];function tracer(a,b){if(!scene)return;let t=TRC.find(t=>!t.m.visible);if(!t){const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#ffe08a',transparent:true,opacity:.85,fog:false}));scene.add(m);t={m,t:0};TRC.push(t)}
   const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||.01;t.m.position.set((a[0]+b[0])/2,a[2],(a[1]+b[1])/2);t.m.scale.set(.025,.025,L);t.m.rotation.set(0,Math.atan2(dx,dz),0);t.m.visible=true;t.t=performance.now()}
@@ -3021,6 +3021,9 @@ function descend(){fadeDo(()=>{tpTo(HUB.x,HUB.y,0);if(!fp){FPAUTO=true;toggleFP(
 function ascend(){fadeDo(()=>{tpTo(SECRET.x-1,SECRET.y,2);SECRET.t=0;SECRET.open=0},'Voltando pro Escritório…')}
 function pickVehicle(t){const i=VEH.findIndex(v=>v.k===t);if(i<0)return;const v=VEH[i];P1.veh=i;store.set('cw.veh',i);P1.sc=false;pub();
   say2(v.n+' escolhido! '+v.d+' Aperte T pra subir e descer (fora da área secreta).')}
+function inArena(x,y){return x>=5&&x<=18&&y>=29&&y<=40&&inLab(x,y)}
+// PvP só existe dentro da Arena: liga ao entrar, desliga ao sair (inclusive se veio ligado do armazenamento)
+let arenaBoot=true;setInterval(()=>{if(!me)return;const a=inArena(P1.x,P1.y);if(arenaBoot){arenaBoot=false;if(!a&&PV.on){pvpToggle();return}}if(a&&!PV.on){pvpToggle();addMsg('',null,'Você entrou na Arena PvP: PvP ligado. Clique pra atirar (na 1ª pessoa, no centro da mira), 1/2/3 trocam de arma, R recarrega.',true)}else if(!a&&PV.on){pvpToggle();addMsg('',null,'Saiu da Arena: PvP desligado.',true)}},300);
 function equipBlaster(){if(!PV.on)pvpToggle();PV.gun=(PV.gun+1)%GUNS.length;PV.ammo=GUNS[PV.gun].mag;say2('Blaster equipado: '+GUNS[PV.gun].n+'. Time '+(teamOf(window.cwUid)?'Vermelho':'Azul')+'. Clique pra atirar, R recarrega.')}
 function teamOf(uid){let h=0;for(const ch of String(uid||''))h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)%2}
 function extraInteract(t,f){
@@ -3081,8 +3084,8 @@ window.cwFPLock=()=>UNDER();
 window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return undefined}},set:(_,k,v)=>{window.__cwv=v;try{eval(String(k)+'=window.__cwv')}catch(e){}return true}});
 }
 </script>
-<script src="js/menu.js?v=39"></script>
-<script src="js/tags.js?v=39"></script>
-<script src="js/rack.js?v=39"></script>
+<script src="js/menu.js?v=41"></script>
+<script src="js/tags.js?v=41"></script>
+<script src="js/rack.js?v=41"></script>
 </body>
 </html>
