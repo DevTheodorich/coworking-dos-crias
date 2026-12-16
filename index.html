@@ -57,7 +57,7 @@ main.nochat aside{display:none}
   <span class="sp"></span>
   <button class="hbtn" id="dexBtn" hidden>Coleção</button>
   <button class="hbtn" id="admBtn" hidden style="background:#1b1b22;color:#ffcb3d">Admin</button>
-  <button class="hbtn" id="voiceBtn" title="Voz por proximidade">Entrar na voz</button>
+  <button class="hbtn" id="voiceBtn" title="Voz por proximidade">Voz</button>
   <button class="hbtn" id="chatBtn" title="Mostrar ou esconder o chat">Fechar chat</button>
   <button class="hbtn" id="fpBtn" title="Tecla V">1ª pessoa</button>
   <button class="hbtn" id="editBtn">Personagem</button>
@@ -78,6 +78,8 @@ main.nochat aside{display:none}
 .tvbar input[type=range]{width:110px;accent-color:var(--sun)}
 .tvbar span{opacity:.85}
 .tg{position:absolute;left:0;top:0;will-change:transform}
+.tags.fp .tg.lbl{display:none}
+@media (max-width:1280px){header h1{font-size:20px}}
 .tg>div{position:absolute;left:0;transform:translate(-50%,-100%);white-space:nowrap;font:600 13px/1 var(--px)}
 .tg .nm{background:#000000aa;color:#fff;padding:4px 7px;border-radius:5px}
 .tg .nm.me{color:var(--sun)}
@@ -104,7 +106,7 @@ main.nochat aside{display:none}
   <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button><button id="csSeatBtn" hidden>Jogar CS 1.6</button></div>
   <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>TV</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><button id="tvNear">Assistir de perto</button><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
   <div class="vbar" id="vbar" aria-label="Voz"><span class="me" id="vMe"></span><span id="vTxt">Voz ligada</span><button id="vMute">Mutar (M)</button><label><small>Volume</small> <input type="range" id="vVol" min="0" max="150" aria-label="Volume da voz"></label><button id="vLeave">Sair da voz</button></div>
-  <div class="hint">Setas/WASD andam · E interage · Enter conversa · V visão · T patinete · M muta a voz · Roda do mouse dá zoom</div>
+  <div class="hint">Setas/WASD andam · E interage · Enter conversa · V visão · T patinete · M muta a voz · Roda do mouse ou +/− dão zoom</div>
   <div class="pad" id="pad">
     <span></span><button data-d="1" aria-label="Cima">▲</button><span></span>
     <button data-d="2" aria-label="Esquerda">◀</button><span></span><button data-d="3" aria-label="Direita">▶</button>
@@ -398,8 +400,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=14"></script>
-<script src="coworking-net.js?v=14"></script>
+<script src="firebase-config.js?v=15"></script>
+<script src="coworking-net.js?v=15"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -953,6 +955,12 @@ function closeTV(){$('#tvOv').classList.remove('on');busy=false}
 const cv=$('#cv'),stage=$('#stage'),tagsEl=$('#tags');
 let R=null,scene,cam,rt,postS,postC,postM,zoom=1.15;
 const camT={x:20,z:15};
+// câmera de 3ª pessoa gira em lugares que ficam de lado (ex.: a sala de cinema, com a tela na parede leste)
+let camYaw=0,fpFov=store.get('cw.fpFov',72);
+function zoneYaw(x,z){if(x>=29.5&&x<=37&&z>=.5&&z<=15)return -Math.PI/2;return 0}
+function camDir(d){if(fp)return d;const cy=zoneYaw(P1.x+.5,P1.y+.5);if(!cy)return d;
+  const f=[-Math.sin(cy),-Math.cos(cy)],r=[Math.cos(cy),-Math.sin(cy)];const v=d===1?f:d===0?[-f[0],-f[1]]:d===3?r:[-r[0],-r[1]];
+  return Math.abs(v[0])>Math.abs(v[1])?(v[0]>0?3:2):(v[1]>0?0:1)}
 const U={};
 const NOISE=`
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -1054,7 +1062,7 @@ void main(){if(vW.x>4.&&vW.x<20.&&vW.z>16.&&vW.z<28.)discard;float n=vn(vW.xz*.3
   for(let y=-NORTH;y<MH;y++)for(let x=0;x<MW;x++){
     const t=map[y][x],cx=x+.5,cz=y+.5;YO=t==='^'?0:hAt(cx,cz);
     if(t==='T'){const s=.85+tr()*.35,ry=tr()*6;bx(cx,0,cz,.2,.6*s,.2,'#6b4226');add(ICO,cx,.95*s,cz,.62*s,.55*s,.62*s,G1[tr()*4|0],ry,1);add(ICO,cx+.05,1.38*s,cz-.04,.42*s,.4*s,.42*s,G2[tr()*3|0],ry+1,1)}
-    else if('WJVYGNUZ'.includes(t)){const lab=inLab(x,y),h=lab?1.45:(y===RH-1||y===-5)?.3:(x===MW-1&&y>=0&&y<RH)?4.2:y===0?2.3:1.4;if(y===RH-1&&x>=4&&x<=19){YO=LABY;bx(cx,0,cz,1,-LABY,1,'#bdb6a8');YO=0}bx(cx,0,cz,1,h,1,'#d9d3c7');bx(cx,h,cz,1.02,.07,1.02,'#9aa1b2');bx(cx,0,cz,1.01,.12,1.01,'#8a6a4a');
+    else if('WJVYGNUZ'.includes(t)){const lab=inLab(x,y),h=lab?1.45:(y===RH-1||y===-5||(x===29&&y>=1&&y<=14))?.3:(x===MW-1&&y>=0&&y<RH)?4.2:y===0?2.3:1.4;if(y===RH-1&&x>=4&&x<=19){YO=LABY;bx(cx,0,cz,1,-LABY,1,'#bdb6a8');YO=0}bx(cx,0,cz,1,h,1,'#d9d3c7');bx(cx,h,cz,1.02,.07,1.02,'#9aa1b2');bx(cx,0,cz,1.01,.12,1.01,'#8a6a4a');
       if(t==='J'){bx(cx,.45,cz+.51,.78,.7,.02,'#cfeeff',{e:1});bx(cx,.78,cz+.52,.78,.04,.02,'#9aa1b2');bx(cx,.4,cz+.56,.86,.04,.1,'#ffffff')}
       if(t==='V'&&map[y][x-1]!=='V'){bx(cx+1.5,.2,cz+.53,3.56,2.04,.06,'#1b1c24');bx(cx+1.5,.14,cz+.55,.5,.06,.14,'#1b1c24')}
       if(t==='Z'&&map[y][x-1]!=='Z'){bx(cx+2,.3,cz+.54,4.9,1.15,.08,'#6b4226');bx(cx+2,.36,cz+.59,4.7,1.03,.02,'#d8a25e');bx(cx+2,1.47,cz+.54,5,.1,.18,'#2fa34f');
@@ -1180,7 +1188,7 @@ c*=1.-smoothstep(.42,.9,distance(vUv,vec2(.5)))*.38;gl_FragColor=vec4(c,1.);}`})
   makeCineScreen(36.42,2.12,8,-Math.PI/2,6.8);makeCineScreen(31.5,3.18,-21.42,0,8.4);applyCine();
   const ro=new ResizeObserver(()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);R.setSize(w,h,false);if(cssR)cssR.setSize(w,h);const p=R.getPixelRatio();rt.setSize(w*p|0,h*p|0);postM.uniforms.uRes.value.set(w*p,h*p);cam.aspect=w/h;cam.updateProjectionMatrix()});
   ro.observe(stage);
-  stage.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.6,Math.min(2.2,zoom*(e.deltaY>0?1.08:.92)))},{passive:false});
+  stage.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY>0?1:-1)},{passive:false});
   for(const l of LABELS){const e=tagFor('L'+l.t+l.x);e.classList.add('lbl');e._n.textContent=l.t;e._w=[l.x,l.h??.05,l.y]}
   const mb=tagFor('mural');mb.classList.add('badge');mb._w=[5.9,1.75,1.2];
 }
@@ -1236,8 +1244,10 @@ function render3d(now){
   for(const key of [...ents.keys()])if(key!=='me'&&!others.get(key)?.n)dropEnt(key);
   // câmera
   const a=1-Math.pow(.001,Math.min(.05,(now-(render3d.l||now))/1000));render3d.l=now;
-  const gx=Math.max(4.5,Math.min(MW-6,px+.5)),gz=Math.max(-NORTH+3.5,Math.min(MH-5,py+.5));camT.x+=(gx-camT.x)*a*1.6;camT.z+=(gz-camT.z)*a*1.6;
-  let cx0=camT.x,cy0=8.2*zoom,cz0=camT.z+7.4*zoom,lx=camT.x,ly=0,lz=camT.z-.6;
+  const zy=zoneYaw(px+.5,py+.5);camYaw=angTo(camYaw,zy,Math.min(1,a*1.8));
+  const gx=zy?px+.5:Math.max(4.5,Math.min(MW-6,px+.5)),gz=zy?py+.5:Math.max(-NORTH+3.5,Math.min(MH-5,py+.5));camT.x+=(gx-camT.x)*a*1.6;camT.z+=(gz-camT.z)*a*1.6;
+  const csn=Math.sin(camYaw),ccs=Math.cos(camYaw),gh=hAt(px+.5,py+.5)*.8;
+  let cx0=camT.x+csn*7.4*zoom,cy0=8.2*zoom+gh,cz0=camT.z+ccs*7.4*zoom,lx=camT.x-csn*.6,ly=gh,lz=camT.z-ccs*.6;
   if(muralAnim){let q=Math.min(1,(now-muralAnim.t0)/650);if(muralAnim.back&&q>=1){muralAnim=null;q=1}const k0=muralAnim&&!muralAnim.back?q:1-q;const k=k0*k0*(3-2*k0);
     cx0+=(5-cx0)*k;cy0+=(1.05-cy0)*k;cz0+=(3.1-cz0)*k;lx+=(5-lx)*k;ly+=(.85-ly)*k;lz+=(1.1-lz)*k;const m3=ents.get('me');if(m3)m3.ch.visible=m3.pt.visible=k<.25}
   else{const m3=ents.get('me');if(m3)m3.ch.visible=m3.pt.visible=true}
@@ -1251,9 +1261,11 @@ function render3d(now){
     const fx=ex+Math.sin(fpYaw),fz=ez+Math.cos(fpYaw),fy=ey+fpPitch;const k=fpK*fpK*(3-2*fpK);
     cx0+=(ex-cx0)*k;cy0+=(ey-cy0)*k;cz0+=(ez-cz0)*k;lx+=(fx-lx)*k;ly+=(fy-ly)*k;lz+=(fz-lz)*k}
   else{fpYaw=YAW[P1.d];}
-  postM.uniforms.uTilt.value=1-fpK;
+  postM.uniforms.uTilt.value=1-fpK;tagsEl.classList.toggle('fp',fpK>.5);
+  // 1ª pessoa: lente mais aberta (dá zoom na roda do mouse) e plano de corte bem perto, pra não atravessar paredes e móveis
+  {const fov=38+(fpFov-38)*fpK,nr=fpK>.5?.04:.5;if(Math.abs(cam.fov-fov)>.05||cam.near!==nr){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}}
   cam.position.set(cx0,cy0,cz0);cam.lookAt(lx,ly,lz);
-  scene.fog.near=9*zoom+3;scene.fog.far=24*zoom+8;
+  scene.fog.near=(9*zoom+3)*(1-fpK)+14*fpK;scene.fog.far=(24*zoom+8)*(1-fpK)+48*fpK;
   R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR&&(tvObj.visible||tv2Obj.visible||cineScreens.some(s=>s.obj.visible)))cssR.render(cssScene,cam);
   // etiquetas HTML
   const w=stage.clientWidth,h=stage.clientHeight;
@@ -1322,7 +1334,7 @@ function loop(now){
   if(P1.t<1){P1.t=Math.min(1,P1.t+dt/(P1.sc?STEP*.5:STEP));if(P1.t>=1)arrived()}
   if(fp)fpTick(dt,now);
   if(P1.cup&&now>P1.cup){P1.cup=0;pub()}
-  if(P1.t>=1&&held.length&&!document.activeElement?.matches('input,textarea')){const hd=held[held.length-1];if(!fp)tryStep(hd)}
+  if(P1.t>=1&&held.length&&!document.activeElement?.matches('input,textarea')){const hd=camDir(held[held.length-1]);if(!fp)tryStep(hd)}
   for(const o of others.values()){
     const sp=dt/STEP*(o.sc?2:1),mv=(a,b)=>{const d=b-a;if(Math.abs(d)>3)return b;return Math.abs(d)<=sp?b:a+Math.sign(d)*sp};
     o.rx=mv(o.rx,o.tx);o.ry=mv(o.ry,o.ty);o.prx=mv(o.prx,o.ptx);o.pry=mv(o.pry,o.pty);
@@ -1439,6 +1451,7 @@ function interact(){
 }
 
 /* ---------- teclado / toque ---------- */
+function zoomBy(dir){if(fp){fpFov=Math.max(35,Math.min(95,fpFov+dir*5));store.set('cw.fpFov',fpFov)}else zoom=Math.max(.6,Math.min(2.2,zoom*(dir>0?1.08:.92)))}
 const KEYS={ArrowDown:0,s:0,S:0,ArrowUp:1,w:1,W:1,ArrowLeft:2,a:2,A:2,ArrowRight:3,d:3,D:3};
 addEventListener('keydown',e=>{
   if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}if($('#csOv').classList.contains('on')){closeCS();return}if($('#tv2Ov').classList.contains('on')){closeTV2();return}if($('#admOv').classList.contains('on')){closeAdm();return}if($('#cineOv').classList.contains('on')){closeCine();return}if($('#sugOv').classList.contains('on')){if(!e.target.matches('textarea'))closeSug();else e.target.blur();return}document.querySelectorAll('.ov.on').forEach(o=>{if((o.id!=='joinOv'||me)&&o.id!=='tabOv'&&o.id!=='kickOv')o.classList.remove('on')})}return}
@@ -1448,6 +1461,7 @@ addEventListener('keydown',e=>{
   if(e.key in KEYS){e.preventDefault();const d=KEYS[e.key];if(!held.includes(d))held.push(d)}
   else if(e.key==='v'||e.key==='V'){toggleFP()}
   else if(e.key==='t'||e.key==='T'){toggleScooter()}
+  else if(e.key==='+'||e.key==='='){zoomBy(-1)}else if(e.key==='-'||e.key==='_'){zoomBy(1)}
   else if(e.key==='m'||e.key==='M'){if(voice&&voice.isOn())$('#vMute').click()}
   else if(e.key==='e'||e.key==='E'||e.key===' '){e.preventDefault();interact()}
   else if(e.key==='Enter'){e.preventDefault();if(dlgOpen)closeDlg();else{if(chatOff)setChat(true);$('#msgIn').focus()}}
@@ -1645,7 +1659,7 @@ setChat(!chatOff);
 /* ---------- voz por proximidade ---------- */
 var voice=null,vList={},vVol=store.get('cw.vVol',100);
 const V_NEAR=2,V_FAR=14;
-function updVoiceUI(){const on=!!(voice&&voice.isOn());const b=$('#voiceBtn');b.classList.toggle('on',on);b.textContent=on?'Voz ligada':'Entrar na voz';$('#vbar').classList.toggle('on',on);
+function updVoiceUI(){const on=!!(voice&&voice.isOn());const b=$('#voiceBtn');b.classList.toggle('on',on);b.textContent=on?'Voz ligada':'Voz';$('#vbar').classList.toggle('on',on);
   if(!on)return;const m=voice.isMuted();$('#vMute').textContent=!voice.hasMic()?'Sem microfone':m?'Desmutar (M)':'Mutar (M)';$('#vMute').classList.toggle('mut',m||!voice.hasMic());$('#vMute').disabled=!voice.hasMic();
   const n=Object.keys(vList).length;$('#vTxt').textContent=(voice.hasMic()?'Voz ligada':'Só ouvindo')+' · '+n+(n===1?' pessoa':' pessoas');}
 window.cwVoiceReady&&window.cwVoiceReady.then(v=>{voice=v;v.onList(l=>{vList=l&&typeof l==='object'?l:{};renderPeople();updVoiceUI()})});
