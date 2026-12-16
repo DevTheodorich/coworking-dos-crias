@@ -39,6 +39,9 @@ No **Painel do admin**, clique em **Mudar móveis de lugar**. Aí é só clicar 
 
 Pra isso funcionar, as regras do Firebase precisam ter o trecho `layout`: copie o `database.rules.json` inteiro de novo pra aba **Rules** do Realtime Database e clique em **Publish**.
 
+## Personagens e gestos
+Cada jogador escolhe um dos 9 bonecos do KayKit (Cavaleiro, Bárbaro, Mago, Ladino, Ladino de capuz e 4 esqueletos) e um pet. Quem já tinha um boneco montado no editor antigo ganha um KayKit automático até escolher o seu. A tecla **G** (ou o botão 🙌 no celular) abre os gestos: comemorar, pular, provocar, magia, soco, pegar algo, defender, sentar no chão e deitar. Todo mundo vê.
+
 ## Limites
 - O chat não fica salvo: quem chega depois só vê as mensagens a partir daí. O mural e a TV ficam salvos.
 - O plano grátis do Firebase (Spark) aceita até 100 pessoas conectadas ao mesmo tempo, mais que suficiente pra galera.
@@ -47,6 +50,7 @@ Pra isso funcionar, as regras do Firebase precisam ter o trecho `layout`: copie 
 - Árvores, plantas, flores, cogumelos e pedras: **Kenney Nature Kit** (www.kenney.nl), licença CC0.
 - Cadeiras, sofá, poltronas do cinema, mesas, estante, luminária, cactos, tapetes e quadros: **KayKit Furniture Bits**, de Kay Lousberg (www.kaylousberg.com), licença CC0.
 - Cozinha do café (balcão, cafeteira, micro-ondas), bancos do parque e do Cine Livre, espreguiçadeiras, lixeiras, vasos e cadeira gamer: **Kenney Furniture Kit** (www.kenney.nl), licença CC0.
+- Personagens, animações, bestas da Arena e a caneca de café: **KayKit Character Pack: Adventurers** e **KayKit Character Pack: Skeletons**, de Kay Lousberg (www.kaylousberg.com), licença CC0. Convertidos e comprimidos pra web em `assets/kaykit/`.
 - Motor 3D: **three.js** (MIT). Efeitos de tela: **pmndrs/postprocessing** (zlib) e **N8AO** (CC0), empacotados em `vendor/three-bundle.js`.
 
 ### Móveis e objetos realistas (texturas de verdade)
