@@ -187,6 +187,15 @@
         ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
         ".validate": "newData.child('patchCords').exists() || !newData.exists() || newData.child('rackId').isString()"
       }
+    },
+    "layout": {
+      ".read": "auth != null",
+      "$sala": {
+        ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
+        "$id": {
+          ".validate": "newData.hasChildren(['x','y','r']) && newData.child('x').isNumber() && newData.child('y').isNumber() && newData.child('r').isNumber() && newData.child('r').val() >= 0 && newData.child('r').val() <= 3"
+        }
+      }
     }
   }
 }

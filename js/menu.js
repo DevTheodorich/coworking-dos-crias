@@ -127,7 +127,7 @@ addEventListener('keydown',e=>{const t=e.target;if(t&&(t.tagName==='INPUT'||t.ta
   if(e.key==='m'||e.key==='M'){e.preventDefault();e.stopImmediatePropagation();M.classList.contains('on')?close():open();return}
   if(e.key==='Escape'){if(M.classList.contains('on')){e.preventDefault();e.stopImmediatePropagation();close();return}
     const busyUI=[...document.querySelectorAll('.ov.on,.dlg.on,#dlg:not([hidden]),.btl.on,#cwCtx.on,#cwRack.on,#cwDM.on,.card.on,#joinOv.on,#cvOv.on')].some(x=>x.offsetParent!==null);
-    const inMini=!!W.mini;
+    const inMini=!!W.mini||!!(window.cwDeco&&window.cwDeco.state.on);
     if(!busyUI&&!inMini&&!document.fullscreenElement&&!document.pointerLockElement){e.preventDefault();open()}}},true);
 
 // contador de online (jogadores / vagas liberadas pelo rack)

@@ -644,6 +644,17 @@ map[20][43]='u';map[27][43]='u';map[17][38]='p';map[29][38]='p';
 // Sala de Custódia: fechada, sem porta (só admin entra, por teleporte)
 fill(41,33,6,7,'v');for(let x=41;x<=46;x++)map[36][x]='6';map[38][41]='7';map[38][42]='7';
 const CUST={cell:{x:44,y:38},adm:{x:43,y:34}},HUB={x:35,y:18},SECRET={x:BX1,y:12,open:0,t:0};
+/* ---------- móveis do Escritório Central: cada um é um objeto 3D próprio e o admin pode arrastar pra outro lugar (js/decor.js) ----------
+   r = pra onde o móvel "olha" (mesmo índice das direções: 0 sul, 1 norte, 2 oeste, 3 leste). Mesa com r 2 ou 3 fica em pé (2x4). */
+const MOVK=new Map(),MOV=[];
+const movFoot=(o,x=o.x,y=o.y,r=o.r)=>{if(o.k!=='mesa')return[[x,y]];const v=r>1,w=v?2:4,h=v?4:2,f=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)f.push([x+i,y+j]);return f};
+const MOVCH={mesa:'X',cadeira:'h',planta:'p',totem:'{',placa:'S'};
+function movStamp(o){o.base=[];for(const [x,y] of movFoot(o)){o.base.push(map[y][x]);map[y][x]=MOVCH[o.k];MOVK.set(x+','+y,o)}}
+function movUnstamp(o){movFoot(o).forEach(([x,y],i)=>{if(MOVK.get(x+','+y)===o){map[y][x]=(o.base&&o.base[i])||'o';MOVK.delete(x+','+y)}})}
+{const add=(id,k,x,y,r)=>{const o={id,k,x,y,r,d0:[x,y,r]};MOV.push(o);for(const [fx,fy] of movFoot(o))map[fy][fx]='o';movStamp(o)};
+ TABLES.forEach(([x,y],i)=>{add('mesa'+i,'mesa',x,y,0);for(let k=0;k<4;k++){add('cad'+i+'n'+k,'cadeira',x+k,y-1,0);add('cad'+i+'s'+k,'cadeira',x+k,y+2,1)}});
+ [[19,1],[20,14],[31,8],[38,14]].forEach(([x,y],i)=>add('planta'+i,'planta',x,y,0));
+ add('totem0','totem',21,8,0);add('placa0','placa',20,13,0)}
 
 const BLOCK='&8;:|TWJwGVYXhCKMRQcuzlBpSDgNUZPb.LFaxyOEIHm!sijkAd0912345675()[{';
 const walk=(x,y)=>x>=0&&y>=-NORTH&&x<MW&&y<MH&&(!BLOCK.includes(map[y][x])||(map[y][x]==='0'&&SECRET.open>.95));
@@ -706,7 +717,6 @@ P(x0,y0,w,2,'#8f887c');P(x0,y0+h-2,w,2,'#8f887c');P(x0,y0,2,h,'#8f887c');P(x0+w-
  {const ox=13*TS,oy=8*TS+OFF,w=6*TS,h=7*TS;P(ox,oy,w,h,'#9a9ea6');for(let i=0;i<260;i++)P(ox+(r()*(w-2)|0),oy+(r()*(h-2)|0),2,2,r()<.5?'#a4a8b0':'#90949c');for(const [vx,vy] of (()=>{const o=[];for(let y=0;y<RH;y++)for(let x=0;x<MW;x++)if(VEH.some(v=>v.k===map[y][x]))o.push([x,y]);return o})()){g.strokeStyle='#5be0ff';g.lineWidth=2;g.strokeRect(vx*TS+2,vy*TS+OFF+2,TS-4,TS-4)}}
  if(false){const ox=16*TS+4,oy=10*TS+4+OFF,w=6*TS-4,h=5*TS-8;P(ox,oy,w,h,'#b5523b');P(ox+4,oy+4,w-8,h-8,'#d9734f');for(let i=0;i<260;i++)P(ox+4+(r()*(w-10)|0),oy+4+(r()*(h-10)|0),2,1,r()<.5?'#e88a61':'#c4613f');P(ox+10,oy+10,w-20,2,'#f2c79b');P(ox+10,oy+h-12,w-20,2,'#f2c79b')}
 
- for(const [x,y] of TABLES){const ox=(x-1)*TS+6,oy=(y-1)*TS+6+OFF,w=6*TS-12,h=4*TS-12;P(ox,oy,w,h,'#2e4a6e');P(ox+3,oy+3,w-6,h-6,'#3d5f8a');P(ox+6,oy+6,w-12,h-12,'#2e4a6e');P(ox+8,oy+8,w-16,h-16,'#3d5f8a')}
 }
 
 /* ---------- modelos 3D: personagens e pets (caixas, estilo voxel) ---------- */
@@ -1325,7 +1335,7 @@ function setupLights(){
   const sc=dl.shadow.camera;sc.left=-17;sc.right=17;sc.top=17;sc.bottom=-17;sc.near=1;sc.far=80;sc.updateProjectionMatrix();scene.add(dl,dl.target);LT.dl=dl;
   try{const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture;scene.environmentIntensity=.35;pm.dispose()}catch(e){}
   const pl=(col,x,y,z,int,dist)=>{const l=new THREE.PointLight(lin(col),int,dist,2);l.position.set(x,y,z);scene.add(l);return l};
-  LT.fix=[];for(const [tx,tz] of TABLES)LT.fix.push(pl('#ffedd5',tx+2,2.1,tz+1,5,6));
+  LT.fix=[];
   LT.fix.push(pl('#ffedd5',15,2.2,3.5,4,5.5));LT.fix.push(pl('#e0f4ff',15.5,2.1,11,3,6));
   {let sx=0,sz=0,n=0;for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(map[y][x]==='R'||map[y][x]==='Q'){sx+=x;sz+=y;n++}if(n)LT.fix.push(pl('#bae6fd',sx/n+.5,1.8,sz/n+.5,3.5,5))}
   // subsolo: luzes próprias (só ficam ligadas quando você está lá embaixo, pra não pesar)
@@ -1394,7 +1404,7 @@ void main(){float n=vn(vW.xz*.35)*.6+vn(vW.xz*1.7)*.4+vn(vW.xz*7.)*.15;vec3 c=mi
   // blocos grandes (paredes, balcões contínuos) ficam retos pra não aparecer emenda; móveis e peças menores ganham quina arredondada
   const bx=(x,y,z,w,h,d,col,o={})=>add((w>=.95||d>=.95)&&h>=.45?BOXP:BOXN,x,y+h/2,z,w,h,d,col,o.ry||0,0,o.e||0);
   const tr=rng(21);const G1=['#2f7d3b','#3a8f40','#2a6f37','#357f36'],G2=['#4fa24a','#5bb052','#48983f'];
-  for(let y=-NORTH;y<MH;y++)for(let x=0;x<MW;x++){
+  for(let y=-NORTH;y<MH;y++)for(let x=0;x<MW;x++){if(MOVK.has(x+','+y))continue;
     const t=map[y][x],cx=x+.5,cz=y+.5;YO=t==='^'?0:hAt(cx,cz);RMO=(t==='R'||t==='Q')?[.32,.75]:null;
     if(t==='T'){const s=.85+tr()*.35,ry=tr()*6,g1=G1[tr()*4|0],g2=G2[tr()*3|0],yo=YO;PL.push({k:'T',pine:PINES.has(x+','+y),x:cx,z:cz,yo,s,ry,old:()=>{YO=yo;bx(cx,0,cz,.2,.6*s,.2,'#6b4226');add(ICO,cx,.95*s,cz,.62*s,.55*s,.62*s,g1,ry,1);add(ICO,cx+.05,1.38*s,cz-.04,.42*s,.4*s,.42*s,g2,ry+1,1)}})}
     else if(t==='0'){bx(cx,0,cz,1,.12,1,'#8a6a4a');bx(cx,2.25,cz,1.02,.12,1.02,'#9aa1b2')}
@@ -1518,14 +1528,6 @@ void main(){float n=vn(vW.xz*.35)*.6+vn(vW.xz*1.7)*.4+vn(vW.xz*7.)*.15;vec3 c=mi
   {const mx=17,mz=1.08;bx(mx,.45,mz,1.9,.95,.1,'#6b4226');bx(mx,.5,mz+.06,1.78,.85,.02,'#d8a25e');
   [[-.55,.75,'#fff59d',.36,.38],[.05,.68,'#ffc1d6',.4,.34],[.55,.85,'#b8e4ff',.3,.3],[-.2,.95,'#c8f2b5',.28,.26],[.35,.55,'#fff59d',.3,.25]].forEach(([dx,yy,c,w,h])=>{bx(mx+dx,yy,mz+.08,w,h,.01,c);bx(mx+dx,yy+h-.04,mz+.09,.04,.04,.02,'#e3412b',{e:.4})});
   bx(mx,1.4,mz,1.95,.07,.16,'#e3412b');}
-  // luminárias pendentes sobre as mesas + detalhes em cima delas
-  for(const [x,y] of TABLES){bx(x+2,2.1,y+1,.04,.5,.04,'#33343f');bx(x+2,2.0,y+1,1.6,.08,.3,'#fff6d6',{e:1});
-    for(let i=0;i<4;i++){
-      for(const side of [0,1]){const zc=side?y+2-.28:y+.28,cxx=x+i+.5,dir=side?-1:1,v=tr();
-        if(v<.55){bx(cxx,.49,zc,.36,.02,.24,'#5a5f6c');bx(cxx,.51,zc+dir*.13,.36,.22,.02,'#2b2d36');bx(cxx,.52,zc+dir*.12,.32,.18,.005,'#7fb2ff',{e:.9})}
-        else if(v<.8){bx(cxx-.05,.49,zc,.22,.01,.3,'#ffffff');bx(cxx+.12,.49,zc-.05,.07,.1,.07,['#ffffff','#e3412b','#2f7de1'][tr()*3|0])}
-        else{bx(cxx,.49,zc,.26,.012,.18,'#fff59d');bx(cxx+.15,.49,zc+.05,.12,.02,.02,'#2f7de1')}}}
-    add(ICO,x+2,.62,y+1,.16,.14,.16,'#3a8f40',0,1);bx(x+2,.49,y+1,.14,.08,.14,'#f2e6d0')}
   // ---------- teto e paredes completas: só aparecem na 1ª pessoa ----------
   const A0=A;A={p:[],n:[],c:[],s:[],e:[],r:[]};YO=0;
   {const CEIL=(x,y)=>inLab(x,y)?1.6:2.3;
@@ -1572,7 +1574,7 @@ void main(){float n=vn(vW.xz*.35)*.6+vn(vW.xz*1.7)*.4+vn(vW.xz*7.)*.15;vec3 c=mi
     // mesa de reunião de madeira com pés de metal
     const realTable=(x,z,w,d,h)=>{const top=box(woodM,x,h-.05,z,w,.05,d);top.material=woodM;for(const sx of [-1,1])for(const sz of [-1,1])box(metalM,x+sx*(w/2-.12),0,z+sz*(d/2-.12),.06,h-.05,.06);box(metalM,x,h-.12,z,w-.3,.04,.05)};
     const rnd=(a,b,k)=>{const v=Math.sin(a*127.1+b*311.7+k*74.7)*43758.5453;return v-Math.floor(v)};
-    for(let y=-NORTH;y<MH;y++)for(let x=0;x<MW;x++){const t=map[y][x];if(!REAL_T.includes(t))continue;const cx=x+.5,cz=y+.5;YO=hAt(cx,cz);
+    for(let y=-NORTH;y<MH;y++)for(let x=0;x<MW;x++){const t=map[y][x];if(!REAL_T.includes(t)||MOVK.has(x+','+y))continue;const cx=x+.5,cz=y+.5;YO=hAt(cx,cz);
      if(t==='h'){const up=map[y+1]?.[x]==='X';P('green_chair_01',cx,0,cz,.52,.9,.5,up?0:Math.PI)}
      else if(t==='X'){if(inLab(x,y))realTable(cx,cz,1,1,.49);else if(map[y-1]?.[x]==='h'&&map[y][x-1]!=='X')realTable(cx+1.5,cz+.5,4.05,2.05,.49)}
      else if(t==='c'){if(map[y-1][x]!=='c')P('k_GlamVelvetSofa',cx+.1,0,cz+1,2.9,.82,.95,-Math.PI/2)}
@@ -1716,8 +1718,8 @@ function place(key,x,z,d,moving,look,petx,petz,name,sayT,isMe,sit,cup,now,ex={})
   e.yaw=angTo(e.yaw,YAW[d],.25);e.ch.rotation.y=e.yaw;
   const ph=now/STEP*Math.PI,sw=moving?Math.sin(ph)*.65:0;
   if(sit){
-    let oz=0;if(sit==='h')oz=d===0?-.06:.06;
-    e.ch.position.set(x+.5,SEATY[sit]-.3*CS+.02,z+.5+oz);
+    let oz=0,ox=0;if(sit==='h'){oz=d===0?-.06:d===1?.06:0;ox=d===2?.06:d===3?-.06:0}
+    e.ch.position.set(x+.5+ox,SEATY[sit]-.3*CS+.02,z+.5+oz);
     c.legL.rotation.x=c.legR.rotation.x=-Math.PI/2+.05;c.armL.rotation.x=-.45;c.armR.rotation.x=cup?-1.15:-.45;c.head.rotation.y=Math.sin(now/1800)*.15;
   }else{
     if(onSc&&vh===0){e.ch.position.set(x+.5,.12,z+.5);c.legL.rotation.x=.12;c.legR.rotation.x=-.25;c.armL.rotation.x=-.95;c.armR.rotation.x=cup?-1.15:-.95;c.body.rotation.x=moving?-.1:0}
@@ -1827,7 +1829,7 @@ function sitOn(f){
   const t=map[f.y][f.x];
   if([...others.values()].some(o=>o.n&&o.s&&o.tx===f.x&&o.ty===f.y)){say2('Esse lugar já está ocupado.');return}
   P1.sit={x:P1.x,y:P1.y};
-  if(t==='h')P1.d=map[f.y+1]?.[f.x]==='X'?0:1;else if(t==='c'||t==='g')P1.d=2;
+  if(t==='h'){const mo=MOVK.get(f.x+','+f.y);P1.d=mo?mo.r:map[f.y+1]?.[f.x]==='X'?0:1}else if(t==='c'||t==='g')P1.d=2;
   if(t==='b')P1.d=0;else if(t==='j'||t==='k'||t==='7')P1.d=1;else if(t==='i')P1.d=3;
   P1.fx=P1.x;P1.fy=P1.y;P1.x=f.x;P1.y=f.y;P1.t=0;if(fp){fpYawT=YAW[P1.d];P1.cx=P1.x+.5;P1.cz=P1.y+.5}pub();setTimeout(updSeatBar,STEP+30);
 }
@@ -3047,7 +3049,7 @@ function initSecretWorld(){
      g2.shadowColor='#ffcb3d';g2.shadowBlur=16;g2.fillStyle='#ffcb3d';g2.font='900 44px Nunito,system-ui,sans-serif';g2.fillText('ANUNCIE',w/2,170);g2.fillStyle='#ffffff';g2.font='900 64px Nunito,system-ui,sans-serif';g2.fillText('AQUI',w/2,240);
      g2.shadowBlur=0;g2.fillStyle='#9fd8ff';g2.font='700 20px Nunito,system-ui,sans-serif';g2.fillText('Coworking dos crias',w/2,300);g2.strokeStyle='#ffcb3d';g2.lineWidth=4;g2.strokeRect(14,14,w-28,h-28)});
    const am=new THREE.MeshBasicMaterial({map:at,toneMapped:false});
-   for(let y=-NORTH;y<MH;y++)for(let x=0;x<MW;x++)if(map[y][x]==='{')for(const sd of [1,-1]){const pl2=new THREE.Mesh(new THREE.PlaneGeometry(.74,1.3),am);pl2.position.set(x+.5,1.24,y+.5+sd*.095);if(sd<0)pl2.rotation.y=Math.PI;scene.add(pl2)}}
+   for(let y=-NORTH;y<MH;y++)for(let x=0;x<MW;x++)if(map[y][x]==='{'&&!MOVK.has(x+','+y))for(const sd of [1,-1]){const pl2=new THREE.Mesh(new THREE.PlaneGeometry(.74,1.3),am);pl2.position.set(x+.5,1.24,y+.5+sd*.095);if(sd<0)pl2.rotation.y=Math.PI;scene.add(pl2)}}
   // placar da arena (Azul x Vermelho)
   [scoreCv,scoreTex]=mk(512,128,()=>{});const sb=new THREE.Mesh(new THREE.PlaneGeometry(3,.75),new THREE.MeshBasicMaterial({map:scoreTex,toneMapped:false}));sb.position.set(27,LABY+1.9,17.03);scene.add(sb);
   // relógio de contagem da custódia + cartazes
@@ -3084,8 +3086,9 @@ window.cwFPLock=()=>UNDER();
 window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return undefined}},set:(_,k,v)=>{window.__cwv=v;try{eval(String(k)+'=window.__cwv')}catch(e){}return true}});
 }
 </script>
-<script src="js/menu.js?v=42"></script>
+<script src="js/menu.js?v=43"></script>
 <script src="js/tags.js?v=42"></script>
 <script src="js/rack.js?v=42"></script>
+<script src="js/decor.js?v=43"></script>
 </body>
 </html>
