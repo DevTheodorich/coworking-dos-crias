@@ -446,8 +446,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=26"></script>
-<script src="coworking-net.js?v=26"></script>
+<script src="firebase-config.js?v=28"></script>
+<script src="coworking-net.js?v=28"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -1405,10 +1405,13 @@ function render3d(now){
   else{fpYaw=YAW[P1.d];}
   postM.uniforms.uTilt.value=1-fpK;if(fpRoof)fpRoof.visible=mini==='range'||(fpK>.35&&mini!=='pool');tagsEl.classList.toggle('fp',fpK>.5||tvZoom>.5||!!mini);
   // 1ª pessoa: lente mais aberta (dá zoom na roda do mouse) e plano de corte bem perto, pra não atravessar paredes e móveis
-  {const fov=mini==='range'?58:38+(fpFov-38)*fpK,nr=fpK>.5||mini==='range'?.04:.5;if(Math.abs(cam.fov-fov)>.05||cam.near!==nr){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}}
+  {const fov=mini==='range'?58:mini==='pool'?(poolTop?50:52):38+(fpFov-38)*fpK,nr=fpK>.5||mini==='range'||mini==='pool'?.04:.5;if(Math.abs(cam.fov-fov)>.05||cam.near!==nr){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}}
   const gdt=Math.min(.1,(now-(render3d.gl||now))/1000);const mc=gamesTick(now,gdt);render3d.gl=now;pvpTick(now,gdt);stage.classList.toggle('fpmode',fpK>.5&&!mini);
   if(mc){cam.up.copy(mc.up);cam.position.copy(mc.p);cam.lookAt(mc.l)}else{cam.up.set(0,1,0);cam.position.set(cx0,cy0,cz0);cam.lookAt(lx,ly,lz)}
   cam.updateMatrixWorld();placeVM(now);
+  // na sinuca, esconde quem está colado na câmera (inclusive você) pra não tapar a mesa
+  if(mini==='pool'){for(const [k2,e2] of ents){const cp2=e2.ch.position,near=k2==='me'||cp2.distanceTo(cam.position)<3||(curTable&&Math.hypot(cp2.x-curTable.cx,cp2.z-curTable.cz)<2.9);e2.ch.visible=!near;e2.pt.visible=!near}}
+  else if(render3d.wasPool){for(const e2 of ents.values()){e2.ch.visible=true;e2.pt.visible=true}}render3d.wasPool=mini==='pool';
   scene.fog.near=(9*zoom+3)*(1-fpK)+14*fpK;scene.fog.far=(24*zoom+8)*(1-fpK)+48*fpK;
   R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR){
     // a camada de vídeo fica por cima de tudo, então só mostra a tela do lugar onde você está (senão ela aparece através das paredes)
@@ -1901,18 +1904,18 @@ function poolStep(T,dt){const b=T.balls;let moving=false;
     else{const lim=PW/2+.06,limv=PL/2+.06;if(Math.abs(x.u)>lim||Math.abs(x.v)>limv){x.in=1;x.vu=x.vv=0;T.ev.push(['pocket',b.indexOf(x)])}}}
   for(let i=0;i<16;i++){const a=b[i];if(a.in)continue;for(let j=i+1;j<16;j++){const c=b[j];if(c.in)continue;
     const du=c.u-a.u,dv=c.v-a.v,d=Math.hypot(du,dv);if(d>=2*BR||d===0)continue;const nu=du/d,nv=dv/d;
-    const rel=(a.vu-c.vu)*nu+(a.vv-c.vv)*nv;if(rel>0){const imp=rel*.98;a.vu-=imp*nu;a.vv-=imp*nv;c.vu+=imp*nu;c.vv+=imp*nv;moving=true;T.ev.push(['click',rel])}
+    const rel=(a.vu-c.vu)*nu+(a.vv-c.vv)*nv;if(rel>0){if(i===0&&T.first<0)T.first=j;const imp=rel*.98;a.vu-=imp*nu;a.vv-=imp*nv;c.vu+=imp*nu;c.vv+=imp*nv;moving=true;T.ev.push(['click',rel])}
     const ov=(2*BR-d)/2;a.u-=nu*ov;a.v-=nv*ov;c.u+=nu*ov;c.v+=nv*ov}}
   return moving}
 function poolSettle(T){const c=T.balls[0];if(c.in){c.in=0;c.vu=c.vv=0;c.u=0;c.v=PL/4;
     for(let k=0;k<40&&T.balls.some((x,i)=>i&&!x.in&&Math.hypot(x.u-c.u,x.v-c.v)<2.1*BR);k++)c.u+=(k%2?-1:1)*.03*(k+1)}}
 function poolOnDoc(T,v){
   if(!v||typeof v.seq!=='number'){if(!T.balls){T.balls=rack()}return}
-  if(v.seq===T.seq){if(v.end&&(!T.sim||document.hidden)){const e=unpackB(v.end);if(e){T.balls=e;T.sim=false;updPoolHud()}}return}
+  if(v.seq===T.seq){T.last=v;if(v.end&&(!T.sim||document.hidden)){const e=unpackB(v.end);if(e){T.balls=e;T.sim=false}}updPoolHud();return}
   T.seq=v.seq;T.last=v;const st=unpackB(v.start)||rack();
   const fresh=Date.now()-(+v.at||0)<20000;
   if(typeof v.a==='number'&&(fresh||!v.end)){T.balls=st;const p=Math.max(0,Math.min(1,+v.p||0)),spd=.4+Math.pow(p,1.2)*6;T.balls[0].vu=Math.sin(v.a)*spd;T.balls[0].vv=Math.cos(v.a)*spd;
-    T.sim=true;T.mine=v.u===window.cwUid;T.acc=0;T.ev=[];T.pocketed=[];sfx('click',p);T.msg=(v.by||'Alguém')+' tacou'}
+    T.sim=true;T.mine=v.u===window.cwUid;T.acc=0;T.ev=[];T.pocketed=[];T.first=-1;T.startB=st.map(b=>({...b}));sfx('click',p);T.msg=(v.by||'Alguém')+' tacou'}
   else{T.balls=unpackB(v.end)||st;T.sim=false}
   updPoolHud()}
 function poolTick(dt){for(const T of POOL_TABLES){if(!T.balls)T.balls=rack();
@@ -1920,7 +1923,7 @@ function poolTick(dt){for(const T of POOL_TABLES){if(!T.balls)T.balls=rack();
       let clicks=0;for(const [k,val] of T.ev){if(k==='pocket'){sfx('pocket');T.pocketed.push(val)}else if(clicks<3&&val>.25){sfx(k,Math.min(1,val/4));clicks++}}T.ev=[];
       if(!mv){T.sim=false;poolSettle(T);T.balls=unpackB(packB(T.balls));const pk=T.pocketed.filter(n=>n>0);
         if(pk.length&&mini==='pool'&&curTable===T)say2((pk.includes(8)?'A bola 8 caiu! ':'')+'Encaçapou: '+pk.join(', '));
-        if(T.mine&&T.last&&db){db.doc('pool/'+T.i).set(Object.assign({},T.last,{end:packB(T.balls)})).catch(()=>{})}T.mine=false;updPoolHud()}}
+        if(T.mine&&T.last&&db){db.doc('pool/'+T.i).set(Object.assign({},T.last,{end:packB(T.balls)},poolRules(T))).catch(()=>{})}T.mine=false;updPoolHud()}}
     // malhas
     T.balls.forEach((b,i)=>{const m=T.meshes[i];if(!m)return;m.visible=!b.in;if(b.in)return;const x=T.cx+b.u,z=T.cz+b.v;
       const dx=x-m.position.x,dz=z-m.position.z,dd=Math.hypot(dx,dz);if(dd>1e-5&&dd<.5){Q_.setFromAxisAngle(AX_.set(dz,0,-dx).normalize(),dd/BR);m.quaternion.premultiply(Q_)}
@@ -1930,23 +1933,53 @@ function ballMat(col,stripe){return new THREE.ShaderMaterial({uniforms:{c:{value
   vertexShader:`varying vec3 vN;varying vec3 vP;void main(){vN=normalize(mat3(modelMatrix)*normal);vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform vec3 c;uniform float s;varying vec3 vN;varying vec3 vP;void main(){vec3 col=c;if(s>.5&&abs(vP.x)>${(BR*.5).toFixed(4)})col=vec3(.97,.95,.9);
    float l=.5+.55*max(dot(vN,normalize(vec3(.3,.9,.4))),0.);float h=pow(max(dot(vN,normalize(vec3(.15,.95,.3))),0.),40.);gl_FragColor=vec4(col*l+h*.55,1.);}`})}
-let cueMesh=null,aimLine=null,curTable=null,poolAim=0,poolPow=0,poolHold=0;
+let cueMesh=null,aimLine=null,ghost=null,curTable=null,poolAim=0,poolPow=0,poolHold=0,poolTop=false;const PCAM={p:null,l:null};
 function initGames(){initVM();
   const g=new THREE.SphereGeometry(BR,18,12);
   for(const T of POOL_TABLES){for(let i=0;i<16;i++){const m=new THREE.Mesh(g,ballMat(BALL_COL[i],i>8));m.rotation.set(Math.random()*6,Math.random()*6,0);scene.add(m);T.meshes.push(m)}}
   cueMesh=new THREE.Group();const sh=new THREE.Mesh(new THREE.CylinderGeometry(.012,.02,1.45,8),new THREE.MeshBasicMaterial({color:'#c9934e'}));sh.rotation.x=Math.PI/2;sh.position.z=-.725;cueMesh.add(sh);
   const tip=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.03,8),new THREE.MeshBasicMaterial({color:'#2f6fd0'}));tip.rotation.x=Math.PI/2;tip.position.z=-.015;cueMesh.add(tip);
   const bt=new THREE.Mesh(new THREE.CylinderGeometry(.02,.021,.4,8),new THREE.MeshBasicMaterial({color:'#1b1c24'}));bt.rotation.x=Math.PI/2;bt.position.z=-1.25;cueMesh.add(bt);cueMesh.visible=false;scene.add(cueMesh);
+  ghost=new THREE.Mesh(new THREE.SphereGeometry(BR,14,10),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.28,depthWrite:false}));ghost.visible=false;scene.add(ghost);
   aimLine=new THREE.Mesh(new THREE.BoxGeometry(.008,.004,1),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.55}));aimLine.visible=false;scene.add(aimLine);
   initRange();
 }
+// regras (8 bola): Jogador 1 = lisas (1–7), Jogador 2 = listradas (9–15)
+const GRP=n=>n>=1&&n<=7?1:n>=9&&n<=15?2:n===8?8:0;
+function poolPlayers(L){return{p1:L&&L.p1&&L.p1.u?L.p1:null,p2:L&&L.p2&&L.p2.u?L.p2:null}}
+function poolRules(T){const L=T.last||{},{p1,p2}=poolPlayers(L);if(!p1||!p2||L.win)return{};
+  const turn=L.turn===2?2:1,other=turn===1?2:1,who=(turn===1?p1:p2).n,pk=T.pocketed||[],scratch=pk.includes(0);
+  const before=T.startB||T.balls,ownLeft=before.filter((b,i)=>GRP(i)===turn&&!b.in).length,brk=!!L.brk;
+  const first=T.first,legalFirst=first>=0&&(brk||(ownLeft>0?GRP(first)===turn:first===8));
+  const own=pk.filter(n=>GRP(n)===turn).length;
+  if(pk.includes(8)){const ok=ownLeft===0&&!scratch&&legalFirst&&!brk;const w=ok?turn:other;
+    return{win:w,turn:w,brk:false,msg:ok?`${who} encaçapou a 8 e venceu!`:`${who} encaçapou a 8 antes da hora. ${(w===1?p1:p2).n} venceu!`}}
+  if(scratch||!legalFirst){return{turn:other,brk:false,msg:`Falta de ${who}: `+(scratch?'a branca caiu.':first<0?'não acertou nenhuma bola.':'acertou primeiro a bola errada.')}}
+  if(own)return{turn,brk:false,msg:`${who} encaçapou e joga de novo.`};
+  return{turn:other,brk:false,msg:`Vez de ${(other===1?p1:p2).n}.`}}
+function poolMyTurn(T){const L=T.last||{},{p1,p2}=poolPlayers(L),me2=window.cwUid;if(!p1||!p2)return !L.win;if(L.win)return false;return(L.turn===2?p2:p1).u===me2}
+function poolSeat(k){const T=curTable;if(!T||!db||T.sim)return;const L=Object.assign({seq:Math.max(0,T.seq),start:packB(T.balls),end:packB(T.balls),at:Date.now(),p:0},T.last||{});delete L.a;
+  const mine={u:window.cwUid||'',n:(me?.n||'Alguém').slice(0,16)};const other=k===1?'p2':'p1';if(L[other]&&L[other].u===mine.u)delete L[other];L['p'+k]=mine;
+  if(!L.turn)L.turn=1;L.at=Date.now();L.end=packB(T.balls);L.start=L.start||L.end;
+  db.doc('pool/'+T.i).set(L).then(()=>speak(`sentou na sinuca ${T.i+1} como Jogador ${k} (${k===1?'lisas':'listradas'})`,true)).catch(()=>{})}
+function poolLeaveSeat(){const T=curTable;if(!T||!db||!T.last)return;const L=Object.assign({},T.last);let ch=false;for(const k of ['p1','p2'])if(L[k]&&L[k].u===window.cwUid){delete L[k];ch=true}
+  if(ch){delete L.win;L.end=packB(T.balls);db.doc('pool/'+T.i).set(L).catch(()=>{})}}
 function poolListen(){if(!db)return;for(const T of POOL_TABLES)try{db.doc('pool/'+T.i).onSnapshot(s=>poolOnDoc(T,s.exists?s.data():null),()=>{})}catch(e){}}
-function updPoolHud(){if(mini!=='pool'||!curTable)return;const T=curTable;const inn=T.balls.map((b,i)=>b.in&&i?i:0).filter(Boolean);
-  $('#mInfo').textContent=(T.sim?'Bolas rolando…':'Sua vez de mirar')+(inn.length?' · Encaçapadas: '+inn.join(', '):'')+(T.last&&T.last.by?' · Última tacada: '+T.last.by:'')}
-function poolShoot(){const T=curTable;if(!T||T.sim||!db||T.balls[0].in)return;const p=poolPow;
-  const doc={seq:(T.seq<0?0:T.seq)+1,by:me?.n||'Alguém',u:window.cwUid||'',at:Date.now(),a:rnd(poolAim),p:rnd(p),start:packB(T.balls)};
+function updPoolHud(){if(mini!=='pool'||!curTable)return;const T=curTable,L=T.last||{},{p1,p2}=poolPlayers(L);
+  const left=g=>T.balls.filter((b,i)=>GRP(i)===g&&!b.in).length;let txt;
+  if(p1&&p2){const tn=(L.turn===2?p2:p1).n;txt=L.win?`🏆 ${(L.win===1?p1:p2).n} venceu!`:T.sim?'Bolas rolando…':poolMyTurn(T)?`Sua vez (${L.turn===2?'listradas':'lisas'})`:`Vez de ${tn}`;
+    txt+=` · ${p1.n} (lisas): ${left(1)} · ${p2.n} (listradas): ${left(2)}`}
+  else txt=(T.sim?'Bolas rolando…':'Treino livre')+' · sente como Jogador 1 e 2 pra valer'+(p1?` · J1: ${p1.n}`:'')+(p2?` · J2: ${p2.n}`:'');
+  $('#mInfo').textContent=txt;if(L.msg&&L.msg!==T.shownMsg&&!T.sim){T.shownMsg=L.msg;$('#mHint').textContent=L.msg}
+  const bx=$('#mBtns');bx.textContent='';const B=(t,f,hot)=>{const b=document.createElement('button');b.textContent=t;if(hot)b.style.background='#ffcb3d';b.onclick=e=>{e.stopPropagation();f()};bx.append(b)};
+  const meU=window.cwUid,seated=(p1&&p1.u===meU)||(p2&&p2.u===meU);
+  if(!p1&&!(p2&&p2.u===meU))B('Ser Jogador 1 (lisas)',()=>poolSeat(1),true);if(!p2&&!(p1&&p1.u===meU))B('Ser Jogador 2 (listradas)',()=>poolSeat(2),true);
+  if(seated)B('Sair da vaga',poolLeaveSeat);if(seated||!(p1&&p2)||L.win)B(L.win?'Nova partida':'Arrumar bolas',poolRack);
+  B(poolTop?'Visão do taco':'Visão de cima',()=>{poolTop=!poolTop;updPoolHud()})}
+function poolShoot(){const T=curTable;if(!T||T.sim||!db||T.balls[0].in)return;if(!poolMyTurn(T)){say2('Calma, não é a sua vez.');return}const p=poolPow,L=T.last||{};
+  const doc={seq:(T.seq<0?0:T.seq)+1,by:me?.n||'Alguém',u:window.cwUid||'',at:Date.now(),a:rnd(poolAim),p:rnd(p),start:packB(T.balls)};for(const k of ['p1','p2','turn','brk'])if(L[k]!==undefined)doc[k]=L[k];
   db.doc('pool/'+T.i).set(doc).catch(()=>say2('Não deu pra tacar agora.'))}
-function poolRack(){const T=curTable;if(!T||!db)return;const r=packB(rack());db.doc('pool/'+T.i).set({seq:(T.seq<0?0:T.seq)+1,by:me?.n||'Alguém',u:window.cwUid||'',at:Date.now(),p:0,start:r,end:r}).then(()=>speak('arrumou as bolas da sinuca '+(T.i+1),true)).catch(()=>{})}
+function poolRack(){const T=curTable;if(!T||!db||T.sim)return;const r=packB(rack()),L=T.last||{},doc={seq:(T.seq<0?0:T.seq)+1,by:me?.n||'Alguém',u:window.cwUid||'',at:Date.now(),p:0,start:r,end:r,turn:L.win||1,brk:true,msg:'Bolas arrumadas. Saída!'};if(L.p1)doc.p1=L.p1;if(L.p2)doc.p2=L.p2;db.doc('pool/'+T.i).set(doc).then(()=>speak('arrumou as bolas da sinuca '+(T.i+1),true)).catch(()=>{})}
 
 /* ---------- STAND DE TIRO ---------- */
 const GUNS=[{n:'Pistola',mag:12,cd:170,spread:0,pellets:1,rec:.025,snd:'pistol',auto:false},{n:'Fuzil',mag:30,cd:95,spread:.008,pellets:1,rec:.014,snd:'rifle',auto:true},{n:'Escopeta',mag:6,cd:750,spread:.055,pellets:8,rec:.06,snd:'shotgun',auto:false}];
@@ -2001,20 +2034,22 @@ function rangeTick(now,dt){
 
 /* ---------- entrar / sair dos jogos ---------- */
 function enterPool(T){document.getElementById('stage').classList.add('gaming');mini='pool';curTable=T;busy=true;held=[];fpKeys.clear();if(document.pointerLockElement)document.exitPointerLock();
-  $('#mini').className='mini on pool';$('#mTitle').textContent='Sinuca · mesa '+(T.i+1);$('#mBtns').textContent='';
-  const b=document.createElement('button');b.textContent='Arrumar bolas';b.onclick=e=>{e.stopPropagation();poolRack()};$('#mBtns').append(b);
-  $('#mHint').textContent='Mire com o mouse. Segure o clique pra dar força e solte pra tacar.';$('#mCenter').classList.remove('on');updPoolHud()}
+  $('#mini').className='mini on pool';$('#mTitle').textContent='Sinuca · mesa '+(T.i+1);PCAM.p=null;
+  {const c=T.balls[0];poolAim=Math.atan2(-c.u,-c.v)}
+  $('#mHint').textContent='Mova o mouse pros lados pra mirar (← → ajustam fino). Segure o clique pra dar força e solte pra tacar.';$('#mCenter').classList.remove('on');updPoolHud()}
 function enterRange(bx){document.getElementById('stage').classList.add('gaming');mini='range';RG.booth=bx;busy=true;held=[];fpKeys.clear();if(document.pointerLockElement)document.exitPointerLock();
   $('#mini').className='mini on range';$('#mTitle').textContent='Stand de Tiro';$('#mBtns').textContent='';$('#mHint').textContent='';
   RG.ammo=GUNS[RG.gun].mag;rangeMenu()}
 function exitMini(){if(!mini)return;document.getElementById('stage').classList.remove('gaming');if(mini==='range'){if(RG.running)rangeEnd();RG.targets.forEach(t=>{t.on=false;t.grp.visible=false})}
-  cueMesh.visible=false;aimLine.visible=false;mini=null;curTable=null;busy=false;$('#mini').className='mini';$('#mCenter').classList.remove('on')}
+  cueMesh.visible=false;aimLine.visible=false;ghost.visible=false;mini=null;curTable=null;busy=false;$('#mini').className='mini';$('#mCenter').classList.remove('on')}
 function gamesKey(e){if(e.key==='Escape'){exitMini();return}
+  if(mini==='pool'){if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A')poolAim+=.012;if(e.key==='ArrowRight'||e.key==='d'||e.key==='D')poolAim-=.012;if(e.key==='c'||e.key==='C'){poolTop=!poolTop;updPoolHud()}}
   if(mini==='range'){if(e.key==='r'||e.key==='R')rangeReload();if('123'.includes(e.key)&&e.key.length===1){RG.gun=+e.key-1;RG.ammo=GUNS[RG.gun].mag;RG.reload=0;setGunLook();updRangeHud();if(!RG.running)rangeMenu()}}}
 {const ov=document.getElementById('mini');
  const nd=e=>{const r=ov.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1),px:e.clientX-r.left,py:e.clientY-r.top}};
  ov.addEventListener('pointermove',e=>{const n=nd(e);RG.mx=n.x;RG.my=n.y;const cr=$('#mCross');cr.style.transform=`translate(${n.px}px,${n.py}px)`;
-   if(mini==='pool'&&curTable&&!curTable.sim){const rc=new THREE.Raycaster();rc.setFromCamera(n,cam);const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-(TOPY+BR));const pt=new THREE.Vector3();if(rc.ray.intersectPlane(pl,pt)){const c=curTable.balls[0];poolAim=Math.atan2(pt.x-(curTable.cx+c.u),pt.z-(curTable.cz+c.v))}}});
+   if(mini==='pool'&&curTable&&!curTable.sim&&!poolHold){if(poolTop){const rc=new THREE.Raycaster();rc.setFromCamera(n,cam);const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-(TOPY+BR));const pt=new THREE.Vector3();if(rc.ray.intersectPlane(pl,pt)){const c=curTable.balls[0];poolAim=Math.atan2(pt.x-(curTable.cx+c.u),pt.z-(curTable.cz+c.v))}}
+     else poolAim-=(e.movementX||0)*(e.shiftKey?.0007:.0032)}});
  ov.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();const n=nd(e);RG.mx=n.x;RG.my=n.y;
    if(mini==='pool'&&curTable&&!curTable.sim){poolHold=performance.now()}
    if(mini==='range'){RG.down=true;rangeFire(performance.now())}});
@@ -2026,12 +2061,22 @@ function gamesTick(now,dt){
   if(mini==='pool'&&curTable){const T=curTable,c=T.balls[0];
     if(poolHold){const k=(now-poolHold)/1100;poolPow=k<=1?k:1-Math.abs(((k-1)%2)-1)*0}else poolPow=0;
     $('#mPow i').style.width=(poolPow*100)+'%';
-    const show=!T.sim&&!c.in;cueMesh.visible=aimLine.visible=show;
-    if(show){const bx=T.cx+c.u,bz=T.cz+c.v,dx=Math.sin(poolAim),dz=Math.cos(poolAim),pull=BR+.03+poolPow*.35;
-      cueMesh.position.set(bx-dx*pull,TOPY+BR+.02,bz-dz*pull);cueMesh.rotation.set(0,Math.atan2(dx,dz)+Math.PI,0);cueMesh.rotateX(-.06);
-      aimLine.position.set(bx+dx*.55,TOPY+.006,bz+dz*.55);aimLine.rotation.set(0,Math.atan2(dx,dz),0);aimLine.scale.z=1}
-    const asp=Math.max(.5,cam.aspect||1.5),t19=Math.tan(19*Math.PI/180),h=Math.max(2.15/(t19*asp),1.15/t19)*1.04;
-    return{p:new THREE.Vector3(T.cx,TOPY+h,T.cz+.001),l:new THREE.Vector3(T.cx,TOPY,T.cz),up:new THREE.Vector3(1,0,0)}}
+    const show=!T.sim&&!c.in&&poolMyTurn(T);cueMesh.visible=aimLine.visible=show;ghost.visible=false;
+    const bx=T.cx+c.u,bz=T.cz+c.v,dx=Math.sin(poolAim),dz=Math.cos(poolAim);
+    if(show){const pull=BR+.012+poolPow*.32;
+      // taco atrás da bola branca, apontando na direção da tacada
+      cueMesh.position.set(bx-dx*pull,TOPY+BR+.012,bz-dz*pull);cueMesh.rotation.set(0,Math.atan2(dx,dz),0);cueMesh.rotateX(.07);
+      // linha de mira até a primeira bola (ou tabela) + bola fantasma
+      let tHit=4,gb=-1;for(let i=1;i<16;i++){const b=T.balls[i];if(b.in)continue;const fu=b.u-c.u,fv=b.v-c.v,t=fu*dx+fv*dz;if(t<=0)continue;const pr=Math.abs(fu*dz-fv*dx);if(pr>=2*BR)continue;const tt=t-Math.sqrt(4*BR*BR-pr*pr);if(tt<tHit){tHit=tt;gb=i}}
+      for(const [lim,comp,dc] of [[PW/2-BR,c.u,dx],[PW/2-BR,-c.u,-dx],[PL/2-BR,c.v,dz],[PL/2-BR,-c.v,-dz]])if(dc>1e-6){const t=(lim-comp)/dc;if(t<tHit){tHit=t;gb=-1}}
+      tHit=Math.max(.02,tHit);aimLine.position.set(bx+dx*tHit/2,TOPY+.004,bz+dz*tHit/2);aimLine.rotation.set(0,Math.atan2(dx,dz),0);aimLine.scale.z=tHit;
+      if(gb>0){ghost.visible=true;ghost.position.set(bx+dx*tHit,TOPY+BR,bz+dz*tHit)}}
+    let wp,wl,up=new THREE.Vector3(0,1,0);
+    if(poolTop){const asp=Math.max(.5,cam.aspect||1.5),t25=Math.tan(25*Math.PI/180),h=Math.max(2.15/(t25*asp),1.15/t25)*1.04;wp=new THREE.Vector3(T.cx,TOPY+h,T.cz+.001);wl=new THREE.Vector3(T.cx,TOPY,T.cz);up.set(1,0,0)}
+    else if(T.sim||!poolMyTurn(T)){wp=new THREE.Vector3(T.cx-dx*2.6,TOPY+2.4,T.cz-dz*2.6);wl=new THREE.Vector3(T.cx,TOPY,T.cz)}
+    else{wp=new THREE.Vector3(bx-dx*1.15,TOPY+.42+poolPow*.05,bz-dz*1.15);wl=new THREE.Vector3(bx+dx*.9,TOPY,bz+dz*.9)}
+    if(!PCAM.p||poolTop){PCAM.p=wp.clone();PCAM.l=wl.clone()}else{const k=Math.min(1,dt*(T.sim?2.5:9));PCAM.p.lerp(wp,k);PCAM.l.lerp(wl,k)}
+    return{p:PCAM.p.clone(),l:PCAM.l.clone(),up}}
   if(mini==='range'){const bx=13+RG.booth*2+1,ey=LABY+1.3,ex=Math.min(18.6,Math.max(13.4,bx)),ez=20.55;
     const yaw=-RG.mx*.32,pitch=RG.my*.18+RG.kick;const p=new THREE.Vector3(ex,ey,ez),l=new THREE.Vector3(ex+Math.sin(yaw)*4,ey+pitch*4-.25,ez+Math.cos(yaw)*4);
     return{p,l,up:new THREE.Vector3(0,1,0)}}
