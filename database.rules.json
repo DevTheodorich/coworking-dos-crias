@@ -140,6 +140,18 @@
         ".write": "auth != null && $uid === auth.uid && !root.child('bans').child(auth.uid).exists()",
         ".validate": "newData.child('s').isNumber() && newData.child('s').val() <= 5000 && newData.child('n').isString() && newData.child('n').val().length <= 16"
       }
+    },
+    "hits": {
+      "$victim": {
+        ".read": "auth != null && auth.uid === $victim",
+        ".indexOn": [
+          "at"
+        ],
+        "$id": {
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && !root.child('bans').child(auth.uid).exists()) || (!newData.exists() && auth.uid === $victim))",
+          ".validate": "!newData.exists() || (newData.child('d').isNumber() && newData.child('d').val() <= 120 && newData.child('d').val() >= 0)"
+        }
+      }
     }
   }
 }
