@@ -68,6 +68,7 @@ main.nochat aside{display:none}
 #cv{display:block;width:100%;height:100%;touch-action:none}
 .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .css3d{position:absolute!important;inset:0;pointer-events:none;overflow:hidden}
+.css3d .tvbox{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .tvbox{width:768px;height:432px;background:#000;overflow:hidden;pointer-events:none}
 .tvbox iframe,.tvbox>div{width:768px!important;height:432px!important;border:0;display:block;pointer-events:none}
 .tvbar{position:absolute;left:12px;top:10px;display:none;align-items:center;gap:8px;background:#000c;color:#fff;border-radius:10px;padding:6px 10px;font:600 13px var(--px);pointer-events:auto;max-width:calc(100% - 24px);flex-wrap:wrap}
@@ -400,12 +401,11 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS3DRenderer.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=19"></script>
-<script src="coworking-net.js?v=19"></script>
+<script src="firebase-config.js?v=20"></script>
+<script src="coworking-net.js?v=20"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -852,12 +852,34 @@ function parseMedia(u){
   return{kind:'web'};
 }
 let nearScr=null,cssWas=false,fpRoof=null,fp=false,fpK=0,fpYaw=0,fpLook=0,fpPitch=0,fpDrag=null,tvNear=false,tvZoom=0,cssR=null,cssScene=null,tvObj=null,tvBox=null,ytP=null,ytApi=null,tvKey='',tvVol=store.get('cw.tvVol',70),tvMuted=store.get('cw.tvMuted',false);
+/* Camada de vídeo própria: cada tela é um <div> 2D com uma transformação projetiva (matrix3d) calculada
+   a partir dos 4 cantos da TV projetados pela câmera. Não usa preserve-3d, então o Chrome não "achata"
+   o iframe do YouTube nem tira ele do lugar. */
+function homography(src,dst){const A=[],b=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);b.push(v)}
+  for(let c=0;c<8;c++){let m=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[m][c]))m=r;[A[c],A[m]]=[A[m],A[c]];[b[c],b[m]]=[b[m],b[c]];const d=A[c][c];if(Math.abs(d)<1e-12)return null;
+    for(let r=0;r<8;r++){if(r===c)continue;const f=A[r][c]/d;if(!f)continue;for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];b[r]-=f*b[c]}}
+  const h=b.map((v,i)=>v/A[i][i]);return[h[0],h[3],0,h[6],h[1],h[4],0,h[7],0,0,1,0,h[2],h[5],0,1]}
+function makeVideoLayer(){
+  const el=document.createElement('div');el.className='css3d';let W=1,H=1;const V=new THREE.Vector3(),RV=new THREE.Vector3();
+  return{domElement:el,setSize(w,h){W=w;H=h},
+    render(scn,camera){camera.updateMatrixWorld();
+      for(const o of scn.children){const box=o.userData.box;if(!box)continue;
+        if(box.parentElement!==el)el.append(box);
+        let ok=o.visible;const pts=[];
+        if(ok){const w=o.userData.w,h=w*9/16,ry=o.rotation.y;RV.set(Math.cos(ry),0,-Math.sin(ry));
+          for(const [sx,sy] of [[-1,1],[1,1],[1,-1],[-1,-1]]){V.copy(o.position).addScaledVector(RV,sx*w/2);V.y+=sy*h/2;
+            const vw=V.clone().applyMatrix4(camera.matrixWorldInverse);if(vw.z>-camera.near*1.01){ok=false;break}
+            V.project(camera);pts.push([(V.x+1)/2*W,(1-V.y)/2*H])}}
+        const m=ok&&homography([[0,0],[768,0],[768,432],[0,432]],pts);
+        if(!m){box.style.display='none';continue}
+        box.style.display='';box.style.transform='matrix3d('+m.map(v=>+v.toFixed(8)).join(',')+')'}}}}
+function vObj(box,w){const o=new THREE.Object3D();o.userData.box=box;o.userData.w=w;return o}
 function initTVLayer(){
-  if(!window.THREE||!THREE.CSS3DRenderer)return;
-  cssR=new THREE.CSS3DRenderer();cssR.domElement.classList.add('css3d');stage.insertBefore(cssR.domElement,tagsEl);
+  if(!window.THREE)return;
+  cssR=makeVideoLayer();stage.insertBefore(cssR.domElement,tagsEl);
   cssScene=new THREE.Scene();tvBox=document.createElement('div');tvBox.className='tvbox';
-  tv2Box=document.createElement('div');tv2Box.className='tvbox';tv2Obj=new THREE.CSS3DObject(tv2Box);tv2Obj.position.set(14.5,1.18,1.1);tv2Obj.scale.setScalar(2.56/768);tv2Obj.visible=false;cssScene.add(tv2Obj);applyTV2();
-  tvObj=new THREE.CSS3DObject(tvBox);tvObj.position.set(10,1.22,1.1);tvObj.scale.setScalar(3.36/768);tvObj.visible=false;cssScene.add(tvObj);
+  tv2Box=document.createElement('div');tv2Box.className='tvbox';tv2Obj=vObj(tv2Box,2.56);tv2Obj.position.set(14.5,1.18,1.1);tv2Obj.visible=false;cssScene.add(tv2Obj);applyTV2();
+  tvObj=vObj(tvBox,3.36);tvObj.position.set(10,1.22,1.1);tvObj.visible=false;cssScene.add(tvObj);
 }
 function loadYT(){if(ytApi)return ytApi;ytApi=new Promise(res=>{if(window.YT&&YT.Player)return res();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();res()};const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.append(sc)});return ytApi}
 function applyVol(){
@@ -920,7 +942,7 @@ function drawCine(sc){const g=sc.c.getContext('2d'),W=640,H=360,F='"Pixelify San
 function makeCineScreen(x,y,z,rotY,w){
   const c=document.createElement('canvas');c.width=640;c.height=360;const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,w*9/16),new THREE.MeshBasicMaterial({map:tex,fog:false}));mesh.position.set(x,y,z);mesh.rotation.y=rotY;scene.add(mesh);
-  const box=document.createElement('div');box.className='tvbox';const obj=new THREE.CSS3DObject(box);obj.position.set(x,y,z);obj.rotation.y=rotY;obj.scale.setScalar(w/768);obj.visible=false;cssScene.add(obj);
+  const box=document.createElement('div');box.className='tvbox';const obj=vObj(box,w);obj.position.set(x,y,z);obj.rotation.y=rotY;obj.visible=false;cssScene.add(obj);
   const sc={c,tex,box,obj,x,z,player:null,key:'',vol:-1};cineScreens.push(sc);drawCine(sc);return sc}
 function cineProx(sc){const px=(fp?P1.cx:P1.fx+(P1.x-P1.fx)*P1.t+.5),pz=(fp?P1.cz:P1.fy+(P1.y-P1.fy)*P1.t+.5);
   if(sc.x>30&&sc.z>0){if(px>=29.5&&px<=37&&pz>=0&&pz<=16)return 1;const d=Math.hypot(px-33,pz-8);return Math.max(0,Math.min(1,1-(d-4)/5))}
