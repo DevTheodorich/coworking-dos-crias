@@ -69,6 +69,12 @@ main.nochat aside{display:none}
 .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .css3d{position:absolute!important;inset:0;pointer-events:none;overflow:hidden}
 .css3d .tvbox{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.css3d.full{background:#000;z-index:8}
+.stage.watching .tvbar{z-index:9}
+.stage.watching .hint,.stage.watching .tags,.stage.watching .vbar,.stage.watching .seatbar{display:none!important}
+.stage:fullscreen{background:#000}
+.stage.watching.idle .tvbar{opacity:0;transition:opacity .4s}
+.stage.watching.idle{cursor:none}
 .tvbox{width:768px;height:432px;background:#000;overflow:hidden;pointer-events:none}
 .tvbox iframe,.tvbox>div{width:768px!important;height:432px!important;border:0;display:block;pointer-events:none}
 .tvbar{position:absolute;left:12px;top:10px;display:none;align-items:center;gap:8px;background:#000c;color:#fff;border-radius:10px;padding:6px 10px;font:600 13px var(--px);pointer-events:auto;max-width:calc(100% - 24px);flex-wrap:wrap}
@@ -108,7 +114,7 @@ main.nochat aside{display:none}
   <canvas id="cv"></canvas>
   <div class="tags" id="tags"></div>
   <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button><button id="csSeatBtn" hidden>Jogar CS 1.6</button></div>
-  <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>TV</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><button id="tvNear">Assistir de perto</button><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
+  <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>TV</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><span id="tvWatch" style="display:flex;gap:6px;flex-wrap:wrap"></span><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
   <div class="vbar" id="vbar" aria-label="Voz"><span class="me" id="vMe"></span><span id="vTxt">Voz ligada</span><button id="vMute">Mutar (M)</button><label><small>Volume</small> <input type="range" id="vVol" min="0" max="150" aria-label="Volume da voz"></label><button id="vLeave">Sair da voz</button></div>
   <div class="upd" id="upd" role="status"><span>Saiu uma versão nova do coworking.</span><button id="updBtn">Atualizar agora</button></div>
   <div class="hint">Setas/WASD andam · E interage · Enter conversa · V visão · T patinete · M muta a voz · Roda do mouse ou +/− dão zoom</div>
@@ -354,6 +360,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <button class="go" id="tv2Send">Colocar na TV dos chamados</button>
   <button class="go" id="tv2Share" style="background:#2fa34f">Compartilhar minha tela nesta TV</button>
   <button class="go ghost" id="tv2Off" hidden>Desligar a TV dos chamados</button>
+  <button class="go ghost" data-watch="1" hidden>Assistir em tela cheia</button>
   <p class="tverr" id="tv2Err" role="status"></p>
 </div></div>
 
@@ -369,6 +376,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <input type="text" id="cineTitle" maxlength="60" placeholder="Ex.: Sessão da tarde">
   <button class="go" id="cineSend" style="background:#b71c1c">Passar no cinema</button>
   <button class="go ghost" id="cineOff" hidden>Desligar o cinema</button>
+  <button class="go ghost" data-watch="2" hidden>Assistir em tela cheia</button>
   <p class="tverr" id="cineErr" role="status"></p>
 </div></div>
 
@@ -384,6 +392,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <button class="go" id="tvSend">Mandar pra TV</button>
   <div class="row2" id="tvCtl" hidden><button id="tvPause" style="background:#fff">Pausar pra todos</button><button id="tvRestart" style="background:#fff">Do começo</button></div>
   <button class="go ghost" id="tvOff" hidden>Desligar a TV</button>
+  <button class="go ghost" data-watch="0" hidden>Assistir em tela cheia</button>
   <p class="tverr" id="tvErr" role="status"></p>
 </div></div>
 
@@ -404,8 +413,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=20"></script>
-<script src="coworking-net.js?v=20"></script>
+<script src="firebase-config.js?v=21"></script>
+<script src="coworking-net.js?v=21"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -865,6 +874,7 @@ function makeVideoLayer(){
     render(scn,camera){camera.updateMatrixWorld();
       for(const o of scn.children){const box=o.userData.box;if(!box)continue;
         if(box.parentElement!==el)el.append(box);
+        if(o.visible&&o.userData.full){const sc=Math.min(W/768,H/432),tx=(W-768*sc)/2,ty=(H-432*sc)/2;box.style.display='';box.style.transform='matrix('+sc+',0,0,'+sc+','+tx+','+ty+')';continue}
         let ok=o.visible;const pts=[];
         if(ok){const w=o.userData.w,h=w*9/16,ry=o.rotation.y;RV.set(Math.cos(ry),0,-Math.sin(ry));
           for(const [sx,sy] of [[-1,1],[1,1],[1,-1],[-1,-1]]){V.copy(o.position).addScaledVector(RV,sx*w/2);V.y+=sy*h/2;
@@ -930,9 +940,22 @@ const SCREENS=[{c:[10,1.22,1.1],n:[0,1],w:3.36,on:()=>!!tv},{c:[14.5,1.18,1.1],n
   {c:[36.42,2.12,8],n:[-1,0],w:6.8,on:()=>!!cine},{c:[31.5,3.18,-21.42],n:[0,1],w:8.4,on:()=>!!cine}];
 function nearestScreen(){const px=fp?P1.cx:P1.x+.5,pz=fp?P1.cz:P1.y+.5;let best=null,bd=1e9;
   for(const sc of SCREENS){if(!sc.on())continue;const d=Math.hypot(sc.c[0]-px,sc.c[2]-pz);if(d<bd){bd=d;best=sc}}return best}
-$('#tvNear').addEventListener('click',e=>{if(tvNear)tvLeave();else{nearScr=nearestScreen();if(nearScr){tvNear=true;e.target.textContent='Voltar'}}e.target.blur()});
-function tvLeave(){if(tvNear){tvNear=false;$('#tvNear').textContent='Assistir de perto'}}
-setInterval(()=>{updTvBar();if(tvNear&&!(nearScr&&nearScr.on()))tvLeave()},600);
+/* ---------- assistir em tela cheia (cada tela tem o seu botão) ---------- */
+let watchSel=null;
+const WATCH=[{n:'TV',on:()=>!!tv,obj:()=>tvObj},{n:'Chamados',on:()=>!!tv2,obj:()=>tv2Obj},{n:'Cinema',on:()=>!!cine,obj:()=>cineScreens[0]&&cineScreens[0].obj}];
+function startWatch(i){if(!WATCH[i]||!WATCH[i].on())return;watchSel=i;tvNear=true;held=[];fpKeys.clear();stage.classList.add('watching');
+  try{if(!document.fullscreenElement&&stage.requestFullscreen){const r=stage.requestFullscreen();r&&r.catch&&r.catch(()=>{})}}catch(e){}
+  if(document.pointerLockElement)document.exitPointerLock();window.cwWake&&window.cwWake();renderWatchBtns();applyVol();cineVolTick()}
+function tvLeave(){if(watchSel===null)return;watchSel=null;tvNear=false;stage.classList.remove('watching');
+  try{if(document.fullscreenElement===stage)document.exitFullscreen().catch(()=>{})}catch(e){}renderWatchBtns();applyVol();cineVolTick()}
+document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement!==stage&&watchSel!==null)tvLeave()});
+function renderWatchBtns(){const box=$('#tvWatch');if(!box)return;box.textContent='';
+  const mk=(t,f,hot)=>{const b=document.createElement('button');b.textContent=t;if(hot)b.className='hot';b.onclick=e=>{f();e.currentTarget.blur()};box.append(b)};
+  if(watchSel!==null)mk('Sair da tela cheia',tvLeave,true);else WATCH.forEach((w,i)=>{if(w.on())mk('Tela cheia: '+w.n,()=>startWatch(i))});
+  document.querySelectorAll('[data-watch]').forEach(b=>{b.hidden=!WATCH[+b.dataset.watch].on()})}
+document.querySelectorAll('[data-watch]').forEach(b=>b.addEventListener('click',()=>{['tvOv','tv2Ov','cineOv'].forEach(id=>$('#'+id).classList.remove('on'));busy=false;startWatch(+b.dataset.watch)}));
+{let idleT=0;const wake=()=>{stage.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(watchSel!==null)stage.classList.add('idle')},2500)};stage.addEventListener('mousemove',wake);stage.addEventListener('pointerdown',wake);addEventListener('keydown',wake);window.cwWake=wake}
+let watchSig='';setInterval(()=>{updTvBar();if(watchSel!==null&&!WATCH[watchSel].on())tvLeave();const sig=WATCH.map(w=>w.on()?1:0).join('')+watchSel;if(sig!==watchSig){watchSig=sig;renderWatchBtns()}},500);
 $('#tvTap').addEventListener('click',e=>{try{for(const sc of cineScreens)sc.player&&sc.player.playVideo&&sc.player.playVideo();ytP&&ytP.playVideo();tvMuted=false;applyVol()}catch(x){}$('#tvTap').hidden=true;e.target.blur()});
 /* ---------- cinema (sala + telão ao ar livre passam o mesmo filme) ---------- */
 let cine=null,cineFirst=true;const cineScreens=[];
@@ -966,11 +989,11 @@ let tvProx=1;
 function cineVolTick(){
   // TV principal: some quando você sai do salão
   const px=(fp?P1.cx:P1.fx+(P1.x-P1.fx)*P1.t+.5),pz=(fp?P1.cz:P1.fy+(P1.y-P1.fy)*P1.t+.5);
-  const inMain=px>=0&&px<=RW&&pz>=0&&pz<=RH;const np=inMain?1:Math.max(0,1-Math.hypot(px-10,pz-1)/14);if(Math.abs(np-tvProx)>.04){tvProx=np;applyVol()}
-  for(const sc of cineScreens){const p=sc.player;if(!p||!p.setVolume)continue;const v=Math.round(tvVol*cineProx(sc));if(v===sc.vol)continue;sc.vol=v;try{if(tvMuted||v===0)p.mute();else{p.unMute();p.setVolume(v)}}catch(e){}}
+  const inMain=px>=0&&px<=RW&&pz>=0&&pz<=RH;const np=watchSel===0?1:watchSel!==null?0:inMain?1:Math.max(0,1-Math.hypot(px-10,pz-1)/14);if(Math.abs(np-tvProx)>.04){tvProx=np;applyVol()}
+  for(const sc of cineScreens){const p=sc.player;if(!p||!p.setVolume)continue;const v=Math.round(tvVol*(watchSel===2?(sc===cineScreens[0]?1:0):watchSel!==null?0:cineProx(sc)));if(v===sc.vol)continue;sc.vol=v;try{if(tvMuted||v===0)p.mute();else{p.unMute();p.setVolume(v)}}catch(e){}}
 }
 setInterval(cineVolTick,400);
-function updTvBar(){$('#tvbar').classList.toggle('on',!!(tv||tv2||cine)&&!!tvBox);$('#tvNear').hidden=!(tv||tv2||cine)}
+function updTvBar(){$('#tvbar').classList.toggle('on',!!(tv||tv2||cine)&&!!tvBox)}
 function renderCinePanel(){
   const cur=$('#cineCur');cur.textContent='';
   if(!cine){const p=document.createElement('p');p.className='empty';p.textContent='Nenhum filme passando agora.';cur.append(p)}
@@ -1304,7 +1327,7 @@ function render3d(now){
   if(muralAnim){let q=Math.min(1,(now-muralAnim.t0)/650);if(muralAnim.back&&q>=1){muralAnim=null;q=1}const k0=muralAnim&&!muralAnim.back?q:1-q;const k=k0*k0*(3-2*k0);
     cx0+=(5-cx0)*k;cy0+=(1.05-cy0)*k;cz0+=(3.1-cz0)*k;lx+=(5-lx)*k;ly+=(.85-ly)*k;lz+=(1.1-lz)*k;const m3=ents.get('me');if(m3)m3.ch.visible=m3.pt.visible=k<.25}
   else{const m3=ents.get('me');if(m3)m3.ch.visible=m3.pt.visible=true}
-  tvZoom+=((tvNear&&nearScr?1:0)-tvZoom)*Math.min(1,a*2.2);
+  tvZoom=0;
   if(tvZoom>.001&&!muralAnim&&nearScr){const k=tvZoom*tvZoom*(3-2*tvZoom),sc=nearScr,t19=Math.tan(19*Math.PI/180),asp=Math.max(.5,cam.aspect||1.5);
     const dist=Math.max(sc.w*9/32/t19*1.08,sc.w/2/(t19*asp)*1.06),tx=sc.c[0]+sc.n[0]*dist,ty=sc.c[1]+.05,tz=sc.c[2]+sc.n[1]*dist;
     cx0+=(tx-cx0)*k;cy0+=(ty-cy0)*k;cz0+=(tz-cz0)*k;lx+=(sc.c[0]-lx)*k;ly+=(sc.c[1]-ly)*k;lz+=(sc.c[2]-lz)*k}
@@ -1324,11 +1347,11 @@ function render3d(now){
   R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR){
     // a camada de vídeo fica por cima de tudo, então só mostra a tela do lugar onde você está (senão ela aparece através das paredes)
     const X=px+.5,Z=py+.5,inMain=(X>=0&&X<=23&&Z>=0&&Z<=16)||(X>=6&&X<=19&&Z>=-11&&Z<0),inCine=X>=23&&X<=37.5&&Z>=0&&Z<=16,outside=!inMain&&!inCine&&!inLab(Math.floor(X),Math.floor(Z));
-    const near=o=>tvNear&&nearScr&&tvZoom>.3&&((o===tvObj&&nearScr===SCREENS[0])||(o===tv2Obj&&nearScr===SCREENS[1])||(cineScreens[0]&&o===cineScreens[0].obj&&nearScr===SCREENS[2])||(cineScreens[1]&&o===cineScreens[1].obj&&nearScr===SCREENS[3]));
-    const want=(o,zone)=>!!o.userData.on&&(zone||near(o));
+    const sel=watchSel!==null?WATCH[watchSel].obj():null;
+    const want=(o,zone)=>{o.userData.full=!!sel&&o===sel;return !!o.userData.on&&(sel?o===sel:zone)};
     tvObj.visible=want(tvObj,inMain);tv2Obj.visible=want(tv2Obj,inMain);if(cineScreens[0])cineScreens[0].obj.visible=want(cineScreens[0].obj,inCine);if(cineScreens[1])cineScreens[1].obj.visible=want(cineScreens[1].obj,outside);
     const cv2=tvObj.visible||tv2Obj.visible||cineScreens.some(s=>s.obj.visible);
-    if(cv2||cssWas)cssR.render(cssScene,cam);cssWas=cv2;cssR.domElement.style.display=cv2?'':'none'}
+    if(cv2||cssWas)cssR.render(cssScene,cam);cssWas=cv2;cssR.domElement.style.display=cv2?'':'none';cssR.domElement.classList.toggle('full',!!sel&&cv2)}
   // etiquetas HTML
   const w=stage.clientWidth,h=stage.clientHeight;
   const mb=tagEls.get('mural');if(mb){const fresh=notes.some(n=>n.at>(store.get('vila.muralSeen',0)));mb._n.textContent=notes.length?String(Math.min(9,notes.length)):'';mb.style.visibility=notes.length?'visible':'hidden';mb.classList.toggle('new',fresh)}
