@@ -62,7 +62,7 @@ main.nochat aside{display:none}
   <button class="hbtn" id="chatBtn" title="Mostrar ou esconder o chat">Fechar chat</button>
   <button class="hbtn" id="fpBtn" title="Tecla V">1ª pessoa</button>
   <button class="hbtn" id="editBtn">Personagem</button>
-  <button class="hbtn" id="cvBtn" title="Seu perfil / CV">CV</button>
+  <button class="hbtn" id="cvBtn" title="Seu perfil">Perfil</button>
 </header>
 <main>
 <style>
@@ -491,8 +491,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=30"></script>
-<script src="coworking-net.js?v=30"></script>
+<script src="firebase-config.js?v=31"></script>
+<script src="coworking-net.js?v=31"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -1422,7 +1422,7 @@ function render3d(now){
   U.uTime.value=now/1000;
   const px=fp?P1.cx-.5:P1.fx+(P1.x-P1.fx)*P1.t,py=fp?P1.cz-.5:P1.fy+(P1.y-P1.fy)*P1.t;
   const sitT=P1.sit&&P1.t>=1?map[P1.y][P1.x]:null;
-  const mpx=fp?P1.pcx-.5:P1.pet.fx+(P1.pet.x-P1.pet.fx)*P1.t,mpz=fp?P1.pcz-.5:P1.pet.fy+(P1.pet.y-P1.pet.fy)*P1.t;
+  const mpx=PET.fx+(PET.x-PET.fx)*PET.t,mpz=PET.fy+(PET.y-PET.fy)*PET.t;
   place('me',px,py,fp?P1.d:P1.d,(fp?P1.fpMoving:P1.t<1)&&!P1.sit,lookOf(me),mpx,mpz,(me?.n||'Você')+(sharing?' · tela':''),(say&&now-sayAt<7000)?say.t:null,true,sitT,P1.cup>now?(P1.cupK||1):0,now,{pn:me?.pn,sc:P1.sc});
   const push=U.uPush.value;push[0].set(px+.5,1,py+.5);let k=1;
   for(const [key,o] of others){if(o.n==null)continue;
@@ -1537,15 +1537,37 @@ function tryStep(d){
   P1.fx=P1.x;P1.fy=P1.y;P1.x=nx;P1.y=ny;P1.t=0;pub();
 }
 let last=performance.now();
+/* ---------- pets livres: andam sozinhos pelo mapa ---------- */
+const PET={x:0,y:0,fx:0,fy:0,t:1,path:[],wait:0,init:false};
+const PET_STEP=[340,240,720]; // gato, cachorro, jabuti (ms por quadradinho)
+function petWalk(x,y){return walk(x,y)&&map[y]?.[x]!=='^'||map[y]?.[x]==='^'}
+function petPlan(){const ox=PET.x,oy=PET.y,R=(me?.p===2)?4:8;const prev=new Map([[ox+','+oy,null]]),q=[[ox,oy,0]],cand=[];
+  // às vezes volta pra perto do dono
+  const home=Math.random()<.22,hx=Math.round(P1.x),hy=Math.round(P1.y);
+  while(q.length){const [x,y,d]=q.shift();if(d>0)cand.push([x,y]);if(d>=R)continue;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy,k=nx+','+ny;if(prev.has(k)||!petWalk(nx,ny))continue;prev.set(k,x+','+y);q.push([nx,ny,d+1])}}
+  if(!cand.length)return;let tgt;
+  if(home){const near=cand.filter(([x,y])=>Math.abs(x-hx)+Math.abs(y-hy)<=2);tgt=near.length?near[Math.random()*near.length|0]:null}
+  if(!tgt)tgt=cand[Math.random()*cand.length|0];
+  const path=[];let k=tgt[0]+','+tgt[1];while(k&&k!==ox+','+oy){const [x,y]=k.split(',').map(Number);path.unshift([x,y]);k=prev.get(k)}PET.path=path}
+function petTick(now,dt){
+  if(!me)return;
+  if(!PET.init){const sx=Math.round(P1.x),sy=Math.round(P1.y);let st=[sx,sy+1];for(const c of [[sx,sy+1],[sx+1,sy],[sx-1,sy],[sx,sy-1],[sx,sy]])if(petWalk(c[0],c[1])){st=c;break}
+    PET.x=PET.fx=st[0];PET.y=PET.fy=st[1];PET.t=1;PET.init=true;PET.wait=now+800;pub();return}
+  // longe demais do dono (teleporte, outro andar…): aparece perto dele de novo
+  if(Math.abs(PET.x-P1.x)+Math.abs(PET.y-P1.y)>22){PET.init=false;PET.path=[];return}
+  if(PET.t<1){PET.t=Math.min(1,PET.t+dt/PET_STEP[me.p|0]);return}
+  if(PET.path.length){const [nx,ny]=PET.path.shift();if(!petWalk(nx,ny)){PET.path=[];return}PET.fx=PET.x;PET.fy=PET.y;PET.x=nx;PET.y=ny;PET.t=0;pub();if(!PET.path.length)PET.wait=now+1500+Math.random()*4500;return}
+  if(now>PET.wait){petPlan();if(!PET.path.length)PET.wait=now+2000}}
 function loop(now){
-  const dt=Math.min(100,now-last);last=now;
+  const dt=Math.min(100,now-last);last=now;petTick(now,dt);
   if(P1.t<1){P1.t=Math.min(1,P1.t+dt/(P1.sc?STEP*.5:STEP));if(P1.t>=1)arrived()}
   if(fp)fpTick(dt,now);
   if(P1.cup&&now>P1.cup){P1.cup=0;pub()}
   if(P1.t>=1&&held.length&&!PV.dead&&!document.activeElement?.matches('input,textarea')){const hd=camDir(held[held.length-1]);if(!fp)tryStep(hd)}
   for(const o of others.values()){
     const sp=dt/STEP*(o.sc?2:1),mv=(a,b)=>{const d=b-a;if(Math.abs(d)>3)return b;return Math.abs(d)<=sp?b:a+Math.sign(d)*sp};
-    o.rx=mv(o.rx,o.tx);o.ry=mv(o.ry,o.ty);o.prx=mv(o.prx,o.ptx);o.pry=mv(o.pry,o.pty);
+    o.rx=mv(o.rx,o.tx);o.ry=mv(o.ry,o.ty);{const ps=dt/(PET_STEP[o.p|0]||300),pm=(a,b)=>{const d=b-a;if(Math.abs(d)>3)return b;return Math.abs(d)<=ps?b:a+Math.sign(d)*ps};o.prx=pm(o.prx,o.ptx);o.pry=pm(o.pry,o.pty)}
     o.moving=o.rx!==o.tx||o.ry!==o.ty;
   }
   try{render3d(now)}catch(e){console.error(e)}
@@ -1556,7 +1578,7 @@ function arrived(){
 }
 
 /* ---------- presença / chat ---------- */
-function pub(){if(!room||!me)return;const fx2=fp?Math.round((P1.cx-.5)*100)/100:P1.x,fy2=fp?Math.round((P1.cz-.5)*100)/100:P1.y;room.presence({n:me.n,c:me.c,p:me.p,m:me.m||0,k:me.k||0,pn:me.pn||'',sc:P1.sc?1:0,x:fx2,y:fy2,d:P1.d,s:P1.sit?1:0,cup:P1.cup>performance.now()?(P1.cupK||1):0,sh:sharing?1:0,cs:P1cs?1:0,say:say||null,av:me.av||'',pv:PV.on?1:0,hp:Math.round(PV.hp),w:PV.gun,kf:PV.kf,fx:PV.fx}).catch(()=>{})}
+function pub(){if(!room||!me)return;const fx2=fp?Math.round((P1.cx-.5)*100)/100:P1.x,fy2=fp?Math.round((P1.cz-.5)*100)/100:P1.y;room.presence({n:me.n,c:me.c,p:me.p,m:me.m||0,k:me.k||0,pn:me.pn||'',sc:P1.sc?1:0,x:fx2,y:fy2,d:P1.d,s:P1.sit?1:0,cup:P1.cup>performance.now()?(P1.cupK||1):0,sh:sharing?1:0,cs:P1cs?1:0,say:say||null,av:me.av||'',qx:PET.x,qy:PET.y,pv:PV.on?1:0,hp:Math.round(PV.hp),w:PV.gun,kf:PV.kf,fx:PV.fx}).catch(()=>{})}
 const logEl=$('#log');
 function addMsg(nick,col,text,sys){
   const d=document.createElement('div');d.className='msg'+(sys?' sys':'');
@@ -1576,21 +1598,22 @@ const clean=pr=>{
   const n=typeof pr.n==='string'?pr.n.slice(0,16).trim():null;if(!n)return null;
   const int=(v,a,b,d)=>Number.isInteger(v)&&v>=a&&v<=b?v:d;const num=(v,a,b,d)=>typeof v==='number'&&isFinite(v)&&v>=a&&v<=b?v:d;
   const s=pr.say&&typeof pr.say==='object'&&typeof pr.say.t==='string'&&typeof pr.say.i==='string'?{i:pr.say.i.slice(0,40),t:pr.say.t.slice(0,150),a:+pr.say.a||0}:null;
-  return{n,c:int(pr.c,0,5,0),p:int(pr.p,0,2,0),x:num(pr.x,-.5,MW-.5,spawn.x),y:num(pr.y,-NORTH-.5,MH-.5,spawn.y),pn:typeof pr.pn==='string'?pr.pn.slice(0,14):'',sc:pr.sc===1,d:int(pr.d,0,3,0),s:pr.s===1,m:int(pr.m,0,3,0),k:int(pr.k,0,3,0),cup:pr.cup===2?2:pr.cup===1?1:0,sh:pr.sh===1,cs:pr.cs===1,say:s,av:typeof pr.av==='string'?pr.av.slice(0,40):''};
+  return{n,c:int(pr.c,0,5,0),p:int(pr.p,0,2,0),x:num(pr.x,-.5,MW-.5,spawn.x),y:num(pr.y,-NORTH-.5,MH-.5,spawn.y),pn:typeof pr.pn==='string'?pr.pn.slice(0,14):'',sc:pr.sc===1,d:int(pr.d,0,3,0),s:pr.s===1,m:int(pr.m,0,3,0),k:int(pr.k,0,3,0),cup:pr.cup===2?2:pr.cup===1?1:0,sh:pr.sh===1,cs:pr.cs===1,say:s,qx:typeof pr.qx==='number'&&isFinite(pr.qx)?pr.qx:null,qy:typeof pr.qy==='number'&&isFinite(pr.qy)?pr.qy:null,av:typeof pr.av==='string'?pr.av.slice(0,40):''};
 };
 function onPeer(p,isJoin){
   if(p.sameTab||p.kind!=='viewer')return;
   const c=clean(p.presence||{});let o=others.get(p.peer);
   if(!c){if(!o)others.set(p.peer,{n:null,tx:0,ty:0,rx:0,ry:0,ptx:0,pty:0,prx:0,pry:0});return}
   if(!o||o.n==null){
-    o={...c,tx:c.x,ty:c.y,rx:c.x,ry:c.y,ptx:c.x,pty:c.y-1,prx:c.x,pry:c.y-1,say:null,sayAt:0};others.set(p.peer,o);
+    const qx=c.qx??c.x,qy=c.qy??c.y-1;o={...c,tx:c.x,ty:c.y,rx:c.x,ry:c.y,ptx:qx,pty:qy,prx:qx,pry:qy,say:null,sayAt:0};others.set(p.peer,o);
     if(performance.now()-connectedAt>3000)addMsg('',null,c.n+' entrou no coworking',true);
     renderPeople();
   }else{
     if(c.x!==o.tx||c.y!==o.ty){
-      if(Math.abs(c.x-o.tx)+Math.abs(c.y-o.ty)>2){o.rx=c.x;o.ry=c.y;o.prx=o.ptx=c.x;o.pry=o.pty=c.y-1}else{o.ptx=o.tx;o.pty=o.ty}
+      if(Math.abs(c.x-o.tx)+Math.abs(c.y-o.ty)>2){o.rx=c.x;o.ry=c.y;if(c.qx==null){o.prx=o.ptx=c.x;o.pry=o.pty=c.y-1}}else if(c.qx==null){o.ptx=o.tx;o.pty=o.ty}
       o.tx=c.x;o.ty=c.y;
     }
+    if(c.qx!=null){if(Math.abs(c.qx-o.ptx)+Math.abs(c.qy-o.pty)>3){o.prx=c.qx;o.pry=c.qy}o.ptx=c.qx;o.pty=c.qy}
     if(o.n!==c.n||o.c!==c.c)renderPeople();
     o.n=c.n;o.c=c.c;o.p=c.p;o.av=c.av;o.d=c.d;o.s=c.s;o.pn=c.pn;o.sc=c.sc;o.m=c.m;o.k=c.k;o.cup=c.cup;o.sh=c.sh;o.cs=c.cs;
   }
@@ -2211,7 +2234,7 @@ function pvpOnHits(docs){if(!PV.on)return;for(const d of docs){if(PV.seenHits.ha
       speak(`foi abatido por ${PV.kf.byn} (${wn})`,true);$('#deadTxt').textContent=`Você foi abatido por ${PV.kf.byn}. Voltando em 3 segundos…`;$('#dead').classList.add('on');if(P1.sit)standUp()}
     pvpUI();pub()}}
 function pvpRespawn(){PV.dead=0;PV.hp=100;PV.inv=performance.now()+2500;PV.ammo=PVG[PV.gun].mag;PV.reload=0;$('#dead').classList.remove('on');
-  P1.sit=null;P1.x=P1.fx=spawn.x;P1.y=P1.fy=spawn.y;P1.t=1;P1.cx=spawn.x+.5;P1.cz=spawn.y+.5;P1.pet.x=P1.pet.fx=spawn.x;P1.pet.y=P1.pet.fy=spawn.y+1;pvpUI();pub()}
+  P1.sit=null;P1.x=P1.fx=spawn.x;P1.y=P1.fy=spawn.y;P1.t=1;P1.cx=spawn.x+.5;P1.cz=spawn.y+.5;PET.init=false;pvpUI();pub()}
 // riscos dos tiros
 const TRC=[];function tracer(a,b){if(!scene)return;let t=TRC.find(t=>!t.m.visible);if(!t){const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#ffe08a',transparent:true,opacity:.85,fog:false}));scene.add(m);t={m,t:0};TRC.push(t)}
   const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||.01;t.m.position.set((a[0]+b[0])/2,a[2],(a[1]+b[1])/2);t.m.scale.set(.025,.025,L);t.m.rotation.set(0,Math.atan2(dx,dz),0);t.m.visible=true;t.t=performance.now()}
@@ -2369,14 +2392,14 @@ function cvRender(){const uid=CVS.view,mine=uid===window.cwUid,w=cvWho(uid),c=cv
   if(CVS.edit){cvEditForm(body,c);}
   else if(CVS.tab==='resumo'){const blk=(l,v,sub)=>{if(!v&&!sub)return;body.append(mkEl('div','cvl',l));if(v)body.append(mkEl('div','cvv',v));if(sub)body.append(mkEl('div','cvs',sub))};
     blk('Cargo / Área',c.role,c.area);if(c.skills.length){body.append(mkEl('div','cvl','Tech stack / Skills'));const d=mkEl('div','chips');c.skills.slice(0,8).forEach(s=>d.append(mkEl('span','chip sk',s)));body.append(d)}
-    blk('Experiência / Atuação',c.exp);blk('Projeto atual',c.proj);if(!c.role&&!c.exp&&!c.proj&&!c.skills.length)body.append(mkEl('p','cvempty',mine?'Seu CV ainda está vazio. Clique em Editar perfil pra preencher.':'Essa pessoa ainda não preencheu o CV.'))}
+    blk('Experiência / Atuação',c.exp);blk('Projeto atual',c.proj);if(!c.role&&!c.exp&&!c.proj&&!c.skills.length)body.append(mkEl('p','cvempty',mine?'Seu perfil ainda está vazio. Clique em Editar perfil pra preencher.':'Essa pessoa ainda não preencheu o perfil.'))}
   else if(CVS.tab==='skills'){const d=mkEl('div','chips');c.skills.forEach(s=>d.append(mkEl('span','chip sk',s)));body.append(c.skills.length?d:mkEl('p','cvempty','Nenhuma skill cadastrada.'))}
   else if(CVS.tab==='projetos'){if(!c.projects.length)body.append(mkEl('p','cvempty','Nenhum projeto cadastrado.'));c.projects.forEach(p=>{const d=mkEl('div','cvproj');d.append(mkEl('b','',p.t||'Projeto'));if(p.d)d.append(mkEl('p','',p.d));const l=safeLink(p.l);if(l){const a=mkEl('a','',p.l);a.href=l;a.target='_blank';a.rel='noopener noreferrer';d.append(a)}body.append(d)})}
   else if(CVS.tab==='contato'){const rows=[['E-mail',c.ct.email,true],['LinkedIn',c.ct.li],['GitHub',c.ct.gh],['Site / portfólio',c.ct.site],['WhatsApp',c.ct.wa,false,true]];let any=false;
     rows.forEach(([l,v,mail,wa])=>{if(!v)return;any=true;body.append(mkEl('div','cvl',l));const href=wa?('https://wa.me/'+v.replace(/\D/g,'')):safeLink(v,mail);if(href){const a=mkEl('a','cvv',v);a.href=href;a.target='_blank';a.rel='noopener noreferrer';body.append(a)}else body.append(mkEl('div','cvv',v))});
     if(!any)body.append(mkEl('p','cvempty','Nenhum contato cadastrado.'))}
   const act=$('#cvAct');act.textContent='';const B=(t,cls,f)=>{const b=mkEl('button',cls,t);b.onclick=f;act.append(b)};
-  if(mine){if(CVS.edit){B('Salvar CV','go',cvSave);B('Cancelar','',()=>{CVS.edit=false;cvRender()})}else{B('Editar perfil','go',()=>{CVS.edit=true;cvRender()});B('Mudar visual','',()=>{cvClose();openJoin()})}}
+  if(mine){if(CVS.edit){B('Salvar perfil','go',cvSave);B('Cancelar','',()=>{CVS.edit=false;cvRender()})}else{B('Editar perfil','go',()=>{CVS.edit=true;cvRender()});B('Mudar visual','',()=>{cvClose();openJoin()})}}
   else{B('Enviar mensagem','',()=>{cvClose();if(chatOff)setChat(true);const i=$('#msgIn');i.value='@'+w.n+' ';i.focus()});
     const con=!!(CVS.conns[uid]);B(con?'Conectado ✓':'Conectar',con?'done':'go',()=>{if(con||!db||!window.cwUid)return;db.doc('cvc/'+window.cwUid+'/'+uid).setRaw({n:w.n.slice(0,16),at:Date.now()}).then(()=>{CVS.conns[uid]={n:w.n};speak('se conectou com '+w.n,true);cvRender()}).catch(()=>{})})}
   $('#cvErr').textContent='';$('#cvErr').style.color=''}
@@ -2387,11 +2410,11 @@ function cvEditForm(body,c){const f=(l,id,v,ph,ta,max)=>{body.append(mkEl('label
   f('Projeto atual','cvfProj',c.proj,'Mini-game pro lobby',0,140);
   f('Projetos (um por linha: título | descrição | link)','cvfProjs',c.projects.map(p=>[p.t,p.d,p.l].join(' | ')).join('\n'),'Coworking dos crias | Lobby 3D multiplayer | https://github.com/…',4,1500);
   f('E-mail','cvfMail',c.ct.email,'voce@email.com',0,80);f('LinkedIn','cvfLi',c.ct.li,'linkedin.com/in/…',0,200);f('GitHub','cvfGh',c.ct.gh,'github.com/…',0,200);f('Site / portfólio','cvfSite',c.ct.site,'',0,200);f('WhatsApp (opcional)','cvfWa',c.ct.wa,'',0,30);
-  body.append(mkEl('p','avnote','Tudo que você colocar aqui fica visível pra todo mundo que entra no coworking.'))}
+  body.append(mkEl('p','avnote','Tudo que você colocar no seu perfil fica visível pra todo mundo que entra no coworking.'))}
 function cvSave(){if(!db||!window.cwUid)return;const g=id=>($('#'+id).value||'').trim(),list=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
   const v=cvClean({n:me?.n||'',h:g('cvfH').replace(/^@/,''),role:g('cvfRole'),area:g('cvfArea'),bio:g('cvfBio'),tags:list(g('cvfTags')),skills:list(g('cvfSkills')),exp:g('cvfExp'),proj:g('cvfProj'),
     projects:g('cvfProjs').split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(p=>p[0]).map(p=>({t:p[0]||'',d:p[1]||'',l:p[2]||''})),ct:{email:g('cvfMail'),li:g('cvfLi'),gh:g('cvfGh'),site:g('cvfSite'),wa:g('cvfWa')}});
-  v.at=Date.now();db.doc('cv/'+window.cwUid).setRaw(v).then(()=>{CVS.map[window.cwUid]=cvClean(v);CVS.edit=false;cvRender();$('#cvErr').textContent='CV salvo! A galera vê clicando no seu nome.';$('#cvErr').style.color='#5be07a'}).catch(()=>{$('#cvErr').textContent='Não deu pra salvar o CV.'})}
+  v.at=Date.now();db.doc('cv/'+window.cwUid).setRaw(v).then(()=>{CVS.map[window.cwUid]=cvClean(v);CVS.edit=false;cvRender();$('#cvErr').textContent='Perfil salvo! A galera vê clicando no seu nome.';$('#cvErr').style.color='#5be07a'}).catch(()=>{$('#cvErr').textContent='Não deu pra salvar o perfil.'})}
 function cvListen(){if(!db)return;try{db.collection('cv').orderBy('at','desc').limit(200).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=cvClean(d.data()||{})});CVS.map=m;if($('#cvOv').classList.contains('on')&&!CVS.edit)cvRender()},()=>{})}catch(e){}
   try{if(window.cwUid)db.collection('cvc/'+window.cwUid).orderBy('at','desc').limit(200).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()||{}});CVS.conns=m},()=>{})}catch(e){}}
 
