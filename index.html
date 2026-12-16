@@ -404,8 +404,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=17"></script>
-<script src="coworking-net.js?v=17"></script>
+<script src="firebase-config.js?v=18"></script>
+<script src="coworking-net.js?v=18"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -851,7 +851,7 @@ function parseMedia(u){
   }catch(e){}
   return{kind:'web'};
 }
-let fpRoof=null,fp=false,fpK=0,fpYaw=0,fpLook=0,fpPitch=0,fpDrag=null,tvNear=false,tvZoom=0,cssR=null,cssScene=null,tvObj=null,tvBox=null,ytP=null,ytApi=null,tvKey='',tvVol=store.get('cw.tvVol',70),tvMuted=store.get('cw.tvMuted',false);
+let nearScr=null,cssWas=false,fpRoof=null,fp=false,fpK=0,fpYaw=0,fpLook=0,fpPitch=0,fpDrag=null,tvNear=false,tvZoom=0,cssR=null,cssScene=null,tvObj=null,tvBox=null,ytP=null,ytApi=null,tvKey='',tvVol=store.get('cw.tvVol',70),tvMuted=store.get('cw.tvMuted',false);
 function initTVLayer(){
   if(!window.THREE||!THREE.CSS3DRenderer)return;
   cssR=new THREE.CSS3DRenderer();cssR.domElement.classList.add('css3d');stage.insertBefore(cssR.domElement,tagsEl);
@@ -903,8 +903,14 @@ function applyTV(){
 $('#tvVol').addEventListener('input',e=>{tvVol=+e.target.value;tvMuted=false;store.set('cw.tvVol',tvVol);store.set('cw.tvMuted',false);applyVol()});
 $('#tvVol').addEventListener('change',e=>e.target.blur());
 $('#tvMute').addEventListener('click',e=>{tvMuted=!(tvMuted||tvVol==0);if(!tvMuted&&tvVol==0)tvVol=50;store.set('cw.tvMuted',tvMuted);store.set('cw.tvVol',tvVol);applyVol();e.target.blur()});
-$('#tvNear').addEventListener('click',e=>{tvNear=!tvNear;e.target.textContent=tvNear?'Voltar':'Assistir de perto';e.target.blur()});
+// todas as telas que dá pra assistir de perto: centro, direção pra onde a tela olha e largura
+const SCREENS=[{c:[10,1.22,1.1],n:[0,1],w:3.36,on:()=>!!tv},{c:[14.5,1.18,1.1],n:[0,1],w:2.56,on:()=>!!tv2},
+  {c:[36.42,2.12,8],n:[-1,0],w:6.8,on:()=>!!cine},{c:[31.5,3.18,-21.42],n:[0,1],w:8.4,on:()=>!!cine}];
+function nearestScreen(){const px=fp?P1.cx:P1.x+.5,pz=fp?P1.cz:P1.y+.5;let best=null,bd=1e9;
+  for(const sc of SCREENS){if(!sc.on())continue;const d=Math.hypot(sc.c[0]-px,sc.c[2]-pz);if(d<bd){bd=d;best=sc}}return best}
+$('#tvNear').addEventListener('click',e=>{if(tvNear)tvLeave();else{nearScr=nearestScreen();if(nearScr){tvNear=true;e.target.textContent='Voltar'}}e.target.blur()});
 function tvLeave(){if(tvNear){tvNear=false;$('#tvNear').textContent='Assistir de perto'}}
+setInterval(()=>{updTvBar();if(tvNear&&!(nearScr&&nearScr.on()))tvLeave()},600);
 $('#tvTap').addEventListener('click',e=>{try{for(const sc of cineScreens)sc.player&&sc.player.playVideo&&sc.player.playVideo();ytP&&ytP.playVideo();tvMuted=false;applyVol()}catch(x){}$('#tvTap').hidden=true;e.target.blur()});
 /* ---------- cinema (sala + telão ao ar livre passam o mesmo filme) ---------- */
 let cine=null,cineFirst=true;const cineScreens=[];
@@ -942,7 +948,7 @@ function cineVolTick(){
   for(const sc of cineScreens){const p=sc.player;if(!p||!p.setVolume)continue;const v=Math.round(tvVol*cineProx(sc));if(v===sc.vol)continue;sc.vol=v;try{if(tvMuted||v===0)p.mute();else{p.unMute();p.setVolume(v)}}catch(e){}}
 }
 setInterval(cineVolTick,400);
-function updTvBar(){$('#tvbar').classList.toggle('on',!!(tv||cine)&&!!tvBox);$('#tvNear').hidden=!tv}
+function updTvBar(){$('#tvbar').classList.toggle('on',!!(tv||tv2||cine)&&!!tvBox);$('#tvNear').hidden=!(tv||tv2||cine)}
 function renderCinePanel(){
   const cur=$('#cineCur');cur.textContent='';
   if(!cine){const p=document.createElement('p');p.className='empty';p.textContent='Nenhum filme passando agora.';cur.append(p)}
@@ -1276,8 +1282,10 @@ function render3d(now){
   if(muralAnim){let q=Math.min(1,(now-muralAnim.t0)/650);if(muralAnim.back&&q>=1){muralAnim=null;q=1}const k0=muralAnim&&!muralAnim.back?q:1-q;const k=k0*k0*(3-2*k0);
     cx0+=(5-cx0)*k;cy0+=(1.05-cy0)*k;cz0+=(3.1-cz0)*k;lx+=(5-lx)*k;ly+=(.85-ly)*k;lz+=(1.1-lz)*k;const m3=ents.get('me');if(m3)m3.ch.visible=m3.pt.visible=k<.25}
   else{const m3=ents.get('me');if(m3)m3.ch.visible=m3.pt.visible=true}
-  tvZoom+=((tvNear&&tv?1:0)-tvZoom)*Math.min(1,a*2.2);
-  if(tvZoom>.001&&!muralAnim){const k=tvZoom*tvZoom*(3-2*tvZoom);cx0+=(10-cx0)*k;cy0+=(1.3-cy0)*k;cz0+=(5.6-cz0)*k;lx+=(10-lx)*k;ly+=(1.2-ly)*k;lz+=(1.09-lz)*k}
+  tvZoom+=((tvNear&&nearScr?1:0)-tvZoom)*Math.min(1,a*2.2);
+  if(tvZoom>.001&&!muralAnim&&nearScr){const k=tvZoom*tvZoom*(3-2*tvZoom),sc=nearScr,t19=Math.tan(19*Math.PI/180),asp=Math.max(.5,cam.aspect||1.5);
+    const dist=Math.max(sc.w*9/32/t19*1.08,sc.w/2/(t19*asp)*1.06),tx=sc.c[0]+sc.n[0]*dist,ty=sc.c[1]+.05,tz=sc.c[2]+sc.n[1]*dist;
+    cx0+=(tx-cx0)*k;cy0+=(ty-cy0)*k;cz0+=(tz-cz0)*k;lx+=(sc.c[0]-lx)*k;ly+=(sc.c[1]-ly)*k;lz+=(sc.c[2]-lz)*k}
   // visão em 1ª pessoa
   fpK+=((fp&&!muralAnim&&tvZoom<.01?1:0)-fpK)*Math.min(1,a*2.5);
   const m4=ents.get('me');if(m4&&fpK>.5&&!muralAnim)m4.ch.visible=false;
@@ -1286,12 +1294,12 @@ function render3d(now){
     const fx=ex+Math.sin(fpYaw),fz=ez+Math.cos(fpYaw),fy=ey+fpPitch;const k=fpK*fpK*(3-2*fpK);
     cx0+=(ex-cx0)*k;cy0+=(ey-cy0)*k;cz0+=(ez-cz0)*k;lx+=(fx-lx)*k;ly+=(fy-ly)*k;lz+=(fz-lz)*k}
   else{fpYaw=YAW[P1.d];}
-  postM.uniforms.uTilt.value=1-fpK;if(fpRoof)fpRoof.visible=fpK>.35;tagsEl.classList.toggle('fp',fpK>.5);
+  postM.uniforms.uTilt.value=1-fpK;if(fpRoof)fpRoof.visible=fpK>.35;tagsEl.classList.toggle('fp',fpK>.5||tvZoom>.5);
   // 1ª pessoa: lente mais aberta (dá zoom na roda do mouse) e plano de corte bem perto, pra não atravessar paredes e móveis
   {const fov=38+(fpFov-38)*fpK,nr=fpK>.5?.04:.5;if(Math.abs(cam.fov-fov)>.05||cam.near!==nr){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}}
   cam.position.set(cx0,cy0,cz0);cam.lookAt(lx,ly,lz);
   scene.fog.near=(9*zoom+3)*(1-fpK)+14*fpK;scene.fog.far=(24*zoom+8)*(1-fpK)+48*fpK;
-  R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR&&(tvObj.visible||tv2Obj.visible||cineScreens.some(s=>s.obj.visible)))cssR.render(cssScene,cam);
+  R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR){const cv2=tvObj.visible||tv2Obj.visible||cineScreens.some(s=>s.obj.visible);if(cv2||cssWas)cssR.render(cssScene,cam);cssWas=cv2}
   // etiquetas HTML
   const w=stage.clientWidth,h=stage.clientHeight;
   const mb=tagEls.get('mural');if(mb){const fresh=notes.some(n=>n.at>(store.get('vila.muralSeen',0)));mb._n.textContent=notes.length?String(Math.min(9,notes.length)):'';mb.style.visibility=notes.length?'visible':'hidden';mb.classList.toggle('new',fresh)}
