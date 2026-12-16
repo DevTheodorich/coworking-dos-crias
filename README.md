@@ -34,6 +34,11 @@ Mande o link. Cada um entra com a conta Google, escolhe apelido, personagem e pe
 - `firebase-config.js`: as chaves públicas do seu projeto Firebase (não são senha)
 - `database.rules.json`: regras de segurança. Só quem está logado lê e escreve, cada um só mexe na própria presença e só apaga os próprios recados.
 
+## Mudar os móveis de lugar (só admin)
+No **Painel do admin**, clique em **Mudar móveis de lugar**. Aí é só clicar numa mesa, cadeira, planta, no totem ou na placa do Escritório Central, levar até onde quiser (dá pra levar pra fora do prédio também) e clicar de novo pra soltar. **R** gira, **Esc** cancela e sai. A marca no chão fica verde onde cabe e vermelha onde não cabe. Todo mundo vê a mudança na hora, e o botão **Voltar tudo pro lugar original** desfaz tudo.
+
+Pra isso funcionar, as regras do Firebase precisam ter o trecho `layout`: copie o `database.rules.json` inteiro de novo pra aba **Rules** do Realtime Database e clique em **Publish**.
+
 ## Limites
 - O chat não fica salvo: quem chega depois só vê as mensagens a partir daí. O mural e a TV ficam salvos.
 - O plano grátis do Firebase (Spark) aceita até 100 pessoas conectadas ao mesmo tempo, mais que suficiente pra galera.
