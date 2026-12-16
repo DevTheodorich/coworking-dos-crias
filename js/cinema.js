@@ -46,8 +46,8 @@ for(const x of [39.4,41.9,44.4,46.9,49.4])for(const [z,s] of [[Z0,1],[Z1,-1]]){
 
 /* ---------- modo de luz ---------- */
 const chip=document.createElement('button');chip.id='cineLuz';chip.type='button';
-chip.style.cssText='position:absolute;right:16px;top:62px;z-index:44;display:none;background:rgba(24,24,28,.85);color:#fff;border:1px solid rgba(255,200,120,.5);border-radius:12px;padding:8px 12px;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px)';
-(document.getElementById('stage')||document.body).append(chip);
+chip.className='cwchip';chip.style.cssText='display:none;border-color:rgba(255,200,120,.5)';
+(document.getElementById('cwChips')||document.getElementById('stage')||document.body).append(chip);
 const ui=()=>{const dk=W.cineLuz==='sessao';chip.textContent=dk?'🎬 Luz: Sessão (L)':'💡 Luz: Ambiente (L)';chip.setAttribute('aria-label',dk?'Luz do cinema em modo sessão, mais escuro. Trocar para ambiente':'Luz do cinema em modo ambiente. Trocar para sessão')};
 chip.onclick=e=>{e.currentTarget.blur();W.setCineLuz(W.cineLuz==='sessao'?'ambiente':'sessao')};
 window.cwCineLuzUI=ui;ui();

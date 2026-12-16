@@ -43,6 +43,12 @@ Pra isso funcionar, as regras do Firebase precisam ter o trecho `layout`: copie 
 A voz é por proximidade: você ouve quem está a até 14 quadradinhos (mais alto quanto mais perto, e abafado entre térreo e subsolo). As duas pessoas precisam clicar em **Voz**. **N** muta e desmuta. A barra da voz mostra com quem conectou, quem está longe demais e com quem a rede bloqueou.
 A conexão é direta entre as pessoas (WebRTC). Em 4G ou rede de empresa ela às vezes não passa: aí precisa de um servidor TURN. Crie uma conta grátis no Metered (Open Relay), pegue o link de credenciais e cole em `window.CW_TURN_URL` no `firebase-config.js`.
 
+## Café japonês e Sala de chá (subsolo)
+Onde ficavam o Stand de Tiro e a Arena PvP agora tem o **Kissa dos Crias**, um café-bar japonês: balcão de hinoki com banquetas, lanternas vermelhas, paredes de shoji, cerejeira, máquinas de bebida e mesas pra 4. Ao lado, a **Sala de chá** com tatame, mesinhas baixas e almofadas. Aperte **E** no balcão, nas mesas ou nas máquinas pra pedir café, chá, ramune, onigiri, dango... A bebida fica na mão do boneco por uns minutos.
+
+## PvP opcional
+O PvP não tem mais sala própria: cada pessoa liga ou desliga o seu no botão **⚔️ PvP** da tela (ou tecla **P**). Só quem está com PvP ligado atira e leva tiro, em qualquer lugar. 1/2/3 trocam de arma (Blaster, Repetidora, Escopeta de plasma) e R recarrega.
+
 ## Cinema
 Sala no estilo de cinema de verdade: paredes de cortina vermelha com pilares e arandelas, forro de placas escuro, tela grande sem moldura e 5 fileiras de poltronas grafite em degraus ocupando a sala toda (a de trás é a mais alta), com luzinha de degrau. Dentro da sala aparece o botão **Luz** (embaixo do Menu) (ou tecla **L**) com dois modos: **Ambiente** (luz quente acesa) e **Sessão** (mais escuro, mas dá pra ver a sala). Cada pessoa escolhe o seu.
 
@@ -64,7 +70,9 @@ Cada jogador escolhe um dos 9 bonecos do KayKit (Cavaleiro, Bárbaro, Mago, Ladi
 - Árvores, plantas, flores, cogumelos e pedras: **Kenney Nature Kit** (www.kenney.nl), licença CC0.
 - Cadeiras, sofá, poltronas do cinema, mesas, estante, luminária, cactos, tapetes e quadros: **KayKit Furniture Bits**, de Kay Lousberg (www.kaylousberg.com), licença CC0.
 - Cozinha do café (balcão, cafeteira, micro-ondas), bancos do parque e do Cine Livre, espreguiçadeiras, lixeiras, vasos e cadeira gamer: **Kenney Furniture Kit** (www.kenney.nl), licença CC0.
-- Personagens, animações, bestas da Arena e a caneca de café: **KayKit Character Pack: Adventurers** e **KayKit Character Pack: Skeletons**, de Kay Lousberg (www.kaylousberg.com), licença CC0. Convertidos e comprimidos pra web em `assets/kaykit/`.
+- Blasters do PvP: **Kenney Starter Kit FPS / Blaster Kit**, de Kenney (www.kenney.nl), licença MIT/CC0.
+- Potes, tigelas e panelas do café: **KayKit Restaurant Bits**, de Kay Lousberg, licença CC0.
+- Personagens, animações e a caneca de café: **KayKit Character Pack: Adventurers** e **KayKit Character Pack: Skeletons**, de Kay Lousberg (www.kaylousberg.com), licença CC0. Convertidos e comprimidos pra web em `assets/kaykit/`.
 - Motor 3D: **three.js** (MIT). Efeitos de tela: **pmndrs/postprocessing** (zlib) e **N8AO** (CC0), empacotados em `vendor/three-bundle.js`.
 
 ### Móveis e objetos realistas (texturas de verdade)
