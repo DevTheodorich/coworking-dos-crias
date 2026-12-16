@@ -43,3 +43,11 @@ Mande o link. Cada um entra com a conta Google, escolhe apelido, personagem e pe
 - Cadeiras, sofá, poltronas do cinema, mesas, estante, luminária, cactos, tapetes e quadros: **KayKit Furniture Bits**, de Kay Lousberg (www.kaylousberg.com), licença CC0.
 - Cozinha do café (balcão, cafeteira, micro-ondas), bancos do parque e do Cine Livre, espreguiçadeiras, lixeiras, vasos e cadeira gamer: **Kenney Furniture Kit** (www.kenney.nl), licença CC0.
 - Motor 3D: **three.js** (MIT). Efeitos de tela: **pmndrs/postprocessing** (zlib) e **N8AO** (CC0), empacotados em `vendor/three-bundle.js`.
+
+### Móveis e objetos realistas (texturas de verdade)
+Modelos convertidos e comprimidos pra web em `assets/real/`:
+- **Poly Haven** (polyhaven.com, licença CC0), a partir do espelho em USD `minami110/usd-polyhaven`: cadeira de madeira, mesinhas, aparador, cristaleira, vaso com planta, jarra, panela de cobre, vaso de cerâmica, elefante entalhado, balde, caixote e banca de madeira.
+- **Khronos glTF Sample Assets** (github.com/KhronosGroup/glTF-Sample-Assets):
+  - CC BY 4.0, por Eric Chadwick: sofá de veludo (Glam Velvet Sofa) e pufe de seda (Specular Silk Pouf).
+  - CC BY 4.0, por Eric Chadwick e Sean Thomas: geladeira de bebidas (Commercial Refrigerator).
+  - CC0: vaso de flores (Eric Chadwick e Rico Cilliers), xícara (Poly Haven e Eric Chadwick), lampião (sbtron e Frank Galligan), abacate, peixe, garrafa d'água e rádio (Microsoft).
