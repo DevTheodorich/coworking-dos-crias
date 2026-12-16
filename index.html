@@ -156,7 +156,7 @@ main.nochat aside{display:none}
   <div class="tags" id="tags"></div>
   <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button><button id="csSeatBtn" hidden>Jogar CS 1.6</button></div>
   <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>Som</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><span id="tvWatch" style="display:flex;gap:6px;flex-wrap:wrap"></span><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
-  <div class="vbar" id="vbar" aria-label="Voz"><span class="me" id="vMe"></span><span id="vTxt">Voz ligada</span><button id="vMute">Mutar (M)</button><label><small>Volume</small> <input type="range" id="vVol" min="0" max="150" aria-label="Volume da voz"></label><button id="vLeave">Sair da voz</button></div>
+  <div class="vbar" id="vbar" aria-label="Voz"><span class="me" id="vMe"></span><span id="vTxt">Voz ligada</span><button id="vMute">Mutar (N)</button><label><small>Volume</small> <input type="range" id="vVol" min="0" max="150" aria-label="Volume da voz"></label><button id="vLeave">Sair da voz</button></div>
   <div id="btlAsk" class="btlask" role="dialog" aria-label="Desafio de rinha"><p id="btlAskTxt"></p><div><button id="btlYes" class="go">Aceitar</button><button id="btlNo">Recusar</button></div></div>
   <div id="btl" class="btl" role="dialog" aria-label="Rinha de pets"><div id="btlTop" class="btltop"></div>
     <div id="btlArena" class="btlarena"><div id="btlMe" class="bcard"><div class="bi"></div><div class="bn"></div><div class="bbar"><div class="bh"></div></div><div class="bt"></div></div><div class="bvs">VS</div><div id="btlOp" class="bcard"><div class="bi"></div><div class="bn"></div><div class="bbar"><div class="bh"></div></div><div class="bt"></div></div></div>
@@ -513,8 +513,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=42"></script>
-<script src="coworking-net.js?v=42"></script>
+<script src="firebase-config.js?v=43"></script>
+<script src="coworking-net.js?v=43"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -2009,7 +2009,7 @@ function onPeer(p,isJoin){
 function renderPeople(){
   const el=$('#people');el.textContent='';
   const add=(n,c,you,uid2)=>{const s=document.createElement('span');s.className='pp';s.title='Ver perfil';s.onclick=()=>cvOpen(uid2);const i=document.createElement('i');i.style.background=COLORS[c];s.append(i,document.createTextNode(n));if(you){const sm=document.createElement('small');sm.textContent='você';s.append(sm)}el.append(s)};
-  const vmark=(uidk)=>{const v=(vList||{})[uidk];if(!v)return;const s=el.lastChild;const t=document.createElement('span');t.className='vc'+(v.mute||!v.mic?' mute':'');t.textContent=!v.mic?'ouvindo':v.mute?'mudo':'voz';s.append(t);
+  const vmark=(uidk)=>{const v=(vList||{})[uidk];if(!v)return;const s=el.lastChild;const t=document.createElement('span');t.className='vc'+(v.mute||!v.mic?' mute':'');t.textContent=!v.mic?'ouvindo':v.mute?'mudo':'voz';if(voice&&voice.isOn()&&uidk!==window.cwUid){const st=voice.state(uidk);if(st!=='connected'){t.textContent+=voice.fails(uidk)>0?' · sem conexão':' · conectando';t.classList.add('mute')}}s.append(t);
     if(uidk!==window.cwUid&&voice&&voice.isOn()){const m=VMUTE.has(uidk),b=document.createElement('button');b.type='button';b.className='vmb'+(m?' on':'');b.textContent=m?'🔇':'🔊';
       b.title=m?'Voltar a ouvir essa pessoa (só pra você)':'Silenciar essa pessoa só pra você';b.setAttribute('aria-label',b.title);
       b.onclick=ev=>{ev.stopPropagation();if(VMUTE.has(uidk))VMUTE.delete(uidk);else VMUTE.add(uidk);store.set('cw.vmute',[...VMUTE]);renderPeople()};s.append(b)}};
@@ -2314,8 +2314,15 @@ setChat(!chatOff);
 var voice=null,vList={},vVol=store.get('cw.vVol',100);const VMUTE=new Set((store.get('cw.vmute',[])||[]).filter(x=>typeof x==='string'));
 const V_NEAR=2,V_FAR=14;
 function updVoiceUI(){const on=!!(voice&&voice.isOn());const b=$('#voiceBtn');b.classList.toggle('on',on);b.textContent=on?'Voz ligada':'Voz';$('#vbar').classList.toggle('on',on);
-  if(!on)return;const m=voice.isMuted();$('#vMute').textContent=!voice.hasMic()?'Sem microfone':m?'Desmutar (M)':'Mutar (M)';$('#vMute').classList.toggle('mut',m||!voice.hasMic());$('#vMute').disabled=!voice.hasMic();
-  const n=Object.keys(vList).length;$('#vTxt').textContent=(voice.hasMic()?'Voz ligada':'Só ouvindo')+' · '+n+(n===1?' pessoa':' pessoas');}
+  if(!on)return;const m=voice.isMuted();$('#vMute').textContent=!voice.hasMic()?'Sem microfone':m?'Desmutar (N)':'Mutar (N)';$('#vMute').classList.toggle('mut',m||!voice.hasMic());$('#vMute').disabled=!voice.hasMic();
+  const n=Object.keys(vList).length;$('#vTxt').textContent=(voice.hasMic()?'Voz ligada':'Só ouvindo')+' · '+n+(n===1?' pessoa':' pessoas')+vDiag();}
+// diagnóstico: com quem a voz conectou, quem está longe demais e quem a rede bloqueou
+function vDiag(){if(!voice||!voice.isOn())return'';let bad=[],far=0,wait=0;
+  for(const k of Object.keys(vList)){if(k===window.cwUid)continue;const st=voice.state(k),o=others.get(k);
+    if(st==='connected'){if(o&&o.n&&Math.hypot(o.rx-P1.x,o.ry-P1.y)>V_FAR)far++}else if(voice.fails(k)>0)bad.push(o&&o.n||(vList[k]&&vList[k].n)||'alguém');else wait++}
+  let t='';if(wait)t+=' · conectando com '+wait;if(far)t+=' · '+far+' longe demais pra ouvir';
+  if(bad.length)t+=' · sem conexão com '+bad.slice(0,3).join(', ')+(voice.hasTurn()?'':' (a rede bloqueou: falta servidor TURN)');return t}
+let vSig='';setInterval(()=>{if(!voice||!voice.isOn())return;updVoiceUI();const sig=Object.keys(vList).map(k=>k+voice.state(k)+(voice.fails(k)>0)).join();if(sig!==vSig){vSig=sig;renderPeople()}},1500);
 window.cwVoiceReady&&window.cwVoiceReady.then(v=>{voice=v;v.onList(l=>{vList=l&&typeof l==='object'?l:{};renderPeople();updVoiceUI()})});
 $('#vVol').value=vVol;$('#vVol').addEventListener('input',e=>{vVol=+e.target.value;store.set('cw.vVol',vVol)});$('#vVol').addEventListener('change',e=>e.target.blur());
 $('#voiceBtn').addEventListener('click',async e=>{e.currentTarget.blur();if(!voice)return say2('A voz ainda está carregando, tenta de novo em um segundo.');
@@ -3152,7 +3159,7 @@ window.cwFPLock=()=>UNDER();
 window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return undefined}},set:(_,k,v)=>{window.__cwv=v;try{eval(String(k)+'=window.__cwv')}catch(e){}return true}});
 }
 </script>
-<script src="js/menu.js?v=44"></script>
+<script src="js/menu.js?v=45"></script>
 <script src="js/tags.js?v=42"></script>
 <script src="js/rack.js?v=42"></script>
 <script src="js/decor.js?v=45"></script>

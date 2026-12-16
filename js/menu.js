@@ -114,7 +114,7 @@ $('#cwGfxA').onclick=()=>{W.gfxSet('alto',true);gfxN()};$('#cwGfxL').onclick=()=
 // ---------- Sobre e atalhos ----------
 const sb=sec('sobre');sb.innerHTML=`<h3>O que é o Coworking dos crias</h3><div id="cwAbout"></div><div class="row"><button class="mbtn" id="cwShowOnb">Ver a apresentação de novo</button></div>
 <h3>Atalhos</h3><table class="sc"><tr><td><kbd>WASD</kbd>/<kbd>setas</kbd></td><td>Andar</td></tr><tr><td><kbd>E</kbd></td><td>Interagir / sentar</td></tr><tr><td><kbd>Enter</kbd></td><td>Conversar no chat</td></tr>
-<tr><td><kbd>V</kbd></td><td>1ª / 3ª pessoa (travado em 1ª na área secreta)</td></tr><tr><td><kbd>G</kbd></td><td>Gestos do boneco (comemorar, pular, provocar, deitar...)</td></tr><tr><td><kbd>M</kbd> / <kbd>Esc</kbd></td><td>Abrir e fechar este menu</td></tr><tr><td><kbd>N</kbd></td><td>Mutar / desmutar seu microfone</td></tr>
+<tr><td><kbd>V</kbd></td><td>1ª / 3ª pessoa (travado em 1ª na área secreta)</td></tr><tr><td><kbd>N</kbd></td><td>Mutar / desmutar o microfone (com a voz ligada)</td></tr><tr><td><kbd>G</kbd></td><td>Gestos do boneco (comemorar, pular, provocar, deitar...)</td></tr><tr><td><kbd>M</kbd> / <kbd>Esc</kbd></td><td>Abrir e fechar este menu</td></tr><tr><td><kbd>N</kbd></td><td>Mutar / desmutar seu microfone</td></tr>
 <tr><td><kbd>T</kbd></td><td>Veículo equipado (subir / descer)</td></tr><tr><td>Roda do mouse, <kbd>+</kbd>/<kbd>−</kbd></td><td>Zoom</td></tr><tr><td>Clique num jogador</td><td>Perfil, conexão, mensagem e duelo</td></tr></table>`;
 $('#cwShowOnb').onclick=()=>{close();window.cwOnboarding&&window.cwOnboarding(true)};
 

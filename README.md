@@ -39,6 +39,10 @@ No **Painel do admin**, clique em **Mudar móveis de lugar**. Aí é só clicar 
 
 Pra isso funcionar, as regras do Firebase precisam ter o trecho `layout`: copie o `database.rules.json` inteiro de novo pra aba **Rules** do Realtime Database e clique em **Publish**.
 
+## Voz
+A voz é por proximidade: você ouve quem está a até 14 quadradinhos (mais alto quanto mais perto, e abafado entre térreo e subsolo). As duas pessoas precisam clicar em **Voz**. **N** muta e desmuta. A barra da voz mostra com quem conectou, quem está longe demais e com quem a rede bloqueou.
+A conexão é direta entre as pessoas (WebRTC). Em 4G ou rede de empresa ela às vezes não passa: aí precisa de um servidor TURN. Crie uma conta grátis no Metered (Open Relay), pegue o link de credenciais e cole em `window.CW_TURN_URL` no `firebase-config.js`.
+
 ## Admins
 O dono (a conta migueldietrich@gmail.com) abre o **Painel do admin** e, em **Na sala agora**, clica em **Tornar admin** em quem estiver online. A lista **Administradores** mostra todo mundo que é admin, com o botão **Tirar admin**. Admins podem expulsar, banir, limpar o mural, mudar os móveis e usar a biblioteca. Só o dono nomeia e tira admins, admin não consegue expulsar nem banir outro admin, e ninguém expulsa ou bane o dono. Quem é nomeado com o jogo aberto recebe um aviso pra recarregar a página. As regras ficam em `admins/` e `dono/` no `database.rules.json`.
 
