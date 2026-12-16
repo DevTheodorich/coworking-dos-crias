@@ -32,6 +32,21 @@ header h1{font:700 26px/1.05 var(--px);margin:0;letter-spacing:.5px}
 .sp{flex:1}
 .hbtn{background:#fff;color:#1b1b22;border:0;border-radius:8px;padding:8px 12px;font:600 15px/1 var(--px);min-height:38px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
+main.nochat{grid-template-columns:minmax(0,1fr)}
+main.nochat aside{display:none}
+#voiceBtn.on{background:#2fa34f;color:#fff}
+#chatBtn .cnt{background:var(--red);color:#fff;border-radius:99px;padding:2px 7px;margin-left:6px;font-size:12px}
+.vbar{position:absolute;right:12px;top:10px;display:none;align-items:center;gap:8px;background:#0d2a17dd;color:#fff;border:2px solid #5be07a;border-radius:12px;padding:6px 8px 6px 12px;font:600 14px var(--px);flex-wrap:wrap;max-width:calc(100% - 24px)}
+.vbar.on{display:flex}
+.vbar .me{width:10px;height:10px;border-radius:50%;background:#5be07a55;flex:none;transition:background .1s}
+.vbar .me.talk{background:#5be07a;box-shadow:0 0 0 4px #5be07a44}
+.vbar button{background:#fff;color:#1b1b22;border:0;border-radius:8px;font:700 13px var(--px);padding:7px 10px}
+.vbar button.mut{background:var(--red);color:#fff}
+.vbar input{width:90px;accent-color:#5be07a}
+.vbar small{color:#bfeccb;font-weight:500}
+.tg .nm.talk{outline:3px solid #5be07a;box-shadow:0 0 10px #5be07a}
+.pp .vc{font-size:11px;color:#5be07a;font-weight:700}
+.pp .vc.mute{color:#ff8a7a}
 @media (max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,58fr) minmax(0,42fr)}}
 </style>
 <div class="app">
@@ -42,6 +57,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
   <span class="sp"></span>
   <button class="hbtn" id="dexBtn" hidden>Coleção</button>
   <button class="hbtn" id="admBtn" hidden style="background:#1b1b22;color:#ffcb3d">Admin</button>
+  <button class="hbtn" id="voiceBtn" title="Voz por proximidade">Entrar na voz</button>
+  <button class="hbtn" id="chatBtn" title="Mostrar ou esconder o chat">Fechar chat</button>
   <button class="hbtn" id="fpBtn" title="Tecla V">1ª pessoa</button>
   <button class="hbtn" id="editBtn">Personagem</button>
 </header>
@@ -86,7 +103,8 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 330px;min-height:0}
   <div class="tags" id="tags"></div>
   <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button><button id="csSeatBtn" hidden>Jogar CS 1.6</button></div>
   <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>TV</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><button id="tvNear">Assistir de perto</button><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
-  <div class="hint">Setas/WASD andam · E interage · Enter conversa · V visão · T patinete · Roda do mouse dá zoom</div>
+  <div class="vbar" id="vbar" aria-label="Voz"><span class="me" id="vMe"></span><span id="vTxt">Voz ligada</span><button id="vMute">Mutar (M)</button><label><small>Volume</small> <input type="range" id="vVol" min="0" max="150" aria-label="Volume da voz"></label><button id="vLeave">Sair da voz</button></div>
+  <div class="hint">Setas/WASD andam · E interage · Enter conversa · V visão · T patinete · M muta a voz · Roda do mouse dá zoom</div>
   <div class="pad" id="pad">
     <span></span><button data-d="1" aria-label="Cima">▲</button><span></span>
     <button data-d="2" aria-label="Esquerda">◀</button><span></span><button data-d="3" aria-label="Direita">▶</button>
@@ -380,8 +398,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=13"></script>
-<script src="coworking-net.js?v=13"></script>
+<script src="firebase-config.js?v=14"></script>
+<script src="coworking-net.js?v=14"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -768,7 +786,7 @@ function openTV2(){busy=true;held=[];renderTV2Panel();$('#tv2Ov').classList.add(
 function closeTV2(){$('#tv2Ov').classList.remove('on');busy=false}
 
 /* ---------- uma conta, um personagem ---------- */
-addEventListener('cw-othertab',()=>{busy=true;held=[];fpKeys.clear();if(sharing&&share)share.stop();$('#tabOv').classList.add('on');setStatus(false,'Em outra aba')});
+addEventListener('cw-othertab',()=>{voice&&voice.leave().then(updVoiceUI);busy=true;held=[];fpKeys.clear();if(sharing&&share)share.stop();$('#tabOv').classList.add('on');setStatus(false,'Em outra aba')});
 $('#tabBtn').addEventListener('click',()=>{if(room&&room.reclaim){room.reclaim();pub()}$('#tabOv').classList.remove('on');busy=false;setStatus(true,'Online')});
 
 /* ---------- admin ---------- */
@@ -796,7 +814,7 @@ document.querySelectorAll('.admgrid button').forEach(b=>b.addEventListener('clic
   job.then(()=>{if(w!=='ghosts')$('#admErr').textContent='Feito.'}).catch(()=>$('#admErr').textContent='Não deu. Confira se as regras do Firebase estão atualizadas.');
 }));
 window.cwAdminReady&&window.cwAdminReady.then(a=>{if(!a)return;adm=a;$('#admBtn').hidden=false;a.onBans(b=>{banList=b||{};if($('#admOv').classList.contains('on'))renderAdm()});renderPeople()});
-addEventListener('cw-kicked',e=>{const ban=e.detail&&e.detail.kind==='ban';busy=true;held=[];fpKeys.clear();if(sharing&&share)share.stop();
+addEventListener('cw-kicked',e=>{voice&&voice.leave().then(updVoiceUI);const ban=e.detail&&e.detail.kind==='ban';busy=true;held=[];fpKeys.clear();if(sharing&&share)share.stop();
   $('#kickT').textContent=ban?'Você foi banido':'Você foi expulso';$('#kickP').textContent=ban?'Um admin bloqueou sua conta no coworking.':'Um admin te tirou do coworking.';
   $('#kickBtn').hidden=ban;$('#kickOv').classList.add('on');setStatus(false,ban?'Banido':'Expulso');others.clear();renderPeople()});
 $('#kickBtn').addEventListener('click',()=>location.reload());
@@ -1325,6 +1343,7 @@ function addMsg(nick,col,text,sys){
   if(sys){d.textContent=text}else{const b=document.createElement('b');b.style.color=col;b.textContent=nick+': ';d.append(b,document.createTextNode(text));const tm=document.createElement('time');const n=new Date();tm.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');d.append(tm)}
   const stick=logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<40;
   logEl.append(d);while(logEl.children.length>150)logEl.firstChild.remove();
+  if(chatOff&&!sys){unread++;updChatBtn()}
   if(stick)logEl.scrollTop=logEl.scrollHeight;
 }
 function speak(text,action){
@@ -1364,8 +1383,9 @@ function onPeer(p,isJoin){
 function renderPeople(){
   const el=$('#people');el.textContent='';
   const add=(n,c,you)=>{const s=document.createElement('span');s.className='pp'+(adm&&!you?' adm':'');if(adm&&!you)s.onclick=openAdm;const i=document.createElement('i');i.style.background=COLORS[c];s.append(i,document.createTextNode(n));if(you){const sm=document.createElement('small');sm.textContent='você';s.append(sm)}el.append(s)};
-  if(me)add(me.n,me.c,true);
-  let k=1;for(const o of others.values())if(o.n){add(o.n,o.c,false);k++}
+  const vmark=(uidk)=>{const v=(vList||{})[uidk];if(!v)return;const s=el.lastChild;const t=document.createElement('span');t.className='vc'+(v.mute||!v.mic?' mute':'');t.textContent=!v.mic?'ouvindo':v.mute?'mudo':'voz';s.append(t)};
+  if(me){add(me.n,me.c,true);if(window.cwUid)vmark(window.cwUid)}
+  let k=1;for(const [ok,o] of others)if(o.n){add(o.n,o.c,false);vmark(ok);k++}
   $('#whoH').textContent='No coworking agora · '+k;
 }
 function setStatus(on,txt){$('#status .dot').className='dot'+(on?'':' off');$('#stTxt').textContent=txt}
@@ -1428,8 +1448,9 @@ addEventListener('keydown',e=>{
   if(e.key in KEYS){e.preventDefault();const d=KEYS[e.key];if(!held.includes(d))held.push(d)}
   else if(e.key==='v'||e.key==='V'){toggleFP()}
   else if(e.key==='t'||e.key==='T'){toggleScooter()}
+  else if(e.key==='m'||e.key==='M'){if(voice&&voice.isOn())$('#vMute').click()}
   else if(e.key==='e'||e.key==='E'||e.key===' '){e.preventDefault();interact()}
-  else if(e.key==='Enter'){e.preventDefault();if(dlgOpen)closeDlg();else $('#msgIn').focus()}
+  else if(e.key==='Enter'){e.preventDefault();if(dlgOpen)closeDlg();else{if(chatOff)setChat(true);$('#msgIn').focus()}}
 });
 addEventListener('keyup',e=>{fpKeys.delete(e.code);if(e.key in KEYS)held=held.filter(d=>d!==KEYS[e.key])});
 addEventListener('blur',()=>{held=[];fpKeys.clear()});
@@ -1613,6 +1634,46 @@ $('#tvPause').addEventListener('click',()=>{if(!tv)return;if(tv.paused)tvState({
 $('#tvRestart').addEventListener('click',()=>tvState({paused:false,pos:0,start:snow()},'voltou o vídeo da TV pro começo'));
 $('#tvOff').addEventListener('click',()=>{if(!db)return;db.doc('tv/now').delete().then(()=>{renderTVPanel()}).catch(()=>tvErr('Não deu pra desligar a TV.'))});
 ['tvUrl','tvTitle'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')$('#tvSend').click()}));
+
+/* ---------- chat: abrir e fechar ---------- */
+var chatOff=store.get('cw.chatOff',false),unread=0;
+function updChatBtn(){const b=$('#chatBtn');b.textContent=chatOff?'Abrir chat':'Fechar chat';if(chatOff&&unread){const c=document.createElement('span');c.className='cnt';c.textContent=unread>99?'99+':unread;b.append(c)}}
+function setChat(open){chatOff=!open;store.set('cw.chatOff',chatOff);if(open)unread=0;$('main').classList.toggle('nochat',chatOff);updChatBtn();if(open){const l=$('#log');l.scrollTop=l.scrollHeight}}
+$('#chatBtn').addEventListener('click',e=>{setChat(chatOff);e.currentTarget.blur()});
+setChat(!chatOff);
+
+/* ---------- voz por proximidade ---------- */
+var voice=null,vList={},vVol=store.get('cw.vVol',100);
+const V_NEAR=2,V_FAR=14;
+function updVoiceUI(){const on=!!(voice&&voice.isOn());const b=$('#voiceBtn');b.classList.toggle('on',on);b.textContent=on?'Voz ligada':'Entrar na voz';$('#vbar').classList.toggle('on',on);
+  if(!on)return;const m=voice.isMuted();$('#vMute').textContent=!voice.hasMic()?'Sem microfone':m?'Desmutar (M)':'Mutar (M)';$('#vMute').classList.toggle('mut',m||!voice.hasMic());$('#vMute').disabled=!voice.hasMic();
+  const n=Object.keys(vList).length;$('#vTxt').textContent=(voice.hasMic()?'Voz ligada':'Só ouvindo')+' · '+n+(n===1?' pessoa':' pessoas');}
+window.cwVoiceReady&&window.cwVoiceReady.then(v=>{voice=v;v.onList(l=>{vList=l&&typeof l==='object'?l:{};renderPeople();updVoiceUI()})});
+$('#vVol').value=vVol;$('#vVol').addEventListener('input',e=>{vVol=+e.target.value;store.set('cw.vVol',vVol)});$('#vVol').addEventListener('change',e=>e.target.blur());
+$('#voiceBtn').addEventListener('click',async e=>{e.currentTarget.blur();if(!voice)return say2('A voz ainda está carregando, tenta de novo em um segundo.');
+  if(voice.isOn()){await voice.leave();speak('saiu da voz',true);updVoiceUI();return}
+  if(!me)return openJoin();
+  $('#voiceBtn').disabled=true;const r=await voice.join(me.n).catch(()=>null);$('#voiceBtn').disabled=false;updVoiceUI();
+  if(!r)return say2('Não deu pra entrar na voz agora.');
+  speak('entrou na voz',true);
+  say2(r.mic?'Voz ligada! Quanto mais perto de alguém, mais alto você escuta. Aperte M pra mutar.':'Não consegui usar seu microfone (o navegador bloqueou ou não tem um). Você entrou só ouvindo.');
+});
+$('#vMute').addEventListener('click',e=>{if(!voice||!voice.hasMic())return;voice.setMuted(!voice.isMuted());updVoiceUI();e.currentTarget.blur()});
+$('#vLeave').addEventListener('click',async()=>{if(voice){await voice.leave();speak('saiu da voz',true)}updVoiceUI()});
+setInterval(()=>{
+  if(!voice||!voice.isOn())return;
+  const mx=fp?P1.cx:P1.fx+(P1.x-P1.fx)*P1.t+.5,mz=fp?P1.cz:P1.fy+(P1.y-P1.fy)*P1.t+.5,yaw=fp?fpYaw:Math.PI,rx=-Math.cos(yaw),rz=Math.sin(yaw);
+  for(const [k,o] of others){if(!vList[k])continue;
+    let g=0,pan=0;if(o.n){const dx=o.rx+.5-mx,dz=o.ry+.5-mz,d=Math.hypot(dx,dz);
+      g=d<=V_NEAR?1:d>=V_FAR?0:Math.pow((V_FAR-d)/(V_FAR-V_NEAR),1.6);
+      // andares diferentes (subsolo x térreo) abafam o som
+      if((hAt(o.rx+.5,o.ry+.5)<-.9)!==(hAt(mx,mz)<-.9))g*=.25;
+      pan=Math.max(-1,Math.min(1,(dx*rx+dz*rz)/Math.max(d,1)))*.7}
+    voice.mix(k,g*vVol/100,pan);
+    const t=tagEls.get(k);if(t)t._n.classList.toggle('talk',voice.level(k)>.01)}
+  const ml=voice.myLevel();$('#vMe').classList.toggle('talk',ml>.02);const mt=tagEls.get('me');if(mt)mt._n.classList.toggle('talk',ml>.02);
+},120);
+addEventListener('pointerdown',()=>voice&&voice.resume(),{passive:true});
 
 /* ---------- perfil salvo na conta ---------- */
 function onProfile(d){

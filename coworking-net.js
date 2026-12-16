@@ -198,6 +198,73 @@
   }
   window.cwShareReady=authReady.then(u=>makeShare(u,u.uid));
 
+  // ---------- voz por proximidade (WebRTC em malha, sinalização no RTDB) ----------
+  // Quem entra na voz aparece em voice/{uid}. Cada par conversa por vsig/{menorUid_maiorUid}:
+  // o uid menor faz a oferta, o maior responde. O volume de cada pessoa é decidido no jogo pela distância.
+  function makeVoice(u){
+    const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+    const TS=firebase.database.ServerValue.TIMESTAMP,me=u.uid,myRef=rtdb.ref('voice/'+me);
+    let on=false,mic=null,ctx=null,vlist={},myAn=null,muted=false;const peers=new Map(),listH=[];
+    const ac=()=>ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)());
+    const pairOf=o=>me<o?me+'_'+o:o+'_'+me;
+    const addCand=(pc,c,q)=>{if(!c)return;if(pc.remoteDescription&&pc.remoteDescription.type)pc.addIceCandidate(c).catch(()=>{});else q.push(c)};
+    const flush=(pc,q)=>{while(q.length)pc.addIceCandidate(q.shift()).catch(()=>{})};
+    rtdb.ref('voice').on('value',s=>{vlist=s.val()||{};listH.forEach(h=>h(vlist));if(on)sync()},()=>{});
+    function sync(){for(const o of Object.keys(vlist))if(o!==me&&!peers.has(o))connect(o);for(const o of [...peers.keys()])if(!vlist[o])drop(o,true)}
+    function drop(o,clean){const p=peers.get(o);if(!p)return;peers.delete(o);clearTimeout(p.wd);p.refs.forEach(r=>r.off());try{p.pc&&p.pc.close()}catch(e){}
+      try{p.src&&p.src.disconnect();p.gain&&p.gain.disconnect();p.pan&&p.pan.disconnect()}catch(e){}if(p.audio){p.audio.srcObject=null}
+      if(clean&&me<o)rtdb.ref('vsig/'+pairOf(o)).remove().catch(()=>{})}
+    function attach(p,st){if(!st||p.stream===st)return;p.stream=st;
+      const au=new Audio();au.srcObject=st;au.muted=true;au.play().catch(()=>{});p.audio=au; // o Chrome só solta o áudio remoto pro WebAudio com um <audio> ligado
+      const c=ac();p.src=c.createMediaStreamSource(st);p.gain=c.createGain();p.gain.gain.value=p.g||0;p.an=c.createAnalyser();p.an.fftSize=512;p.src.connect(p.an);p.src.connect(p.gain);
+      if(c.createStereoPanner){p.pan=c.createStereoPanner();p.gain.connect(p.pan);p.pan.connect(c.destination)}else p.gain.connect(c.destination)}
+    function newPc(o,p){const pc=new RTCPeerConnection(ICE);
+      pc.ontrack=e=>attach(p,e.streams[0]||new MediaStream([e.track]));
+      pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'&&peers.get(o)===p&&me<o){drop(o,false);setTimeout(()=>{if(on&&vlist[o]&&!peers.has(o))connect(o)},1500)}};
+      return pc}
+    function connect(o){
+      const base=rtdb.ref('vsig/'+pairOf(o)),p={refs:[],pc:null,sid:null};peers.set(o,p);
+      if(me<o){
+        const sid=Math.random().toString(36).slice(2,10),pc=p.pc=newPc(o,p),q=[];p.sid=sid;
+        if(mic)mic.getTracks().forEach(t=>pc.addTrack(t,mic));else pc.addTransceiver('audio',{direction:'recvonly'});
+        pc.onicecandidate=e=>{if(e.candidate)base.child('ca'+sid).push(e.candidate.toJSON())};
+        pc.createOffer().then(of=>base.set({sid,offer:{type:of.type,sdp:of.sdp}}).then(()=>pc.setLocalDescription(of))).then(()=>{
+          if(peers.get(o)!==p)return;const a=base.child('ans'+sid),c=base.child('cb'+sid);p.refs.push(a,c);
+          a.on('value',s=>{const v=s.val();if(v&&!pc.currentRemoteDescription)pc.setRemoteDescription(v).then(()=>flush(pc,q)).catch(()=>{})});
+          c.on('child_added',s=>addCand(pc,s.val(),q));
+        }).catch(()=>{});
+        p.wd=setTimeout(()=>{if(peers.get(o)===p&&pc.connectionState!=='connected'){drop(o,false);if(on&&vlist[o])connect(o)}},20000);
+      }else{
+        const sref=base.child('sid');p.refs.push(sref);
+        sref.on('value',async s=>{const sid=s.val();if(!sid||sid===p.sid)return;
+          const of=(await base.child('offer').once('value')).val();if(!of||peers.get(o)!==p)return;
+          if(p.pc){try{p.pc.close()}catch(e){}p.refs.splice(1).forEach(r=>r.off())}
+          p.sid=sid;const pc=p.pc=newPc(o,p),q=[];
+          pc.onicecandidate=e=>{if(e.candidate)base.child('cb'+sid).push(e.candidate.toJSON())};
+          try{await pc.setRemoteDescription(of);if(mic)mic.getTracks().forEach(t=>pc.addTrack(t,mic));const an=await pc.createAnswer();await pc.setLocalDescription(an);await base.child('ans'+sid).set({type:an.type,sdp:an.sdp});flush(pc,q)}catch(e){return}
+          const c=base.child('ca'+sid);p.refs.push(c);c.on('child_added',x=>addCand(pc,x.val(),q));
+        });
+      }
+    }
+    async function join(name){
+      if(on)return{mic:!!mic};ac().resume().catch(()=>{});
+      try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){mic=null}
+      if(mic){const c=ac(),src=c.createMediaStreamSource(mic);myAn=c.createAnalyser();myAn.fftSize=512;src.connect(myAn)}
+      muted=false;on=true;myRef.onDisconnect().remove();
+      await myRef.set({n:String(name||'Alguém').slice(0,16),mic:!!mic,mute:false,at:TS});sync();
+      return{mic:!!mic};
+    }
+    async function leave(){if(!on)return;on=false;[...peers.keys()].forEach(o=>drop(o,true));
+      if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}myAn=null;try{myRef.onDisconnect().cancel()}catch(e){}await myRef.remove().catch(()=>{})}
+    const lvl=an=>{if(!an)return 0;const b=new Uint8Array(an.fftSize);an.getByteTimeDomainData(b);let s=0;for(let i=0;i<b.length;i++){const v=(b[i]-128)/128;s+=v*v}return Math.sqrt(s/b.length)};
+    return{join,leave,isOn:()=>on,hasMic:()=>!!mic,list:()=>vlist,onList(h){listH.push(h);h(vlist)},
+      setMuted(m){muted=!!m;if(mic)mic.getTracks().forEach(t=>t.enabled=!muted);if(on)myRef.update({mute:muted}).catch(()=>{})},isMuted:()=>muted,
+      mix(o,g,pan){const p=peers.get(o);if(!p)return;p.g=g;const c=ctx;if(!c||!p.gain)return;p.gain.gain.setTargetAtTime(g,c.currentTime,.12);if(p.pan)p.pan.pan.setTargetAtTime(pan,c.currentTime,.12)},
+      level:o=>{const p=peers.get(o);return p?lvl(p.an)*(p.g||0):0},myLevel:()=>muted?0:lvl(myAn),
+      state:o=>{const p=peers.get(o);return p&&p.pc?p.pc.connectionState:'none'},resume(){ctx&&ctx.resume().catch(()=>{})}};
+  }
+  window.cwVoiceReady=authReady.then(u=>makeVoice(u));
+
   // ---------- ferramentas do admin ----------
   window.cwAdminReady=authReady.then(u=>{
     if(!isAdmin())return null;
