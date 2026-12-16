@@ -76,9 +76,15 @@
   // Batimento a cada 20 s: quem some sem avisar (aba travada, internet caída) sai da sala em até 1 min.
   const tab=Math.random().toString(36).slice(2,8);
   let roomObj=null;
-  // Admin do jogo. As regras do Firebase (database.rules.json) checam o mesmo e-mail, então isso não dá pra burlar mexendo no código.
+  // Dono do jogo (o único que nomeia e tira admins) e admins nomeados por ele (admins/<uid>).
+  // As regras do Firebase (database.rules.json) checam o mesmo, então isso não dá pra burlar mexendo no código.
   const ADMIN_EMAIL='migueldietrich@gmail.com';
-  const isAdmin=()=>!!(me&&me.email&&me.email.toLowerCase()===ADMIN_EMAIL&&me.emailVerified);window.cwIsAdmin=isAdmin;
+  const isOwner=()=>!!(me&&me.email&&me.email.toLowerCase()===ADMIN_EMAIL&&me.emailVerified);
+  let admFlag=false;const isAdmin=()=>isOwner()||admFlag;window.cwIsAdmin=isAdmin;window.cwIsOwner=isOwner;
+  // fica de olho: se o dono te nomear (ou tirar) com o jogo aberto, o jogo avisa
+  const admCheck=authReady.then(u=>new Promise(res=>{if(!u)return res(false);let first=true;
+    if(isOwner())rtdb.ref('dono/'+u.uid).set(true).catch(()=>{});
+    rtdb.ref('admins/'+u.uid).on('value',s=>{const v=s.exists(),was=admFlag;admFlag=v;if(first){first=false;res(v)}else if(v!==was&&!isOwner())window.dispatchEvent(new CustomEvent('cw-admin-change',{detail:{admin:v}}))},()=>{if(first){first=false;res(false)}})}));
   function makeRoom(u){
     const key=u.uid,myRef=rtdb.ref('presence/'+key),pref=rtdb.ref('presence');
     const mine={},peers=new Map(),peerH=[],connH=[];
@@ -144,7 +150,7 @@
   }
 
   // ---------- user ----------
-  const userApi={id:async()=>me&&me.uid,isOwner:async()=>isAdmin(),canEdit:async()=>isAdmin(),can:async()=>true,me:async()=>({id:me&&me.uid,name:me&&me.displayName||''})};
+  const userApi={id:async()=>me&&me.uid,isOwner:async()=>{await admCheck;return isAdmin()},canEdit:async()=>{await admCheck;return isAdmin()},can:async()=>true,me:async()=>({id:me&&me.uid,name:me&&me.displayName||''})};
 
   // ---------- compartilhamento de tela (WebRTC, sinalização pelo Realtime Database) ----------
   function makeShare(u,key){
@@ -280,10 +286,14 @@
   window.cwVoiceReady=authReady.then(u=>makeVoice(u));
 
   // ---------- ferramentas do admin ----------
-  window.cwAdminReady=authReady.then(u=>{
+  window.cwAdminReady=authReady.then(()=>admCheck).then(()=>{
     if(!isAdmin())return null;
     const TS=firebase.database.ServerValue.TIMESTAMP;
     return{
+      owner:isOwner(),
+      setAdmin:(uid,n)=>rtdb.ref('admins/'+uid).set({n:String(n||'Alguém').slice(0,24),at:TS}),
+      unsetAdmin:uid=>rtdb.ref('admins/'+uid).remove(),
+      onAdmins:cb=>rtdb.ref('admins').on('value',s=>cb(s.val()||{}),()=>cb({})),
       kick:uid=>rtdb.ref('kicks/'+uid).set({at:TS}).then(()=>rtdb.ref('presence/'+uid).remove()).then(()=>rtdb.ref('shares/'+uid).remove()),
       ban:(uid,n)=>rtdb.ref('bans/'+uid).set({at:TS,n:String(n||'Alguém').slice(0,16)}).then(()=>rtdb.ref('presence/'+uid).remove()).then(()=>rtdb.ref('shares/'+uid).remove()),
       unban:uid=>rtdb.ref('bans/'+uid).remove(),

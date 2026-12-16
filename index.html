@@ -408,9 +408,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <div class="ov" id="admOv"><div class="card">
   <button class="x" id="admX">Fechar</button>
   <h2>Painel do admin</h2>
-  <p>Só a sua conta vê isso, e o Firebase só aceita essas ações vindas dela.</p>
+  <p>Só admins veem isso, e o Firebase só aceita essas ações vindas deles.</p>
   <label>Na sala agora</label>
   <div id="admPeople" class="admlist"></div>
+  <label>Administradores</label>
+  <div id="admAdmins" class="admlist"></div>
+  <p class="admtip" id="admAdmTip"></p>
   <label>Banidos</label>
   <div id="admBans" class="admlist"></div>
   <label>Limpeza</label>
@@ -983,17 +986,25 @@ addEventListener('cw-othertab',()=>{voice&&voice.leave().then(updVoiceUI);busy=t
 $('#tabBtn').addEventListener('click',()=>{if(room&&room.reclaim){room.reclaim();pub()}$('#tabOv').classList.remove('on');busy=false;setStatus(true,'Online')});
 
 /* ---------- admin ---------- */
-let adm=null,banList={};
+let adm=null,banList={},admList={};
 function admRow(name,btns){const r=document.createElement('div');r.className='admrow';const sp=document.createElement('span');sp.textContent=name;r.append(sp);for(const [t,cls,fn] of btns){const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=fn;r.append(b)}return r}
 function renderAdm(){
   if(!adm)return;const pe=$('#admPeople');pe.textContent='';let k=0;
-  for(const [id,o] of others){if(!o.n)continue;k++;
-    pe.append(admRow(o.n,[['Expulsar','',()=>adm.kick(id).then(()=>{addMsg('',null,`${o.n} foi expulso por um admin`,true);renderAdm()}).catch(()=>$('#admErr').textContent='Não deu pra expulsar.')],
-      ['Banir','red',()=>adm.ban(id,o.n).then(()=>{addMsg('',null,`${o.n} foi banido por um admin`,true);renderAdm()}).catch(()=>$('#admErr').textContent='Não deu pra banir.')]]))}
+  for(const [id,o] of others){if(!o.n)continue;k++;const isA=!!admList[id];
+    // admin não expulsa nem bane outro admin (só o dono pode, tirando o admin antes)
+    const bt=isA&&!adm.owner?[]:[['Expulsar','',()=>adm.kick(id).then(()=>{addMsg('',null,`${o.n} foi expulso por um admin`,true);renderAdm()}).catch(()=>$('#admErr').textContent=isA?'Tire o admin dessa pessoa antes de expulsar.':'Não deu pra expulsar.')],
+      ['Banir','red',()=>adm.ban(id,o.n).then(()=>{addMsg('',null,`${o.n} foi banido por um admin`,true);renderAdm()}).catch(()=>$('#admErr').textContent=isA?'Tire o admin dessa pessoa antes de banir.':'Não deu pra banir.')]];
+    if(adm.owner)bt.unshift(isA?['Tirar admin','',()=>adm.unsetAdmin(id).then(()=>addMsg('',null,`${o.n} não é mais admin`,true)).catch(()=>$('#admErr').textContent='Não deu pra tirar o admin.')]
+      :['Tornar admin','',()=>adm.setAdmin(id,o.n).then(()=>addMsg('',null,`${o.n} agora é admin`,true)).catch(()=>$('#admErr').textContent='O Firebase recusou. Publique as regras novas do database.rules.json.')]);
+    pe.append(admRow(o.n+(isA?' ⭐':''),bt))}
   if(!k){const p=document.createElement('p');p.className='empty';p.textContent='Só você na sala.';pe.append(p)}
   const bl=$('#admBans');bl.textContent='';const ids=Object.keys(banList);
   for(const id of ids)bl.append(admRow(String(banList[id]&&banList[id].n||'Alguém'),[['Desbanir','',()=>adm.unban(id).catch(()=>$('#admErr').textContent='Não deu pra desbanir.')]]));
   if(!ids.length){const p=document.createElement('p');p.className='empty';p.textContent='Ninguém banido.';bl.append(p)}
+  const al=$('#admAdmins');al.textContent='';const aids=Object.keys(admList);
+  for(const id of aids){const n=String(admList[id]&&admList[id].n||'Alguém');al.append(admRow(n+(id===myUid?' (você)':''),adm.owner?[['Tirar admin','red',()=>adm.unsetAdmin(id).then(()=>addMsg('',null,`${n} não é mais admin`,true)).catch(()=>$('#admErr').textContent='Não deu pra tirar o admin.')]]:[]))}
+  if(!aids.length){const p=document.createElement('p');p.className='empty';p.textContent='Só o dono por enquanto.';al.append(p)}
+  $('#admAdmTip').textContent=adm.owner?'Admins podem expulsar, banir, limpar o mural e decorar a sala. Só você (dono) nomeia e tira admins, e ninguém consegue expulsar ou banir você.':'Só o dono do jogo nomeia e tira admins.';
 }
 function openAdm(){if(!adm)return;busy=true;held=[];fpKeys.clear();$('#admErr').textContent='';document.querySelectorAll('.admgrid button').forEach(b=>{b.classList.remove('sure');b.textContent=b.dataset.t||b.textContent;b.dataset.t=b.textContent});renderAdm();$('#admOv').classList.add('on')}
 function closeAdm(){$('#admOv').classList.remove('on');busy=false}
@@ -1006,7 +1017,10 @@ document.querySelectorAll('.admgrid button').forEach(b=>b.addEventListener('clic
   const job=w==='mural'?adm.clear('mural'):w==='sug'?Promise.all([adm.clear('sug'),adm.clear('sugv')]):w==='tvs'?Promise.all([adm.clear('tv/now'),adm.clear('tv2/now'),adm.clear('cs/now'),adm.clear('cine/now'),adm.clear('cinelivre/now')]):adm.cleanGhosts().then(n=>{$('#admErr').textContent=n?`${n} bonecos antigos removidos.`:'Não tinha boneco antigo.'});
   job.then(()=>{if(w!=='ghosts')$('#admErr').textContent='Feito.'}).catch(()=>$('#admErr').textContent='Não deu. Confira se as regras do Firebase estão atualizadas.');
 }));
-window.cwAdminReady&&window.cwAdminReady.then(a=>{if(!a)return;adm=a;$('#admBtn').hidden=false;a.onBans(b=>{banList=b||{};if($('#admOv').classList.contains('on'))renderAdm()});renderPeople()});
+window.cwAdminReady&&window.cwAdminReady.then(a=>{if(!a)return;adm=a;$('#admBtn').hidden=false;a.onBans(b=>{banList=b||{};if($('#admOv').classList.contains('on'))renderAdm()});a.onAdmins(l=>{admList=l||{};if($('#admOv').classList.contains('on'))renderAdm()});renderPeople()});
+// o dono te nomeou ou tirou admin com o jogo aberto
+addEventListener('cw-admin-change',e=>{if(e.detail.admin){addMsg('',null,'Você agora é admin! Recarregue a página (F5) pra abrir o painel.',true);say2('Você virou admin! Recarregue a página (F5) pra abrir o painel.')}
+  else{adm=null;canEdit=false;$('#admBtn').hidden=true;closeAdm();window.cwDeco&&cwDeco.exit();addMsg('',null,'Você não é mais admin.',true)}});
 addEventListener('cw-kicked',e=>{voice&&voice.leave().then(updVoiceUI);const ban=e.detail&&e.detail.kind==='ban';busy=true;held=[];fpKeys.clear();if(sharing&&share)share.stop();
   $('#kickT').textContent=ban?'Você foi banido':'Você foi expulso';$('#kickP').textContent=ban?'Um admin bloqueou sua conta no coworking.':'Um admin te tirou do coworking.';
   $('#kickBtn').hidden=ban;$('#kickOv').classList.add('on');setStatus(false,ban?'Banido':'Expulso');others.clear();renderPeople()});
