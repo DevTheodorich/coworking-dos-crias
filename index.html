@@ -404,8 +404,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=18"></script>
-<script src="coworking-net.js?v=18"></script>
+<script src="firebase-config.js?v=19"></script>
+<script src="coworking-net.js?v=19"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -769,7 +769,7 @@ function applyTV2(){
   const key=!tv2?'':tv2.mode==='screen'?'scr|'+tv2.share+'|'+tv2.at+'|'+live:tv2.url+'|'+tv2.at+'|'+tv2.ref;
   if(key===tv2Key)return;tv2Key=key;drawTV2();
   if(tv2View){tv2View();tv2View=null}tv2Box.textContent='';clearInterval(tv2Timer);
-  tv2Obj.visible=!!tv2&&(tv2.mode!=='screen'||live);if(!tv2Obj.visible)return;
+  tv2Obj.userData.on=!!tv2&&(tv2.mode!=='screen'||live);if(!tv2Obj.userData.on)return;
   if(tv2.mode==='screen'){
     const v=document.createElement('video');v.autoplay=true;v.muted=true;v.playsInline=true;v.style.cssText='width:768px;height:432px;object-fit:contain;background:#000;display:block';tv2Box.append(v);
     if(share&&tv2.share===share.key&&share.getStream()){v.srcObject=share.getStream();v.play().catch(()=>{})}
@@ -885,8 +885,8 @@ function applyTV(){
   if(!tvBox)return;
   if(key===tvKey){syncYT();return}
   tvKey=key;if(ytP){try{ytP.destroy()}catch(e){}ytP=null}tvBox.textContent='';$('#tvTap').hidden=true;
-  if(!tv){tvObj.visible=false;return}
-  tvObj.visible=true;
+  if(!tv){tvObj.userData.on=false;return}
+  tvObj.userData.on=true;
   if(tv.kind==='yt'){
     $('#tvNote').textContent='';
     const d=document.createElement('div');tvBox.append(d);
@@ -916,7 +916,7 @@ $('#tvTap').addEventListener('click',e=>{try{for(const sc of cineScreens)sc.play
 let cine=null,cineFirst=true;const cineScreens=[];
 function cineExpected(){if(!cine)return 0;return cine.paused?(cine.pos||0):Math.max(0,(snow()-(cine.start||snow()))/1000)}
 function drawCine(sc){const g=sc.c.getContext('2d'),W=640,H=360,F='"Pixelify Sans",monospace';const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#2a0d12');gr.addColorStop(1,'#120507');g.fillStyle=gr;g.fillRect(0,0,W,H);g.textBaseline='top';
-  g.fillStyle='#ffcb3d';g.font=`700 48px ${F}`;g.fillText(cine?'Carregando o filme…':'Cinema dos crias',40,110);g.fillStyle='#ffd9c4';g.font=`500 24px ${F}`;g.fillText(cine?cine.title:'Aperte E na tela ou na bilheteria',40,180);if(!cine)g.fillText('e escolha o filme no YouTube',40,214);sc.tex.needsUpdate=true}
+  g.fillStyle='#ffcb3d';g.font=`700 48px ${F}`;g.fillText(cine?'Em cartaz':'Cinema dos crias',40,110);g.fillStyle='#ffd9c4';g.font=`500 24px ${F}`;g.fillText(cine?cine.title:'Aperte E na tela ou na bilheteria',40,180);if(!cine)g.fillText('e escolha o filme no YouTube',40,214);sc.tex.needsUpdate=true}
 function makeCineScreen(x,y,z,rotY,w){
   const c=document.createElement('canvas');c.width=640;c.height=360;const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,w*9/16),new THREE.MeshBasicMaterial({map:tex,fog:false}));mesh.position.set(x,y,z);mesh.rotation.y=rotY;scene.add(mesh);
@@ -927,7 +927,7 @@ function cineProx(sc){const px=(fp?P1.cx:P1.fx+(P1.x-P1.fx)*P1.t+.5),pz=(fp?P1.c
   const d=Math.hypot(px-sc.x,pz-sc.z);return Math.max(0,Math.min(1,1-(d-11)/7))}
 function applyCine(){
   for(const sc of cineScreens){const key=cine?cine.vid+'|'+cine.at:'';if(key===sc.key)continue;sc.key=key;drawCine(sc);
-    if(sc.player){try{sc.player.destroy()}catch(e){}sc.player=null}sc.box.textContent='';sc.obj.visible=!!cine;sc.vol=-1;if(!cine)continue;
+    if(sc.player){try{sc.player.destroy()}catch(e){}sc.player=null}sc.box.textContent='';sc.obj.userData.on=!!cine;sc.vol=-1;if(!cine)continue;
     const d=document.createElement('div');sc.box.append(d);
     loadYT().then(()=>{if(sc.key!==key)return;sc.player=new YT.Player(d,{width:768,height:432,videoId:cine.vid,host:'https://www.youtube.com',playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,start:Math.floor(cineExpected())},
       events:{onReady:()=>{sc.vol=-1;cineVolTick();syncCine()},onError:e=>{sc.box.textContent='';const m=document.createElement('div');m.style.cssText='display:grid;place-items:center;color:#fff;font:600 28px Pixelify Sans,monospace;text-align:center;padding:30px;background:#2a0d12';m.textContent=[101,150].includes(e.data)?'Esse vídeo não deixa tocar fora do YouTube.':'Não deu pra tocar esse vídeo.';sc.box.append(m)}}})});
@@ -1299,7 +1299,14 @@ function render3d(now){
   {const fov=38+(fpFov-38)*fpK,nr=fpK>.5?.04:.5;if(Math.abs(cam.fov-fov)>.05||cam.near!==nr){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}}
   cam.position.set(cx0,cy0,cz0);cam.lookAt(lx,ly,lz);
   scene.fog.near=(9*zoom+3)*(1-fpK)+14*fpK;scene.fog.far=(24*zoom+8)*(1-fpK)+48*fpK;
-  R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR){const cv2=tvObj.visible||tv2Obj.visible||cineScreens.some(s=>s.obj.visible);if(cv2||cssWas)cssR.render(cssScene,cam);cssWas=cv2}
+  R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR){
+    // a camada de vídeo fica por cima de tudo, então só mostra a tela do lugar onde você está (senão ela aparece através das paredes)
+    const X=px+.5,Z=py+.5,inMain=(X>=0&&X<=23&&Z>=0&&Z<=16)||(X>=6&&X<=19&&Z>=-11&&Z<0),inCine=X>=23&&X<=37.5&&Z>=0&&Z<=16,outside=!inMain&&!inCine&&!inLab(Math.floor(X),Math.floor(Z));
+    const near=o=>tvNear&&nearScr&&tvZoom>.3&&((o===tvObj&&nearScr===SCREENS[0])||(o===tv2Obj&&nearScr===SCREENS[1])||(cineScreens[0]&&o===cineScreens[0].obj&&nearScr===SCREENS[2])||(cineScreens[1]&&o===cineScreens[1].obj&&nearScr===SCREENS[3]));
+    const want=(o,zone)=>!!o.userData.on&&(zone||near(o));
+    tvObj.visible=want(tvObj,inMain);tv2Obj.visible=want(tv2Obj,inMain);if(cineScreens[0])cineScreens[0].obj.visible=want(cineScreens[0].obj,inCine);if(cineScreens[1])cineScreens[1].obj.visible=want(cineScreens[1].obj,outside);
+    const cv2=tvObj.visible||tv2Obj.visible||cineScreens.some(s=>s.obj.visible);
+    if(cv2||cssWas)cssR.render(cssScene,cam);cssWas=cv2;cssR.domElement.style.display=cv2?'':'none'}
   // etiquetas HTML
   const w=stage.clientWidth,h=stage.clientHeight;
   const mb=tagEls.get('mural');if(mb){const fresh=notes.some(n=>n.at>(store.get('vila.muralSeen',0)));mb._n.textContent=notes.length?String(Math.min(9,notes.length)):'';mb.style.visibility=notes.length?'visible':'hidden';mb.classList.toggle('new',fresh)}
