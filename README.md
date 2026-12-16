@@ -40,5 +40,6 @@ Mande o link. Cada um entra com a conta Google, escolhe apelido, personagem e pe
 
 ## Créditos dos gráficos (licenças livres)
 - Árvores, plantas, flores, cogumelos e pedras: **Kenney Nature Kit** (www.kenney.nl), licença CC0.
-- Tapetes e quadros: **KayKit Furniture Bits**, de Kay Lousberg (www.kaylousberg.com), licença CC0.
+- Cadeiras, sofá, poltronas do cinema, mesas, estante, luminária, cactos, tapetes e quadros: **KayKit Furniture Bits**, de Kay Lousberg (www.kaylousberg.com), licença CC0.
+- Cozinha do café (balcão, cafeteira, micro-ondas), bancos do parque e do Cine Livre, espreguiçadeiras, lixeiras, vasos e cadeira gamer: **Kenney Furniture Kit** (www.kenney.nl), licença CC0.
 - Motor 3D: **three.js** (MIT). Efeitos de tela: **pmndrs/postprocessing** (zlib) e **N8AO** (CC0), empacotados em `vendor/three-bundle.js`.
