@@ -152,6 +152,27 @@
           ".validate": "!newData.exists() || (newData.child('d').isNumber() && newData.child('d').val() <= 120 && newData.child('d').val() >= 0)"
         }
       }
+    },
+    "cv": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "at"
+      ],
+      "$uid": {
+        ".write": "auth != null && $uid === auth.uid && (!root.child('bans').child(auth.uid).exists() || !newData.exists())",
+        ".validate": "!newData.exists() || (newData.child('at').isNumber() && (!newData.child('bio').exists() || newData.child('bio').val().length <= 240))"
+      }
+    },
+    "cvc": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".indexOn": [
+          "at"
+        ],
+        "$other": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
     }
   }
 }

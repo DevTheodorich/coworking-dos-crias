@@ -60,7 +60,7 @@
   }
   $('#lgForm').addEventListener('submit',e=>{e.preventDefault();nickLogin(false)});
   $('#lgNew').addEventListener('click',()=>nickLogin(true));
-  window.cwSaveProfile=d=>{if(!me)return Promise.resolve();const v={n:String(d.n||'').slice(0,16),c:d.c|0,p:d.p|0,m:d.m|0,k:d.k|0,pn:String(d.pn||'').slice(0,14),at:firebase.database.ServerValue.TIMESTAMP};return rtdb.ref('perfis/'+me.uid).set(v).catch(()=>{})};
+  window.cwSaveProfile=d=>{if(!me)return Promise.resolve();const v={n:String(d.n||'').slice(0,16),c:d.c|0,p:d.p|0,m:d.m|0,k:d.k|0,pn:String(d.pn||'').slice(0,14),av:String(d.av||'').slice(0,40),at:firebase.database.ServerValue.TIMESTAMP};return rtdb.ref('perfis/'+me.uid).set(v).catch(()=>{})};
   $('#lgBtn').addEventListener('click',()=>{
     lgErr('');const prov=new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(prov).catch(e=>{
