@@ -413,8 +413,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=21"></script>
-<script src="coworking-net.js?v=21"></script>
+<script src="firebase-config.js?v=22"></script>
+<script src="coworking-net.js?v=22"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -954,7 +954,7 @@ function renderWatchBtns(){const box=$('#tvWatch');if(!box)return;box.textConten
   if(watchSel!==null)mk('Sair da tela cheia',tvLeave,true);else WATCH.forEach((w,i)=>{if(w.on())mk('Tela cheia: '+w.n,()=>startWatch(i))});
   document.querySelectorAll('[data-watch]').forEach(b=>{b.hidden=!WATCH[+b.dataset.watch].on()})}
 document.querySelectorAll('[data-watch]').forEach(b=>b.addEventListener('click',()=>{['tvOv','tv2Ov','cineOv'].forEach(id=>$('#'+id).classList.remove('on'));busy=false;startWatch(+b.dataset.watch)}));
-{let idleT=0;const wake=()=>{stage.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(watchSel!==null)stage.classList.add('idle')},2500)};stage.addEventListener('mousemove',wake);stage.addEventListener('pointerdown',wake);addEventListener('keydown',wake);window.cwWake=wake}
+{let idleT=0;const wake=()=>{const st=document.getElementById('stage');st.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(watchSel!==null)st.classList.add('idle')},2500)};const st0=document.getElementById('stage');st0.addEventListener('mousemove',wake);st0.addEventListener('pointerdown',wake);addEventListener('keydown',wake);window.cwWake=wake}
 let watchSig='';setInterval(()=>{updTvBar();if(watchSel!==null&&!WATCH[watchSel].on())tvLeave();const sig=WATCH.map(w=>w.on()?1:0).join('')+watchSel;if(sig!==watchSig){watchSig=sig;renderWatchBtns()}},500);
 $('#tvTap').addEventListener('click',e=>{try{for(const sc of cineScreens)sc.player&&sc.player.playVideo&&sc.player.playVideo();ytP&&ytP.playVideo();tvMuted=false;applyVol()}catch(x){}$('#tvTap').hidden=true;e.target.blur()});
 /* ---------- cinema (sala + telão ao ar livre passam o mesmo filme) ---------- */
