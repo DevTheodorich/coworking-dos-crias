@@ -10,3 +10,8 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "659581729145",
   appId: "1:659581729145:web:61e0525d842aa7b80017a8"
 };
+
+// Voz: servidor TURN (opcional). Sem ele, quem está em 4G ou em rede de empresa às vezes não conecta na voz.
+// Crie uma conta grátis no Metered (Open Relay) e cole aqui o link de credenciais, algo como:
+// window.CW_TURN_URL = "https://SEU-APP.metered.live/api/v1/turn/credentials?apiKey=SUA_CHAVE";
+window.CW_TURN_URL = "";

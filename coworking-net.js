@@ -215,9 +215,14 @@
   // Quem entra na voz aparece em voice/{uid}. Cada par conversa por vsig/{menorUid_maiorUid}:
   // o uid menor faz a oferta, o maior responde. O volume de cada pessoa é decidido no jogo pela distância.
   function makeVoice(u){
-    const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
+    // STUN acha o caminho direto entre duas pessoas. Quando a rede bloqueia (4G, rede de empresa), só um servidor TURN resolve:
+    // configure em firebase-config.js (CW_TURN com a lista ou CW_TURN_URL com o link de credenciais do Metered/Open Relay).
+    const STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
+    let ICE={iceServers:STUN.concat(Array.isArray(window.CW_TURN)?window.CW_TURN:[])};
+    const iceReady=window.CW_TURN_URL?fetch(window.CW_TURN_URL).then(r=>r.json()).then(l=>{if(Array.isArray(l)&&l.length)ICE={iceServers:STUN.concat(l)}}).catch(e=>console.warn('TURN',e)):Promise.resolve();
+    const hasTurn=()=>ICE.iceServers.some(s=>[].concat(s.urls||s.url||[]).some(u=>/^turns?:/.test(u)));
     const TS=firebase.database.ServerValue.TIMESTAMP,me=u.uid,myRef=rtdb.ref('voice/'+me);
-    let on=false,mic=null,ctx=null,vlist={},myAn=null,muted=false;const peers=new Map(),listH=[];
+    let on=false,mic=null,ctx=null,vlist={},myAn=null,muted=false;const peers=new Map(),listH=[],fails={};
     const LS=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
     const ac=()=>{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();const o=LS('cw.outId');if(o&&ctx.setSinkId)ctx.setSinkId(o).catch(()=>{})}return ctx};
     const micC=()=>{const id=LS('cw.micId');return{audio:Object.assign({echoCancellation:true,noiseSuppression:true,autoGainControl:true},id?{deviceId:{exact:id}}:{})}};
@@ -235,7 +240,10 @@
       if(c.createStereoPanner){p.pan=c.createStereoPanner();p.gain.connect(p.pan);p.pan.connect(c.destination)}else p.gain.connect(c.destination)}
     function newPc(o,p){const pc=new RTCPeerConnection(ICE);
       pc.ontrack=e=>attach(p,e.streams[0]||new MediaStream([e.track]));
-      pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'&&peers.get(o)===p&&me<o){drop(o,false);setTimeout(()=>{if(on&&vlist[o]&&!peers.has(o))connect(o)},1500)}};
+      pc.onconnectionstatechange=()=>{const st=pc.connectionState;if(st==='connected')fails[o]=0;clearTimeout(p.dt);
+        // caiu e não voltou em 8 s: refaz a conexão
+        if(st==='disconnected')p.dt=setTimeout(()=>{if(pc.connectionState==='disconnected'&&peers.get(o)===p&&me<o){drop(o,false);if(on&&vlist[o])connect(o)}},8000);
+        if(st==='failed'){fails[o]=(fails[o]||0)+1;if(peers.get(o)===p&&me<o){drop(o,false);setTimeout(()=>{if(on&&vlist[o]&&!peers.has(o))connect(o)},1500)}}};
       return pc}
     function connect(o){
       const base=rtdb.ref('vsig/'+pairOf(o)),p={refs:[],pc:null,sid:null};peers.set(o,p);
@@ -248,9 +256,11 @@
           a.on('value',s=>{const v=s.val();if(v&&!pc.currentRemoteDescription)pc.setRemoteDescription(v).then(()=>flush(pc,q)).catch(()=>{})});
           c.on('child_added',s=>addCand(pc,s.val(),q));
         }).catch(()=>{});
-        p.wd=setTimeout(()=>{if(peers.get(o)===p&&pc.connectionState!=='connected'){drop(o,false);if(on&&vlist[o])connect(o)}},20000);
+        p.wd=setTimeout(()=>{if(peers.get(o)===p&&pc.connectionState!=='connected'){fails[o]=(fails[o]||0)+1;drop(o,false);if(on&&vlist[o])connect(o)}},20000);
       }else{
         const sref=base.child('sid');p.refs.push(sref);
+        // quem responde também percebe quando não conecta (pro aviso de rede bloqueada)
+        const chk=()=>{if(peers.get(o)!==p)return;if(!p.pc||p.pc.connectionState!=='connected')fails[o]=(fails[o]||0)+1;p.wd=setTimeout(chk,25000)};p.wd=setTimeout(chk,25000);
         sref.on('value',async s=>{const sid=s.val();if(!sid||sid===p.sid)return;
           const of=(await base.child('offer').once('value')).val();if(!of||peers.get(o)!==p)return;
           if(p.pc){try{p.pc.close()}catch(e){}p.refs.splice(1).forEach(r=>r.off())}
@@ -265,7 +275,7 @@
       if(on)return{mic:!!mic};ac().resume().catch(()=>{});
       try{mic=await navigator.mediaDevices.getUserMedia(micC())}catch(e){try{mic=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e2){mic=null}}
       if(mic){const c=ac(),src=c.createMediaStreamSource(mic);myAn=c.createAnalyser();myAn.fftSize=512;src.connect(myAn)}
-      muted=false;on=true;myRef.onDisconnect().remove();
+      await iceReady;muted=false;on=true;myRef.onDisconnect().remove();
       await myRef.set({n:String(name||'Alguém').slice(0,32),mic:!!mic,mute:false,at:TS});sync();
       return{mic:!!mic};
     }
@@ -281,7 +291,7 @@
         const tr=nm.getAudioTracks()[0];if(!tr)return false;tr.enabled=!muted;for(const p of peers.values()){const snd=p.pc&&p.pc.getSenders().find(x=>x.track&&x.track.kind==='audio');if(snd)snd.replaceTrack(tr).catch(()=>{})}
         if(mic)mic.getTracks().forEach(t=>t.stop());mic=nm;const c=ac(),src=c.createMediaStreamSource(mic);myAn=c.createAnalyser();myAn.fftSize=512;src.connect(myAn);return true},
       async setOut(id){try{localStorage.setItem('cw.outId',id||'')}catch(e){}if(ctx&&ctx.setSinkId){try{await ctx.setSinkId(id||'');return true}catch(e){return false}}return !!(window.AudioContext&&AudioContext.prototype.setSinkId)},
-      state:o=>{const p=peers.get(o);return p&&p.pc?p.pc.connectionState:'none'},resume(){ctx&&ctx.resume().catch(()=>{})}};
+      state:o=>{const p=peers.get(o);return p&&p.pc?p.pc.connectionState:'none'},fails:o=>fails[o]||0,hasTurn,resume(){ctx&&ctx.resume().catch(()=>{})}};
   }
   window.cwVoiceReady=authReady.then(u=>makeVoice(u));
 
