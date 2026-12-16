@@ -114,7 +114,7 @@ main.nochat aside{display:none}
   <canvas id="cv"></canvas>
   <div class="tags" id="tags"></div>
   <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button><button id="csSeatBtn" hidden>Jogar CS 1.6</button></div>
-  <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>TV</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><span id="tvWatch" style="display:flex;gap:6px;flex-wrap:wrap"></span><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
+  <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>Som</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><span id="tvWatch" style="display:flex;gap:6px;flex-wrap:wrap"></span><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
   <div class="vbar" id="vbar" aria-label="Voz"><span class="me" id="vMe"></span><span id="vTxt">Voz ligada</span><button id="vMute">Mutar (M)</button><label><small>Volume</small> <input type="range" id="vVol" min="0" max="150" aria-label="Volume da voz"></label><button id="vLeave">Sair da voz</button></div>
   <div class="upd" id="upd" role="status"><span>Saiu uma versão nova do coworking.</span><button id="updBtn">Atualizar agora</button></div>
   <div class="hint">Setas/WASD andam · E interage · Enter conversa · V visão · T patinete · M muta a voz · Roda do mouse ou +/− dão zoom</div>
@@ -366,8 +366,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 
 <div class="ov" id="cineOv"><div class="card">
   <button class="x" id="cineX">Fechar</button>
-  <h2>Cinema dos crias</h2>
-  <p>O filme passa ao mesmo tempo na sala de cinema e no telão ao ar livre, sincronizado pra todo mundo. O som vai aumentando conforme você chega perto da tela.</p>
+  <h2 id="cineH">Cinema</h2>
+  <p>O filme passa sincronizado pra todo mundo. O Cinema (sala com bilheteria) e o Cine Livre (telão do parque) têm cada um o seu filme. O som vai aumentando conforme você chega perto da tela.</p>
   <div id="cineCur"></div>
   <div class="row2" id="cineCtl" hidden><button id="cinePause" style="background:#fff">Pausar pra todos</button><button id="cineRestart" style="background:#fff">Do começo</button></div>
   <label for="cineUrl">Link do YouTube</label>
@@ -382,7 +382,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 
 <div class="ov" id="tvOv"><div class="card">
   <button class="x" id="tvX">Fechar</button>
-  <h2>TV do salão</h2>
+  <h2>TV WORK</h2>
   <p>Link do YouTube toca dentro da TV, sincronizado pra todo mundo, com som. Cada um ajusta o próprio volume no canto da tela. Outros sites aparecem na TV se deixarem ser exibidos.</p>
   <div id="tvCur"></div>
   <label for="tvUrl">Link</label>
@@ -413,8 +413,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=22"></script>
-<script src="coworking-net.js?v=22"></script>
+<script src="firebase-config.js?v=23"></script>
+<script src="coworking-net.js?v=23"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -546,7 +546,7 @@ const BLOCK='TWJwGVYXhCKMRQcuzlBpSDgNUZPb.LFaxyOEIHm!sijkAd';
 const walk=(x,y)=>x>=0&&y>=-NORTH&&x<MW&&y<MH&&!BLOCK.includes(map[y][x]);
 const inLab=(x,z)=>x>=4&&x<=19&&z>=16&&z<=27,LABY=-1.1;
 function hAt(xw,zw){const tx=Math.floor(xw),tz=Math.floor(zw);if(map[tz]?.[tx]==='^')return Math.max(LABY,Math.min(0,LABY*(zw-16)/4));return inLab(tx,tz)?LABY:0}
-const LABELS=[{x:3.5,y:2.9,t:'Café'},{x:20,y:3.4,t:'Switches'},{x:19.5,y:15.2,t:'Descanso'},{x:7,y:25.6,t:'CS 1.6',h:LABY},{x:11.5,y:27.4,t:'Game Dev Lab',h:LABY},{x:26.5,y:3.6,t:'Bilheteria'},{x:33,y:15.2,t:'Cinema'},{x:31.5,y:-19.6,t:'Cinema ao Ar Livre'},{x:11.5,y:-14.6,t:'Campinho'},{x:3,y:-23.2,t:'Parque'},{x:14.5,y:2.1,t:'Chamados'},{x:12.5,y:-3,t:'Sugestões'},{x:15.5,y:15.2,t:'Patinetes'}];
+const LABELS=[{x:3.5,y:2.9,t:'Café'},{x:20,y:3.4,t:'Switches'},{x:19.5,y:15.2,t:'Descanso'},{x:7,y:25.6,t:'CS 1.6',h:LABY},{x:11.5,y:27.4,t:'Game Dev Lab',h:LABY},{x:26.5,y:3.6,t:'Bilheteria'},{x:33,y:15.2,t:'Cinema'},{x:31.5,y:-19.6,t:'Cine Livre'},{x:11.5,y:-14.6,t:'Campinho'},{x:3,y:-23.2,t:'Parque'},{x:14.5,y:2.1,t:'Chamados'},{x:12.5,y:-3,t:'Sugestões'},{x:15.5,y:15.2,t:'Patinetes'}];
 
 /* ---------- estado ---------- */
 let me=store.get('vila.me',null);
@@ -825,7 +825,7 @@ document.querySelectorAll('.admgrid button').forEach(b=>b.addEventListener('clic
   if(!adm)return;b.dataset.t=b.dataset.t||b.textContent;
   if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tem certeza? Clique de novo';return}
   b.classList.remove('sure');b.textContent=b.dataset.t;const w=b.dataset.clear;
-  const job=w==='mural'?adm.clear('mural'):w==='sug'?Promise.all([adm.clear('sug'),adm.clear('sugv')]):w==='tvs'?Promise.all([adm.clear('tv/now'),adm.clear('tv2/now'),adm.clear('cs/now'),adm.clear('cine/now')]):adm.cleanGhosts().then(n=>{$('#admErr').textContent=n?`${n} bonecos antigos removidos.`:'Não tinha boneco antigo.'});
+  const job=w==='mural'?adm.clear('mural'):w==='sug'?Promise.all([adm.clear('sug'),adm.clear('sugv')]):w==='tvs'?Promise.all([adm.clear('tv/now'),adm.clear('tv2/now'),adm.clear('cs/now'),adm.clear('cine/now'),adm.clear('cinelivre/now')]):adm.cleanGhosts().then(n=>{$('#admErr').textContent=n?`${n} bonecos antigos removidos.`:'Não tinha boneco antigo.'});
   job.then(()=>{if(w!=='ghosts')$('#admErr').textContent='Feito.'}).catch(()=>$('#admErr').textContent='Não deu. Confira se as regras do Firebase estão atualizadas.');
 }));
 window.cwAdminReady&&window.cwAdminReady.then(a=>{if(!a)return;adm=a;$('#admBtn').hidden=false;a.onBans(b=>{banList=b||{};if($('#admOv').classList.contains('on'))renderAdm()});renderPeople()});
@@ -937,12 +937,12 @@ $('#tvVol').addEventListener('change',e=>e.target.blur());
 $('#tvMute').addEventListener('click',e=>{tvMuted=!(tvMuted||tvVol==0);if(!tvMuted&&tvVol==0)tvVol=50;store.set('cw.tvMuted',tvMuted);store.set('cw.tvVol',tvVol);applyVol();e.target.blur()});
 // todas as telas que dá pra assistir de perto: centro, direção pra onde a tela olha e largura
 const SCREENS=[{c:[10,1.22,1.1],n:[0,1],w:3.36,on:()=>!!tv},{c:[14.5,1.18,1.1],n:[0,1],w:2.56,on:()=>!!tv2},
-  {c:[36.42,2.12,8],n:[-1,0],w:6.8,on:()=>!!cine},{c:[31.5,3.18,-21.42],n:[0,1],w:8.4,on:()=>!!cine}];
+  {c:[36.42,2.12,8],n:[-1,0],w:6.8,on:()=>!!cineSt.cine},{c:[31.5,3.18,-21.42],n:[0,1],w:8.4,on:()=>!!cineSt.livre}];
 function nearestScreen(){const px=fp?P1.cx:P1.x+.5,pz=fp?P1.cz:P1.y+.5;let best=null,bd=1e9;
   for(const sc of SCREENS){if(!sc.on())continue;const d=Math.hypot(sc.c[0]-px,sc.c[2]-pz);if(d<bd){bd=d;best=sc}}return best}
 /* ---------- assistir em tela cheia (cada tela tem o seu botão) ---------- */
 let watchSel=null;
-const WATCH=[{n:'TV',on:()=>!!tv,obj:()=>tvObj},{n:'Chamados',on:()=>!!tv2,obj:()=>tv2Obj},{n:'Cinema',on:()=>!!cine,obj:()=>cineScreens[0]&&cineScreens[0].obj}];
+const WATCH=[{n:'TV WORK',on:()=>!!tv,obj:()=>tvObj},{n:'Chamados',on:()=>!!tv2,obj:()=>tv2Obj},{n:'Cinema',on:()=>!!cineSt.cine,obj:()=>cineScreens[0]&&cineScreens[0].obj},{n:'Cine Livre',on:()=>!!cineSt.livre,obj:()=>cineScreens[1]&&cineScreens[1].obj}];
 function startWatch(i){if(!WATCH[i]||!WATCH[i].on())return;watchSel=i;tvNear=true;held=[];fpKeys.clear();stage.classList.add('watching');
   try{if(!document.fullscreenElement&&stage.requestFullscreen){const r=stage.requestFullscreen();r&&r.catch&&r.catch(()=>{})}}catch(e){}
   if(document.pointerLockElement)document.exitPointerLock();window.cwWake&&window.cwWake();renderWatchBtns();applyVol();cineVolTick()}
@@ -957,30 +957,33 @@ document.querySelectorAll('[data-watch]').forEach(b=>b.addEventListener('click',
 {let idleT=0;const wake=()=>{const st=document.getElementById('stage');st.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(watchSel!==null)st.classList.add('idle')},2500)};const st0=document.getElementById('stage');st0.addEventListener('mousemove',wake);st0.addEventListener('pointerdown',wake);addEventListener('keydown',wake);window.cwWake=wake}
 let watchSig='';setInterval(()=>{updTvBar();if(watchSel!==null&&!WATCH[watchSel].on())tvLeave();const sig=WATCH.map(w=>w.on()?1:0).join('')+watchSel;if(sig!==watchSig){watchSig=sig;renderWatchBtns()}},500);
 $('#tvTap').addEventListener('click',e=>{try{for(const sc of cineScreens)sc.player&&sc.player.playVideo&&sc.player.playVideo();ytP&&ytP.playVideo();tvMuted=false;applyVol()}catch(x){}$('#tvTap').hidden=true;e.target.blur()});
-/* ---------- cinema (sala + telão ao ar livre passam o mesmo filme) ---------- */
-let cine=null,cineFirst=true;const cineScreens=[];
-function cineExpected(){if(!cine)return 0;return cine.paused?(cine.pos||0):Math.max(0,(snow()-(cine.start||snow()))/1000)}
-function drawCine(sc){const g=sc.c.getContext('2d'),W=640,H=360,F='"Pixelify Sans",monospace';const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#2a0d12');gr.addColorStop(1,'#120507');g.fillStyle=gr;g.fillRect(0,0,W,H);g.textBaseline='top';
-  g.fillStyle='#ffcb3d';g.font=`700 48px ${F}`;g.fillText(cine?'Em cartaz':'Cinema dos crias',40,110);g.fillStyle='#ffd9c4';g.font=`500 24px ${F}`;g.fillText(cine?cine.title:'Aperte E na tela ou na bilheteria',40,180);if(!cine)g.fillText('e escolha o filme no YouTube',40,214);sc.tex.needsUpdate=true}
-function makeCineScreen(x,y,z,rotY,w){
+/* ---------- Cinema (sala) e Cine Livre (telão do parque): cada um com o seu filme ---------- */
+const CINE_PATH={cine:'cine/now',livre:'cinelivre/now'},CINE_NAME={cine:'Cinema',livre:'Cine Livre'};
+let cineSt={cine:null,livre:null},cineFirst={cine:true,livre:true},cineCh='cine';const cineScreens=[];
+// "cine" = o que está passando no canal do painel aberto (Cinema ou Cine Livre)
+Object.defineProperty(window,'cine',{get:()=>cineSt[cineCh],configurable:true});
+function cineExpected(c=cineSt[cineCh]){if(!c)return 0;return c.paused?(c.pos||0):Math.max(0,(snow()-(c.start||snow()))/1000)}
+function drawCine(sc){const cine=cineSt[sc.ch];const g=sc.c.getContext('2d'),W=640,H=360,F='"Pixelify Sans",monospace';const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#2a0d12');gr.addColorStop(1,'#120507');g.fillStyle=gr;g.fillRect(0,0,W,H);g.textBaseline='top';
+  g.fillStyle='#ffcb3d';g.font=`700 48px ${F}`;g.fillText(cine?'Em cartaz':CINE_NAME[sc.ch],40,110);g.fillStyle='#ffd9c4';g.font=`500 24px ${F}`;g.fillText(cine?cine.title:'Aperte E na tela ou na bilheteria',40,180);if(!cine)g.fillText('e escolha o filme no YouTube',40,214);sc.tex.needsUpdate=true}
+function makeCineScreen(x,y,z,rotY,w,ch){
   const c=document.createElement('canvas');c.width=640;c.height=360;const tex=new THREE.CanvasTexture(c);tex.minFilter=THREE.LinearFilter;tex.generateMipmaps=false;
   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,w*9/16),new THREE.MeshBasicMaterial({map:tex,fog:false}));mesh.position.set(x,y,z);mesh.rotation.y=rotY;scene.add(mesh);
   const box=document.createElement('div');box.className='tvbox';const obj=vObj(box,w);obj.position.set(x,y,z);obj.rotation.y=rotY;obj.visible=false;cssScene.add(obj);
-  const sc={c,tex,box,obj,x,z,player:null,key:'',vol:-1};cineScreens.push(sc);drawCine(sc);return sc}
+  const sc={c,tex,box,obj,x,z,ch,player:null,key:'',vol:-1};cineScreens.push(sc);drawCine(sc);return sc}
 function cineProx(sc){const px=(fp?P1.cx:P1.fx+(P1.x-P1.fx)*P1.t+.5),pz=(fp?P1.cz:P1.fy+(P1.y-P1.fy)*P1.t+.5);
   if(sc.x>30&&sc.z>0){if(px>=29.5&&px<=37&&pz>=0&&pz<=16)return 1;const d=Math.hypot(px-33,pz-8);return Math.max(0,Math.min(1,1-(d-4)/5))}
   const d=Math.hypot(px-sc.x,pz-sc.z);return Math.max(0,Math.min(1,1-(d-11)/7))}
 function applyCine(){
-  for(const sc of cineScreens){const key=cine?cine.vid+'|'+cine.at:'';if(key===sc.key)continue;sc.key=key;drawCine(sc);
+  for(const sc of cineScreens){const cine=cineSt[sc.ch];const key=cine?cine.vid+'|'+cine.at:'';if(key===sc.key)continue;sc.key=key;drawCine(sc);
     if(sc.player){try{sc.player.destroy()}catch(e){}sc.player=null}sc.box.textContent='';sc.obj.userData.on=!!cine;sc.vol=-1;if(!cine)continue;
     const d=document.createElement('div');sc.box.append(d);
-    loadYT().then(()=>{if(sc.key!==key)return;sc.player=new YT.Player(d,{width:768,height:432,videoId:cine.vid,host:'https://www.youtube.com',playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,start:Math.floor(cineExpected())},
+    loadYT().then(()=>{if(sc.key!==key)return;sc.player=new YT.Player(d,{width:768,height:432,videoId:cine.vid,host:'https://www.youtube.com',playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,start:Math.floor(cineExpected(cine))},
       events:{onReady:()=>{sc.vol=-1;cineVolTick();syncCine()},onError:e=>{sc.box.textContent='';const m=document.createElement('div');m.style.cssText='display:grid;place-items:center;color:#fff;font:600 28px Pixelify Sans,monospace;text-align:center;padding:30px;background:#2a0d12';m.textContent=[101,150].includes(e.data)?'Esse vídeo não deixa tocar fora do YouTube.':'Não deu pra tocar esse vídeo.';sc.box.append(m)}}})});
   }
   updTvBar();
 }
-function syncCine(){for(const sc of cineScreens){const p=sc.player;if(!p||!p.getPlayerState||!cine)continue;try{
-  const st=p.getPlayerState(),dur=p.getDuration?p.getDuration():0,exp=cineExpected();
+function syncCine(){for(const sc of cineScreens){const cine=cineSt[sc.ch];const p=sc.player;if(!p||!p.getPlayerState||!cine)continue;try{
+  const st=p.getPlayerState(),dur=p.getDuration?p.getDuration():0,exp=cineExpected(cine);
   if(cine.paused){if(st===1)p.pauseVideo();if(Math.abs(p.getCurrentTime()-exp)>1.5)p.seekTo(exp,true);continue}
   if(dur>0&&exp>dur+2){if(st!==0)p.seekTo(dur,true);continue}
   if(dur>0&&Math.abs(p.getCurrentTime()-exp)>2.5)p.seekTo(exp,true);if(st!==1&&st!==3)p.playVideo()}catch(e){}}}
@@ -990,19 +993,20 @@ function cineVolTick(){
   // TV principal: some quando você sai do salão
   const px=(fp?P1.cx:P1.fx+(P1.x-P1.fx)*P1.t+.5),pz=(fp?P1.cz:P1.fy+(P1.y-P1.fy)*P1.t+.5);
   const inMain=px>=0&&px<=RW&&pz>=0&&pz<=RH;const np=watchSel===0?1:watchSel!==null?0:inMain?1:Math.max(0,1-Math.hypot(px-10,pz-1)/14);if(Math.abs(np-tvProx)>.04){tvProx=np;applyVol()}
-  for(const sc of cineScreens){const p=sc.player;if(!p||!p.setVolume)continue;const v=Math.round(tvVol*(watchSel===2?(sc===cineScreens[0]?1:0):watchSel!==null?0:cineProx(sc)));if(v===sc.vol)continue;sc.vol=v;try{if(tvMuted||v===0)p.mute();else{p.unMute();p.setVolume(v)}}catch(e){}}
+  for(const sc of cineScreens){const p=sc.player;if(!p||!p.setVolume)continue;const v=Math.round(tvVol*(watchSel===2||watchSel===3?(sc===cineScreens[watchSel-2]?1:0):watchSel!==null?0:cineProx(sc)));if(v===sc.vol)continue;sc.vol=v;try{if(tvMuted||v===0)p.mute();else{p.unMute();p.setVolume(v)}}catch(e){}}
 }
 setInterval(cineVolTick,400);
-function updTvBar(){$('#tvbar').classList.toggle('on',!!(tv||tv2||cine)&&!!tvBox)}
+function updTvBar(){$('#tvbar').classList.toggle('on',!!(tv||tv2||cineSt.cine||cineSt.livre)&&!!tvBox)}
 function renderCinePanel(){
+  $('#cineH').textContent=CINE_NAME[cineCh];const wb=$('#cineOv [data-watch]');if(wb)wb.dataset.watch=cineCh==='livre'?3:2;
   const cur=$('#cineCur');cur.textContent='';
   if(!cine){const p=document.createElement('p');p.className='empty';p.textContent='Nenhum filme passando agora.';cur.append(p)}
   else{const b=document.createElement('div');b.className='tvnow';b.style.background='#3a0d12';const live=document.createElement('span');live.className='live';live.textContent=cine.paused?'PAUSADO':'EM CARTAZ';const t=document.createElement('strong');t.textContent=cine.title;const h=document.createElement('small');h.textContent=`por ${cine.by} · ${ago(cine.at)}`;b.append(live,t,h);cur.append(b)}
   $('#cineCtl').hidden=!cine;$('#cineOff').hidden=!cine;if(cine)$('#cinePause').textContent=cine.paused?'Continuar pra todos':'Pausar pra todos';$('#cineErr').textContent='';
 }
-function openCine(){busy=true;held=[];fpKeys.clear();renderCinePanel();$('#cineOv').classList.add('on');setTimeout(()=>$('#cineUrl').focus(),60)}
+function openCine(ch){cineCh=ch||'cine';busy=true;held=[];fpKeys.clear();renderCinePanel();$('#cineOv').classList.add('on');setTimeout(()=>$('#cineUrl').focus(),60)}
 function closeCine(){$('#cineOv').classList.remove('on');busy=false}
-function cineState(patch,msg){if(!db||!cine)return;db.doc('cine/now').set(Object.assign({},cine,patch)).then(()=>{if(msg)speak(msg,true);renderCinePanel()}).catch(()=>{$('#cineErr').textContent='Não deu pra mudar o filme.'})}
+function cineState(patch,msg){if(!db||!cine)return;db.doc(CINE_PATH[cineCh]).set(Object.assign({},cine,patch)).then(()=>{if(msg)speak(msg,true);renderCinePanel()}).catch(()=>{$('#cineErr').textContent='Não deu pra mudar o filme.'})}
 function openTV(){busy=true;held=[];renderTVPanel();$('#tvOv').classList.add('on');setTimeout(()=>$('#tvUrl').focus(),60)}
 function closeTV(){$('#tvOv').classList.remove('on');busy=false}
 
@@ -1261,7 +1265,7 @@ c*=1.-smoothstep(.42,.9,distance(vUv,vec2(.5)))*.38;gl_FragColor=vec4(c,1.);}`})
   postS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),postM));
 
   initTVLayer();
-  makeCineScreen(36.42,2.12,8,-Math.PI/2,6.8);makeCineScreen(31.5,3.18,-21.42,0,8.4);applyCine();
+  makeCineScreen(36.42,2.12,8,-Math.PI/2,6.8,'cine');makeCineScreen(31.5,3.18,-21.42,0,8.4,'livre');applyCine();
   const ro=new ResizeObserver(()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);R.setSize(w,h,false);if(cssR)cssR.setSize(w,h);const p=R.getPixelRatio();rt.setSize(w*p|0,h*p|0);postM.uniforms.uRes.value.set(w*p,h*p);cam.aspect=w/h;cam.updateProjectionMatrix()});
   ro.observe(stage);
   stage.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY>0?1:-1)},{passive:false});
@@ -1502,7 +1506,7 @@ function interact(){
   if(P1.sit){standUp();return}
   if('hucgbjki'.includes(t)&&t){sitOn(f);return}
   if(t==='I'){P1.cup=performance.now()+120000;P1.cupK=2;pub();speak('pegou pipoca',true);say2('Saiu um balde de pipoca quentinha! Bom proveito no filme.');return}
-  if(t==='O'||t==='!'||t==='H'){openCine();return}
+  if(t==='O'){openCine('livre');return}if(t==='!'||t==='H'){openCine('cine');return}
   if(t==='m'){say2('Você apertou o botão e caiu um guaraná geladinho. Ahhh.');return}
   if(t==='s'){say2('Fila da bilheteria. Hoje a entrada é de graça!');return}
   if(t==='F'){say2('Uma trave do campinho. Falta só a bola… (vem aí!)');return}
@@ -1510,7 +1514,7 @@ function interact(){
   if(t==='L'){say2('Um poste de luz do parque.');return}
   if(t==='x'){say2('Cerca de madeira do campinho.');return}
   if(t==='y'){say2('Um arbusto todo florido. Cheirinho bom.');return}
-  if(t==='E'){say2('Caixa de som do cinema ao ar livre. Grave na medida.');return}
+  if(t==='E'){say2('Caixa de som do Cine Livre. Grave na medida.');return}
   if(t==='A'){say2('Fliperama do Game Dev Lab. Em breve vira a arena de tiro da galera!');return}
   if(t==='d'){say2('Quadro branco do Game Dev Lab, cheio de ideias pro próximo jogo da galera.');return}
   if(t==='P'){toggleScooter();return}
@@ -1685,12 +1689,12 @@ $('#cineSend').addEventListener('click',()=>{
   let u=$('#cineUrl').value.trim();if(!u){$('#cineUrl').focus();return}if(!/^https?:\/\//i.test(u))u='https://'+u;
   const md=parseMedia(u);if(md.kind!=='yt'){$('#cineErr').textContent='O cinema toca links do YouTube (vídeo, live ou shorts).';return}
   if(!db)return;$('#cineSend').disabled=true;
-  db.doc('cine/now').set({url:('https://www.youtube.com/watch?v='+md.vid).slice(0,500),title:($('#cineTitle').value.trim()||'Sessão dos crias').slice(0,60),by:me?.n||'Alguém',at:Date.now(),kind:'yt',vid:md.vid,start:snow()-md.t*1000,paused:false,pos:0})
-    .then(()=>{$('#cineUrl').value='';$('#cineTitle').value='';closeCine();speak('colocou um filme no cinema',true)}).catch(()=>{$('#cineErr').textContent='Não deu pra colocar o filme.'}).finally(()=>$('#cineSend').disabled=false);
+  const ch=cineCh;db.doc(CINE_PATH[ch]).set({url:('https://www.youtube.com/watch?v='+md.vid).slice(0,500),title:($('#cineTitle').value.trim()||'Sessão dos crias').slice(0,60),by:me?.n||'Alguém',at:Date.now(),kind:'yt',vid:md.vid,start:snow()-md.t*1000,paused:false,pos:0})
+    .then(()=>{$('#cineUrl').value='';$('#cineTitle').value='';closeCine();speak('colocou um filme no '+CINE_NAME[ch],true)}).catch(()=>{$('#cineErr').textContent='Não deu pra colocar o filme.'}).finally(()=>$('#cineSend').disabled=false);
 });
-$('#cinePause').addEventListener('click',()=>{if(!cine)return;if(cine.paused)cineState({paused:false,start:snow()-(cine.pos||0)*1000},'deu play no cinema');else cineState({paused:true,pos:cineExpected()},'pausou o cinema')});
+$('#cinePause').addEventListener('click',()=>{if(!cine)return;if(cine.paused)cineState({paused:false,start:snow()-(cine.pos||0)*1000},'deu play no '+CINE_NAME[cineCh]);else cineState({paused:true,pos:cineExpected()},'pausou o '+CINE_NAME[cineCh])});
 $('#cineRestart').addEventListener('click',()=>cineState({paused:false,pos:0,start:snow()},'voltou o filme pro começo'));
-$('#cineOff').addEventListener('click',()=>{if(db)db.doc('cine/now').delete().then(renderCinePanel).catch(()=>{$('#cineErr').textContent='Não deu pra desligar.'})});
+$('#cineOff').addEventListener('click',()=>{if(db)db.doc(CINE_PATH[cineCh]).delete().then(renderCinePanel).catch(()=>{$('#cineErr').textContent='Não deu pra desligar.'})});
 $('#cineUrl').addEventListener('keydown',e=>{if(e.key==='Enter')$('#cineSend').click()});
 $('#tv2X').addEventListener('click',closeTV2);
 $('#sugX').addEventListener('click',closeSug);
@@ -1797,10 +1801,10 @@ window.addEventListener('cw-profile',e=>onProfile(e.detail));
   try{user=await window.claude?.use('user');canEdit=!!(await user?.canEdit?.())}catch(e){}
   try{db=await window.claude?.use('db')}catch(e){db=null}
   if(db){let tm=setTimeout(()=>{muralErr='O mural está demorando pra carregar.';renderMural()},10000);
-    try{db.doc('cine/now').onSnapshot(snap=>{const v=snap.exists?snap.data()||{}:null;
+    for(const ch of ['cine','livre'])try{db.doc(CINE_PATH[ch]).onSnapshot(snap=>{const v=snap.exists?snap.data()||{}:null;
       const nv=v&&typeof v.vid==='string'&&/^[\w-]{6,20}$/.test(v.vid)?{vid:v.vid,url:String(v.url||''),title:String(v.title||'Sessão').slice(0,60),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),start:+v.start||+v.at||Date.now(),paused:v.paused===true,pos:+v.pos||0}:null;
-      const nw=(nv&&nv.vid+nv.at)!==(cine&&cine.vid+cine.at);cine=nv;applyCine();syncCine();if(nw&&!cineFirst)addMsg('',null,cine?`${cine.by} colocou no cinema: ${cine.title}`:'O cinema foi desligado',true);cineFirst=false;
-      if($('#cineOv').classList.contains('on'))renderCinePanel()},()=>{})}catch(e){}
+      const old=cineSt[ch],nw=(nv&&nv.vid+nv.at)!==(old&&old.vid+old.at);cineSt[ch]=nv;applyCine();syncCine();if(nw&&!cineFirst[ch])addMsg('',null,nv?`${nv.by} colocou no ${CINE_NAME[ch]}: ${nv.title}`:`O ${CINE_NAME[ch]} foi desligado`,true);cineFirst[ch]=false;
+      if($('#cineOv').classList.contains('on')&&cineCh===ch)renderCinePanel()},()=>{})}catch(e){}
     try{db.doc('cs/now').onSnapshot(snap=>{const v=snap.exists?snap.data()||{}:null;
       const nv=v&&v.mode==='screen'&&typeof v.share==='string'?{mode:'screen',share:v.share.slice(0,128),url:'',title:String(v.title||'Tela').slice(0,60),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now(),ref:0}:v&&typeof v.url==='string'&&/^https:\/\//.test(v.url)?{url:v.url.slice(0,500),by:String(v.by||'Alguém').slice(0,16),at:+v.at||Date.now()}:null;
       const ch=(nv&&nv.url+nv.at)!==(csNow&&csNow.url+csNow.at);csNow=nv;if(ch&&!csFirst&&nv)addMsg('',null,`${nv.by} definiu o servidor de CS da galera. Chega no canto do CS pra entrar.`,true);csFirst=false;
