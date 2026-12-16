@@ -180,6 +180,13 @@
         ".write": "auth != null && !root.child('bans').child(auth.uid).exists()",
         ".validate": "newData.child('mode').isString() && newData.child('mode').val().matches(/^(sol|chuva|noite|noitechuva|auto)$/)"
       }
+    },
+    "rack": {
+      ".read": "auth != null",
+      "$id": {
+        ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true)",
+        ".validate": "newData.child('patchCords').exists() || !newData.exists() || newData.child('rackId').isString()"
+      }
     }
   }
 }

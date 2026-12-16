@@ -78,7 +78,7 @@
   let roomObj=null;
   // Admin do jogo. As regras do Firebase (database.rules.json) checam o mesmo e-mail, então isso não dá pra burlar mexendo no código.
   const ADMIN_EMAIL='migueldietrich@gmail.com';
-  const isAdmin=()=>!!(me&&me.email&&me.email.toLowerCase()===ADMIN_EMAIL&&me.emailVerified);
+  const isAdmin=()=>!!(me&&me.email&&me.email.toLowerCase()===ADMIN_EMAIL&&me.emailVerified);window.cwIsAdmin=isAdmin;
   function makeRoom(u){
     const key=u.uid,myRef=rtdb.ref('presence/'+key),pref=rtdb.ref('presence');
     const mine={},peers=new Map(),peerH=[],connH=[];
@@ -113,6 +113,9 @@
       presence(patch){for(const k in patch){if(patch[k]===null||patch[k]===undefined)delete mine[k];else mine[k]=patch[k]}
         if(!wt)wt=setTimeout(write,Math.max(0,90-(Date.now()-last)));return Promise.resolve()},
       reclaim(){if(kicked)return;claim=now();active=true;myRef.onDisconnect().remove();write()},
+      // fila de espera quando a sala está cheia (limite do rack): sai da presença sem desconectar
+      standby(on){if(kicked)return;if(on){if(!active)return;active=false;try{myRef.onDisconnect().cancel()}catch(e){}myRef.remove().catch(()=>{})}else if(!active){claim=now();active=true;myRef.onDisconnect().remove();write()}},
+      myClaim:()=>claim,
       isActive:()=>active,
       onPeers(h){peerH.push(h);return()=>{const i=peerH.indexOf(h);if(i>=0)peerH.splice(i,1)}},
       onConnection(h){connH.push(h);setTimeout(()=>h(connected),0);return()=>{}},

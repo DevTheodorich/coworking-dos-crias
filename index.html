@@ -505,8 +505,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=38"></script>
-<script src="coworking-net.js?v=38"></script>
+<script src="firebase-config.js?v=39"></script>
+<script src="coworking-net.js?v=39"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -2016,7 +2016,7 @@ function interact(){
   else if(t==='S')say2('Bem-vindo ao salão da equipe! Setas ou WASD andam, E ou Espaço interage (dá pra sentar nas cadeiras, puffs e no sofá) e Enter abre o chat. O mural fica no cantinho do café.');
   else if(t==='C'){P1.cupK=1;P1.cup=performance.now()+120000;speak('pegou um café',true);say2('Você pegou um café quentinho. Ele fica na sua mão por uns minutos, e a galera vê.')}
   else if(t==='K')say2('A bancada do café. Tem canecas limpas e um pote de biscoito quase vazio.');
-  else if(t==='R')say2(RACK[Math.random()*RACK.length|0]);
+  else if(t==='R'){if(window.cwRackOpen)window.cwRackOpen();else say2(RACK[Math.random()*RACK.length|0])}
   else if(t==='Q')say2(['Os switches piscam em verde. Tudo no ar.','Um LED âmbar numa porta. Alguém desplugou o cabo da impressora de novo.','Cabos bem organizados por cor. Quem fez isso merece um aumento.'][Math.random()*3|0]);
   else if(t==='w')say2('Parede de vidro da salinha dos switches. Entrada pela porta do meio.');
   else if(t==='X')say2('Mesa de reunião. Tem notebooks, canecas e post-its espalhados.');
@@ -3081,7 +3081,8 @@ window.cwFPLock=()=>UNDER();
 window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return undefined}},set:(_,k,v)=>{window.__cwv=v;try{eval(String(k)+'=window.__cwv')}catch(e){}return true}});
 }
 </script>
-<script src="js/menu.js?v=38"></script>
-<script src="js/tags.js?v=38"></script>
+<script src="js/menu.js?v=39"></script>
+<script src="js/tags.js?v=39"></script>
+<script src="js/rack.js?v=39"></script>
 </body>
 </html>
