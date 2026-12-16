@@ -151,8 +151,11 @@ function buildBanco(){const g=new T.Group();const m=libMesh('k_benchCushion',.94
 function buildSofa(){const g=new T.Group();let m=realMesh('k_GlamVelvetSofa',2.9,.82,.95);if(!m)m=libMesh('couch_pillows',3,.85,.95);if(m){m.position.z=-.1;g.add(m);return g}
   bx(g,0,0,-.05,2.9,.3,.85,'#c4683f',{round:true});bx(g,0,0,-.38,2.9,.75,.2,'#a9532f',{round:true});return g}
 function buildPufe(o){const g=new T.Group();const m=realMesh('k_SpecularSilkPouf',.6,.3,.6);if(m){m.rotation.y=o.x+o.y;g.add(m);return g}mesh(ICO,col('#ffb3c7'),g,0,.17,0,.36,.2,.36);return g}
-function buildPoltrona(){const g=new T.Group();const m=libMesh('armchair',.52,.64,.54,null,l=>{const lu=Math.max(.35,Math.pow(l,1/2.2))*1.35;return[.85,.2,.22].map(c=>Math.pow(Math.min(1,c*lu*.88+.08),2.2))});if(m){g.add(m);return g}
-  bx(g,0,0,0,.5,.28,.52,'#5a0f14');bx(g,0,.28,0,.5,.12,.52,'#c62828');bx(g,0,.28,-.22,.5,.58,.1,'#b71c1c');return g}
+function buildPoltrona(){const g=new T.Group(),f='#5b5f68',d='#202126',p='#2c2e34';
+  bx(g,0,0,0,.5,.12,.46,d);bx(g,0,.12,.02,.48,.26,.44,p);bx(g,0,.34,.04,.46,.1,.44,f,{round:true,ro:.95});   // base e assento
+  const bk=new T.Group();bk.position.set(0,.36,-.19);bk.rotation.x=-.16;g.add(bk);bx(bk,0,0,0,.48,.66,.12,f,{round:true,ro:.95});bx(bk,0,.04,.065,.4,.5,.02,'#666a73',{ro:.95});
+  for(const sx of [-.27,.27]){bx(g,sx,0,0,.07,.5,.46,d,{ro:.5});bx(g,sx,.5,.03,.09,.04,.5,'#111216',{round:true,ro:.4});mesh(CYL,col('#0c0c0f',0,.4),g,sx,.53,.24,.04,.02,.04)}
+  return g}
 function buildCaixote(o){const g=new T.Group();const m=realMesh('wooden_crate_01',.82,.62,.82);if(m){m.rotation.y=(o.x*.37)%.4;g.add(m);if((o.x+o.y)%2){const m2=realMesh('wooden_crate_01',.6,.45,.6);m2.position.y=.62;m2.rotation.y=.5;g.add(m2)}return g}
   bx(g,0,0,0,.82,.62,.82,'#a8743f');bx(g,0,.62,0,.84,.04,.84,'#8a5a2e');return g}
 function buildPneus(){const g=new T.Group();for(let k=0;k<3;k++){mesh(CYL,col('#24252b',0,.85),g,0,.13+k*.22,0,.34,.2,.34);mesh(CYL,col('#3a3c44'),g,0,.13+k*.22,0,.18,.21,.18)}return g}
@@ -169,13 +172,13 @@ function bake(g){const BGU=T.BufferGeometryUtils;if(!BGU||!BGU.mergeGeometries)r
   const empty=[];g.traverse(o=>{if(o!==g&&!o.isMesh&&!o.isLight&&!o.children.length)empty.push(o)});for(const o of empty)o.parent.remove(o);return g}
 const BUILD={mesa:o=>bake(buildMesa(o)),totem:()=>bake(buildTotem()),placa:()=>bake(buildPlaca()),cadeira:buildCadeira,planta:buildPlanta,
   veiculo:o=>bake(buildVeiculo(o)),estante:o=>bake(buildEstante(o)),poste:()=>bake(buildPoste()),cesta:()=>bake(buildCesta()),toalha:buildToalha,banco:buildBanco,
-  sofa:buildSofa,pufe:buildPufe,poltrona:buildPoltrona,caixote:buildCaixote,pneus:()=>bake(buildPneus()),sacos:()=>bake(buildSacos()),barricada:()=>bake(buildBarricada())};
+  sofa:buildSofa,pufe:buildPufe,poltrona:()=>bake(buildPoltrona()),caixote:buildCaixote,pneus:()=>bake(buildPneus()),sacos:()=>bake(buildSacos()),barricada:()=>bake(buildBarricada())};
 
 /* ---------- posição na cena ---------- */
 const G=new Map();   // id -> grupo
 const LABY=W.LABY;
 function dims(o,r){const s=o.sz||W.MOVSZ[o.k]||[1,1];return r>1?[s[1],s[0]]:[s[0],s[1]]}
-function spot(o,x=o.x,y=o.y,r=o.r){const [w,h]=dims(o,r);return{x:x+w/2,z:y+h/2,y:o.lab?LABY:0,ry:o.k==='mesa'?(r>1?Math.PI/2:0):YAW[r]}}
+function spot(o,x=o.x,y=o.y,r=o.r){const [w,h]=dims(o,r);return{x:x+w/2,z:y+h/2,y:o.lab?LABY+(W.cineRiser?W.cineRiser(x,y):0):0,ry:o.k==='mesa'?(r>1?Math.PI/2:0):YAW[r]}}
 function place(o,instant){const g=G.get(o.id);if(!g)return;const s=spot(o);g.userData.to=s;if(instant){g.position.set(s.x,s.y,s.z);g.rotation.y=s.ry}}
 function buildAll(){for(const o of MOV){const g=(BUILD[o.k]||buildPlaca)(o);g.userData.o=o;g.traverse(m=>{m.userData.mov=o});scene.add(g);G.set(o.id,g);place(o,true);
   if(g.userData.light&&W.LT&&W.LT.fix)W.LT.fix.push(g.userData.light)}}
