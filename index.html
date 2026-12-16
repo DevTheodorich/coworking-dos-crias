@@ -654,11 +654,11 @@ const CUST={cell:{x:44,y:38},adm:{x:43,y:34}},HUB={x:35,y:18},SECRET={x:BX1,y:12
 const MOVK=new Map(),MOV=[];
 // tamanho de cada móvel virado pro sul/norte (r 0 ou 1); virado pro leste/oeste (r 2 ou 3) troca largura e fundo
 const MOVSZ={mesa:[4,2],toalha:[2,2],sofa:[3,1]};
-const movFoot=(o,x=o.x,y=o.y,r=o.r)=>{const s=MOVSZ[o.k]||[1,1],w=r>1?s[1]:s[0],h=r>1?s[0]:s[1],f=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)f.push([x+i,y+j]);return f};
+const movFoot=(o,x=o.x,y=o.y,r=o.r)=>{const s=o.sz||MOVSZ[o.k]||[1,1],w=r>1?s[1]:s[0],h=r>1?s[0]:s[1],f=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)f.push([x+i,y+j]);return f};
 // letra do mapa de cada tipo (é ela que diz se dá pra sentar, se bloqueia a passagem e o que o E faz)
 const MOVCH={mesa:'X',cadeira:'h',planta:'p',totem:'{',placa:'S',banco:'b',poste:'L',cesta:'a',toalha:'n',estante:'Q',sofa:'c',pufe:'u',poltrona:'i',caixote:'1',pneus:'2',sacos:'3',barricada:'4'};
 const MOVK_OF={p:'planta','{':'totem',b:'banco',L:'poste',a:'cesta',n:'toalha',Q:'estante',c:'sofa',u:'pufe',i:'poltrona','1':'caixote','2':'pneus','3':'sacos','4':'barricada',P:'veiculo','(':'veiculo',')':'veiculo','[':'veiculo'};
-const movCh=o=>o.k==='veiculo'?o.v:MOVCH[o.k];
+const movCh=o=>o.k==='veiculo'?o.v:o.k==='lib'?o.ch:MOVCH[o.k];
 function movStamp(o){o.base=[];for(const [x,y] of movFoot(o)){o.base.push(map[y][x]);map[y][x]=movCh(o);MOVK.set(x+','+y,o)}}
 function movUnstamp(o){movFoot(o).forEach(([x,y],i)=>{if(MOVK.get(x+','+y)===o){map[y][x]=(o.base&&o.base[i])||'o';MOVK.delete(x+','+y)}})}
 // chão que fica embaixo de um móvel (pra pintar o piso e pra devolver quando ele sai dali)
@@ -676,7 +676,7 @@ const floorAt=(x,y)=>{const o=MOVK.get(x+','+y);if(!o)return map[y][x];const i=m
    if(t==='n'&&(map[y-1]?.[x]==='n'||map[y][x-1]==='n'))continue;if(t==='c'&&map[y-1]?.[x]==='c')continue;
    add(k+'@'+x+','+y,k,x,y,DIR[t]??0,k==='veiculo'?t:null)}}
 
-const BLOCK='&8;:|TWJwGVYXhCKMRQcuzlBpSDgNUZPb.LFaxyOEIHm!sijkAd0912345675()[{';
+const BLOCK='%&8;:|TWJwGVYXhCKMRQcuzlBpSDgNUZPb.LFaxyOEIHm!sijkAd0912345675()[{';
 const walk=(x,y)=>x>=0&&y>=-NORTH&&x<MW&&y<MH&&(!BLOCK.includes(map[y][x])||(map[y][x]==='0'&&SECRET.open>.95));
 const inLab=(x,z)=>z>=16&&x>=4&&map[z]?.[x]!==undefined&&map[z][x]!=='.',LABY=-2.4;
 function hAt(xw,zw){const tx=Math.floor(xw),tz=Math.floor(zw);return inLab(tx,tz)?LABY:0}
@@ -1754,7 +1754,8 @@ function place(key,x,z,d,moving,look,petx,petz,name,sayT,isMe,sit,cup,now,ex={})
     c.legL.rotation.x=sw;c.legR.rotation.x=-sw;c.armL.rotation.x=-sw*.8;c.armR.rotation.x=cup?-1.15:sw*.8;}c.head.rotation.y=moving?0:Math.sin(now/2200)*.12;
   }
   c.body.position.y=moving||sit?0:Math.sin(now/600)*.006;
-  if(e.kk&&e.kk.ready){if(sit)e.ch.position.y=SEATY[sit]+KKSIT[sit==='k'?1:0];else if(!onSc)e.ch.position.y=0}
+  if(e.kk&&e.kk.ready){const mo=sit?MOVK.get(Math.round(x)+','+Math.round(z)):null;if(sit)e.ch.position.y=(mo?.sy??SEATY[sit])+KKSIT[sit==='k'?1:0];
+    if(mo&&mo.k==='lib'&&sit==='k'){const v=mo.r>1,w=v?mo.sz[1]:mo.sz[0],h=v?mo.sz[0]:mo.sz[1];e.ch.position.x=mo.x+w/2+(v?(mo.r===2?.45:-.45):0);e.ch.position.z=mo.y+h/2+(v?0:(mo.r===0?-.45:.45))}else if(!onSc)e.ch.position.y=0}
   e.kkS={sit,moving:!!moving&&!sit,sc:onSc,vh,cup,gun:-1,dead:!!ex.dead,em:ex.em||null};
   const isPop=cup===2;c.pop.visible=isPop;c.cup.visible=!!cup&&!isPop;if(cup){c.cup.position.set(.205+0,.58-.26,.0);c.cup.rotation.x=0}
   // copo preso na mão: segue o braço direito
@@ -1858,7 +1859,7 @@ function sitOn(f){
   P1.sit={x:P1.x,y:P1.y};
   if(t==='h'){const mo=MOVK.get(f.x+','+f.y);P1.d=mo?mo.r:map[f.y+1]?.[f.x]==='X'?0:1}else if(t==='c'||t==='g')P1.d=2;
   if(t==='b')P1.d=0;else if(t==='j'||t==='k'||t==='7')P1.d=1;else if(t==='i')P1.d=3;
-  {const mo=MOVK.get(f.x+','+f.y);if(mo&&'cbi'.includes(t))P1.d=mo.r}
+  {const mo=MOVK.get(f.x+','+f.y);if(mo&&'cbik'.includes(t))P1.d=mo.r}
   P1.fx=P1.x;P1.fy=P1.y;P1.x=f.x;P1.y=f.y;P1.t=0;if(fp){fpYawT=YAW[P1.d];P1.cx=P1.x+.5;P1.cz=P1.y+.5}pub();setTimeout(updSeatBar,STEP+30);
 }
 const LEFT_OF=[3,2,0,1],RIGHT_OF=[2,3,1,0];
@@ -3140,6 +3141,6 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
 <script src="js/menu.js?v=44"></script>
 <script src="js/tags.js?v=42"></script>
 <script src="js/rack.js?v=42"></script>
-<script src="js/decor.js?v=44"></script>
+<script src="js/decor.js?v=45"></script>
 </body>
 </html>
