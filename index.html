@@ -57,6 +57,7 @@ main.nochat aside{display:none}
   <span class="sp"></span>
   <button class="hbtn" id="dexBtn" hidden>Coleção</button>
   <button class="hbtn" id="admBtn" hidden style="background:#1b1b22;color:#ffcb3d">Admin</button>
+  <span class="wxw"><button class="hbtn" id="wxBtn" title="Mudar o clima pra todo mundo">🕒 Automático</button><span class="wxmenu" id="wxMenu"><button data-m="sol">☀️ Sol</button><button data-m="chuva">🌧️ Chuva</button><button data-m="noite">🌙 Noite</button><button data-m="noitechuva">⛈️ Noite chuvosa</button><button data-m="auto">🕒 Automático (horário real)</button></span></span>
   <button class="hbtn" id="pvpBtn" title="Liga/desliga o modo PvP">PvP</button>
   <button class="hbtn" id="voiceBtn" title="Voz por proximidade">Voz</button>
   <button class="hbtn" id="chatBtn" title="Mostrar ou esconder o chat">Fechar chat</button>
@@ -90,6 +91,8 @@ main.nochat aside{display:none}
 .tags.fp .tg.lbl{display:none}
 .stage.gaming .hint,.stage.gaming .tvbar{display:none!important}
 #pvpBtn.on{background:#b3261e;color:#fff}
+.wxw{position:relative;display:inline-block}.wxmenu{position:absolute;right:0;top:calc(100% + 6px);display:none;flex-direction:column;gap:4px;background:#1b1c26;border:2px solid #3a3e52;border-radius:10px;padding:6px;z-index:30;min-width:210px}
+.wxmenu.on{display:flex}.wxmenu button{background:#2a2c3a;color:#fff;border:0;border-radius:7px;padding:8px 10px;font:700 13px var(--px);text-align:left;cursor:pointer}.wxmenu button.on{background:#f0a020;color:#1b1b22}
 .pvphud{position:absolute;left:50%;top:10px;transform:translateX(-50%);pointer-events:none;display:none;align-items:center;gap:10px;background:#000b;color:#fff;border:2px solid #b3261e;border-radius:10px;padding:6px 12px;font:600 13px var(--px);z-index:4;white-space:nowrap}
 .pvphud.on{display:flex}.stage.gaming .pvphud{display:none}
 .hpbar{width:120px;height:10px;background:#ffffff22;border-radius:5px;overflow:hidden}.hpbar i{display:block;height:100%;width:100%;background:#5be07a;transition:width .2s}
@@ -491,8 +494,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=31"></script>
-<script src="coworking-net.js?v=31"></script>
+<script src="firebase-config.js?v=32"></script>
+<script src="coworking-net.js?v=32"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -942,7 +945,7 @@ function parseMedia(u){
   }catch(e){}
   return{kind:'web'};
 }
-let nearScr=null,cssWas=false,fpRoof=null,fp=false,fpK=0,fpYaw=0,fpLook=0,fpPitch=0,fpDrag=null,tvNear=false,tvZoom=0,cssR=null,cssScene=null,tvObj=null,tvBox=null,ytP=null,ytApi=null,tvKey='',tvVol=store.get('cw.tvVol',70),tvMuted=store.get('cw.tvMuted',false);
+let skyM=null,rainM=null,nearScr=null,cssWas=false,fpRoof=null,fp=false,fpK=0,fpYaw=0,fpLook=0,fpPitch=0,fpDrag=null,tvNear=false,tvZoom=0,cssR=null,cssScene=null,tvObj=null,tvBox=null,ytP=null,ytApi=null,tvKey='',tvVol=store.get('cw.tvVol',70),tvMuted=store.get('cw.tvMuted',false);
 /* Camada de vídeo própria: cada tela é um <div> 2D com uma transformação projetiva (matrix3d) calculada
    a partir dos 4 cantos da TV projetados pela câmera. Não usa preserve-3d, então o Chrome não "achata"
    o iframe do YouTube nem tira ele do lugar. */
@@ -1109,8 +1112,13 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*vn(p);p*=2.03;a*=.5;}return v;}
 float cloud(vec2 p,float t){return smoothstep(.48,.78,fbm(p*.11+vec2(t*.035,t*.018)));}
 `;
-const LIGHT=`
-vec3 toon(vec3 base,vec3 n,vec3 v){float d=dot(n,uSun);float b=d>.45?1.:(d>0.?.78:.6);float rim=pow(1.-max(dot(n,v),0.),3.)*.2;return base*(b*vec3(1.,.96,.88)+vec3(.10,.13,.22))+rim*vec3(1.,.92,.75);}
+const INDOOR=`bool indoor(vec2 p){return (p.x>0.&&p.x<38.&&p.y>0.&&p.y<16.)||(p.x>6.&&p.x<19.&&p.y>-11.&&p.y<0.)||(p.x>4.&&p.x<20.&&p.y>16.&&p.y<28.);}`;
+const ENVU=`uniform vec3 uSunCol;uniform vec3 uAmb;uniform float uNight;uniform float uRain;uniform float uFlash;uniform vec4 uLamps[24];`;
+const LIGHT=`${ENVU}
+vec3 lampLight(vec3 p){vec3 s=vec3(0.);for(int i=0;i<24;i++){vec4 L=uLamps[i];if(L.w<=0.)continue;float d=distance(p,L.xyz);float f=clamp(1.-d/L.w,0.,1.);s+=f*f;}return min(s,vec3(1.4))*vec3(1.,.8,.55);}
+vec3 toon(vec3 base,vec3 n,vec3 v,vec3 p){float d=dot(n,uSun);float b=d>.45?1.:(d>0.?.78:.6);float rim=pow(1.-max(dot(n,v),0.),3.)*.2;
+  vec3 lit=b*uSunCol+uAmb+lampLight(p)*uNight*1.05+vec3(uFlash);
+  return base*lit+rim*mix(vec3(1.,.92,.75),vec3(.35,.45,.8),uNight)*(1.-uNight*.4);}
 `;
 function mat(vs,fs,extra={},opts={}){
   const uniforms=Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog),U,extra);
@@ -1129,7 +1137,7 @@ void main(){vec4 wp=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)
 }`,`uniform vec3 uColor;uniform vec3 uSun;varying vec3 vN;varying vec3 vW;
 #include <fog_pars_fragment>
 ${LIGHT}
-void main(){vec3 n=normalize(vN);vec3 v=normalize(cameraPosition-vW);gl_FragColor=vec4(toon(uColor,n,v),1.);
+void main(){vec3 n=normalize(vN);vec3 v=normalize(cameraPosition-vW);gl_FragColor=vec4(toon(uColor,n,v,vW),1.);
 #include <fog_fragment>
 }`,{uColor:{value:new THREE.Color(col)}})}
 function buildParts(parts,piv,root){
@@ -1162,6 +1170,9 @@ function init3D(){
   scene=new THREE.Scene();const SKY=new THREE.Color('#9ad8ff');scene.background=SKY;scene.fog=new THREE.Fog(SKY,14,30);
   cam=new THREE.PerspectiveCamera(38,1,.5,90);
   U.uTime={value:0};U.uSun={value:new THREE.Vector3(-.45,.8,.4).normalize()};
+  U.uSunCol={value:new THREE.Vector3(1,.96,.88)};U.uAmb={value:new THREE.Vector3(.1,.13,.22)};U.uNight={value:0};U.uRain={value:0};U.uFlash={value:0};
+  U.uSkyTop={value:new THREE.Color('#3f9cff')};U.uSkyHor={value:new THREE.Color('#c4e9ff')};
+  U.uLamps={value:Array.from({length:24},(_,i)=>{const l=wxLamps()[i];return l?new THREE.Vector4(...l):new THREE.Vector4(0,0,0,0)})};
   U.uPush={value:Array.from({length:8},()=>new THREE.Vector3(-99,0,-99))};
 
   /* chão */
@@ -1173,7 +1184,14 @@ void main(){vUv=uv;vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;vec4 mvPositi
 }`,`uniform sampler2D uMap;uniform float uTime;uniform float uLab;varying vec2 vUv;varying vec3 vW;
 #include <fog_pars_fragment>
 ${NOISE}
-void main(){bool hole=vW.x>4.&&vW.x<20.&&vW.z>16.&&vW.z<28.;if(uLab<.5&&hole)discard;vec2 uv2=vec2(vW.x/${MW}.,1.-(vW.z+${NORTH}.)/${MH+NORTH}.);vec3 c=texture2D(uMap,uv2).rgb;if(uLab>.5)c*=.82;else c*=1.-cloud(vW.xz,uTime)*.2;gl_FragColor=vec4(c,1.);
+${ENVU}${INDOOR}
+vec3 lampL(vec3 p){vec3 s=vec3(0.);for(int i=0;i<24;i++){vec4 L=uLamps[i];if(L.w<=0.)continue;float d=distance(p,L.xyz);float f=clamp(1.-d/L.w,0.,1.);s+=f*f;}return min(s,vec3(1.4))*vec3(1.,.8,.55);}
+float ripple(vec2 p,float t){vec2 cell=floor(p*1.6);float r=0.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 cc=cell+vec2(float(i),float(j));float h=h2(cc);vec2 ctr=(cc+vec2(h,fract(h*13.7)))/1.6;float ph=fract(t*.9+h*7.);float d=distance(p,ctr);r+=(1.-ph)*smoothstep(.035,0.,abs(d-ph*.34));}return r;}
+void main(){bool hole=vW.x>4.&&vW.x<20.&&vW.z>16.&&vW.z<28.;if(uLab<.5&&hole)discard;vec2 uv2=vec2(vW.x/${MW}.,1.-(vW.z+${NORTH}.)/${MH+NORTH}.);vec3 c=texture2D(uMap,uv2).rgb;
+ c*=.94+.12*vn(vW.xz*6.);bool ind=uLab>.5||indoor(vW.xz);if(uLab>.5)c*=.82;else c*=1.-cloud(vW.xz,uTime)*.2*(1.-uNight)*(ind?0.:1.);
+ c*=uSunCol*.88+uAmb*.9+lampL(vW+vec3(0.,.3,0.))*uNight*1.1+vec3(uFlash);
+ if(!ind&&uRain>0.){float pud=smoothstep(.55,.68,fbm(vW.xz*.35));c*=1.-uRain*(.18+.22*pud);vec3 sky=mix(vec3(.55,.62,.7),vec3(.08,.1,.18),uNight);c=mix(c,sky,uRain*pud*.35);c+=ripple(vW.xz,uTime)*uRain*(.1+.25*pud)*mix(vec3(.9),vec3(.5,.55,.7),uNight);}
+ gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
 }`,{uMap:{value:gt},uLab:{value:0}});
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(MW,MH+NORTH),gm);ground.rotation.x=-Math.PI/2;ground.position.set(MW/2,0,(MH-NORTH)/2);scene.add(ground);
@@ -1186,7 +1204,10 @@ void main(){vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;vec4 mvPosition=view
 }`,`uniform float uTime;varying vec3 vW;
 #include <fog_pars_fragment>
 ${NOISE}
-void main(){if(vW.x>4.&&vW.x<20.&&vW.z>16.&&vW.z<28.)discard;float n=vn(vW.xz*.35)*.6+vn(vW.xz*1.7)*.4;vec3 c=mix(vec3(.30,.62,.25),vec3(.48,.78,.32),n);vec2 cell=floor(vW.xz*5.);float h=h2(cell);if(h>.965){float k=h2(cell+7.);c=k<.25?vec3(1.,.42,.55):k<.5?vec3(1.,.84,.24):k<.75?vec3(.78,.55,1.):vec3(1.);}c*=1.-cloud(vW.xz,uTime)*.2;gl_FragColor=vec4(c,1.);
+${ENVU}
+void main(){if(vW.x>4.&&vW.x<20.&&vW.z>16.&&vW.z<28.)discard;float n=vn(vW.xz*.35)*.6+vn(vW.xz*1.7)*.4+vn(vW.xz*7.)*.15;vec3 c=mix(vec3(.28,.6,.24),vec3(.5,.8,.33),n);
+ float blade=vn(vW.xz*vec2(28.,9.)+uTime*vec2(.6,.2));c*=.9+.18*blade;vec2 cell=floor(vW.xz*5.);float h=h2(cell);if(h>.965){float k=h2(cell+7.);c=k<.25?vec3(1.,.42,.55):k<.5?vec3(1.,.84,.24):k<.75?vec3(.78,.55,1.):vec3(1.);}
+ c*=1.-cloud(vW.xz,uTime)*.2*(1.-uNight);c*=uSunCol*.88+uAmb*.9+vec3(uFlash);c*=1.-uRain*.2;gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
 }`));
   outer.rotation.x=-Math.PI/2;outer.position.set(MW/2,-.02,MH/2);scene.add(outer);
@@ -1241,7 +1262,7 @@ void main(){if(vW.x>4.&&vW.x<20.&&vW.z>16.&&vW.z<28.)discard;float n=vn(vW.xz*.3
     else if(t==='b'){bx(cx,.22,cz,.92,.08,.4,'#b06d3e');bx(cx,.4,cz-.17,.92,.16,.06,'#8a5530');bx(cx-.36,0,cz,.08,.22,.34,'#5a3519');bx(cx+.36,0,cz,.08,.22,.34,'#5a3519')}
     else if(t==='j'){bx(cx,.22,cz,.98,.08,.4,'#b06d3e');bx(cx,.4,cz+.17,.98,.16,.06,'#8a5530');bx(cx-.38,0,cz,.08,.22,.34,'#5a3519');bx(cx+.38,0,cz,.08,.22,.34,'#5a3519')}
     else if(t==='k'){const st=['#ff6b8a','#2f7de1','#ffcb3d','#2fa34f'][(x+y)&3];bx(cx-.22,0,cz,.04,.3,.6,'#c08a50');bx(cx+.22,0,cz,.04,.3,.6,'#c08a50');bx(cx,.14,cz-.05,.42,.04,.45,st);bx(cx,.18,cz+.24,.42,.4,.05,st);bx(cx,.22,cz+.25,.42,.06,.06,'#ffffff')}
-    else if(t==='L'){bx(cx,0,cz,.22,.08,.22,'#2b3a2b');bx(cx,0,cz,.07,1.7,.07,'#2b3a2b');bx(cx,1.62,cz,.22,.26,.22,'#2b3a2b');bx(cx,1.66,cz,.16,.18,.16,'#ffe9a8',{e:1})}
+    else if(t==='L'){bx(cx,0,cz,.22,.08,.22,'#2b3a2b');bx(cx,0,cz,.07,1.6,.07,'#2b3a2b');bx(cx,1.58,cz,.2,.04,.2,'#2b3a2b');bx(cx,1.62,cz,.17,.2,.17,'#ffe9a8',{e:1});for(const [ox2,oz2] of [[-.09,-.09],[.09,-.09],[-.09,.09],[.09,.09]])bx(cx+ox2,1.6,cz+oz2,.025,.24,.025,'#2b3a2b');bx(cx,1.84,cz,.28,.05,.28,'#2b3a2b');bx(cx,1.89,cz,.12,.05,.12,'#2b3a2b')}
     else if(t==='F'&&map[y-1][x]!=='F'){const dir=x<12?1:-1;bx(cx,0,cz+.5,.08,.9,.08,'#ffffff');bx(cx,0,cz-.5,.08,.9,.08,'#ffffff');bx(cx,.86,cz,.08,.08,2.08,'#ffffff');bx(cx-dir*.3,0,cz,.6,.02,2,'#e8e8e8');bx(cx-dir*.55,0,cz,.04,.8,2,'#dddddd')}
     else if(t==='a'){bx(cx,0,cz,.38,.22,.28,'#b07a45');bx(cx,.22,cz,.4,.04,.3,'#8a5530');bx(cx,.26,cz,.04,.16,.04,'#8a5530');bx(cx+.25,0,cz+.1,.12,.05,.12,'#ffd23a')}
     else if(t==='x'){bx(cx,0,cz,.08,.6,.08,'#a0704a');const hz=map[y][x-1]==='x'||map[y][x+1]==='x';if(hz){bx(cx,.42,cz,1,.06,.05,'#b98a5c');bx(cx,.2,cz,1,.06,.05,'#b98a5c')}else{bx(cx,.42,cz,.05,.06,1,'#b98a5c');bx(cx,.2,cz,.05,.06,1,'#b98a5c')}}
@@ -1341,8 +1362,14 @@ vN=normalize(mat3(modelMatrix)*normal);vW=wp.xyz;vC=aCol;vE=aE;vec4 mvPosition=v
 }`,`uniform vec3 uSun;uniform float uTime;varying vec3 vN;varying vec3 vW;varying vec3 vC;varying float vE;
 #include <fog_pars_fragment>
 ${NOISE}${LIGHT}
-void main(){vec3 n=normalize(vN);vec3 v=normalize(cameraPosition-vW);vec3 c=toon(vC,n,v);c*=1.-cloud(vW.xz,uTime)*.2;c*=mix(.7,1.,smoothstep(0.,.35,vW.y));
-float pulse=.75+.25*sin(uTime*3.+vW.x*4.);c=mix(c,vC*1.25*pulse,vE);gl_FragColor=vec4(c,1.);
+${INDOOR}
+void main(){vec3 n=normalize(vN);vec3 v=normalize(cameraPosition-vW);
+ // textura procedural sutil: veios/ruído na superfície (dá cara de madeira, pedra e tecido)
+ vec3 an=abs(n);vec2 tp=an.y>.5?vW.xz:(an.x>an.z?vW.zy:vW.xy);float tx=vn(tp*vec2(9.,2.2))*.55+vn(tp*23.)*.45;vec3 base=vC*(.9+.2*tx);
+ vec3 c=toon(base,n,v,vW);bool ind=indoor(vW.xz);c*=1.-cloud(vW.xz,uTime)*.2*(1.-uNight)*(ind?0.:1.);c*=mix(.7,1.,smoothstep(0.,.35,vW.y));
+ // chuva: superfícies de fora ficam molhadas e brilhantes
+ if(!ind&&uRain>0.){float up=smoothstep(.4,.9,n.y);c*=1.-.18*uRain;float spec=pow(max(dot(reflect(-v,n),normalize(uSun+vec3(0.,.4,0.))),0.),24.);c+=spec*.25*uRain*up;}
+ float pulse=.75+.25*sin(uTime*3.+vW.x*4.);c=mix(c,vC*(1.25+uNight*.35)*pulse,vE);gl_FragColor=vec4(c,1.);
 #include <fog_fragment>
 }`);
   scene.add(new THREE.Mesh(sg,sm));
@@ -1362,14 +1389,43 @@ float pulse=.75+.25*sin(uTime*3.+vW.x*4.);c=mix(c,vC*1.25*pulse,vE);gl_FragColor
   /* pós-processamento: tilt-shift (efeito maquete), gradação de cor e vinheta */
   rt=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true,stencilBuffer:false});rt.texture.generateMipmaps=false;rt.depthTexture=new THREE.DepthTexture(2,2);rt.depthTexture.type=THREE.UnsignedIntType;
   postS=new THREE.Scene();postC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-  postM=new THREE.ShaderMaterial({uniforms:{tD:{value:rt.texture},uRes:{value:new THREE.Vector2(1,1)},uTilt:{value:1}},depthTest:false,depthWrite:false,
+  postM=new THREE.ShaderMaterial({uniforms:{tD:{value:rt.texture},tZ:{value:rt.depthTexture},uNear:{value:.5},uFar:{value:90},uRes:{value:new THREE.Vector2(1,1)},uTilt:{value:1},uGrade:{value:new THREE.Vector3(1.03,1,.95)},uSat:{value:1.16},uBloom:{value:.32}},depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`uniform sampler2D tD;uniform vec2 uRes;uniform float uTilt;varying vec2 vUv;
+    fragmentShader:`uniform sampler2D tD;uniform sampler2D tZ;uniform vec2 uRes;uniform float uTilt;uniform float uNear;uniform float uFar;uniform vec3 uGrade;uniform float uSat;uniform float uBloom;varying vec2 vUv;
+float lin(float z){return 2.*uNear*uFar/(uFar+uNear-(z*2.-1.)*(uFar-uNear));}
 void main(){float a=smoothstep(.2,.58,abs(vUv.y-.5))*uTilt;vec2 px=a*2.6/uRes;vec3 c=texture2D(tD,vUv).rgb*.2;
 for(int i=0;i<8;i++){float an=float(i)*.7854;c+=texture2D(tD,vUv+vec2(cos(an),sin(an))*px).rgb*.1;}
-float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.18);c=(c-.5)*1.06+.5;c*=vec3(1.03,1.,.95);
+// contorno de desenho (diferença de profundidade)
+vec2 o=1.2/uRes;float d0=lin(texture2D(tZ,vUv).r);float dd=0.;
+dd=max(dd,lin(texture2D(tZ,vUv+vec2(o.x,0.)).r)-d0);dd=max(dd,lin(texture2D(tZ,vUv-vec2(o.x,0.)).r)-d0);dd=max(dd,lin(texture2D(tZ,vUv+vec2(0.,o.y)).r)-d0);dd=max(dd,lin(texture2D(tZ,vUv-vec2(0.,o.y)).r)-d0);
+float edge=smoothstep(.05,.16,dd/max(d0,.001))*(1.-smoothstep(25.,60.,d0));c*=1.-edge*.38;
+// brilho (bloom) nas luzes, telas e neons
+vec3 b=vec3(0.);for(int i=0;i<12;i++){float an=float(i)*.5236;vec2 dir=vec2(cos(an),sin(an));b+=max(texture2D(tD,vUv+dir*6./uRes).rgb-.72,0.);b+=max(texture2D(tD,vUv+dir*14./uRes).rgb-.72,0.)*.7;}
+c+=b/20.*uBloom*2.6;
+float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,uSat);c=(c-.5)*1.06+.5;c*=uGrade;
 c*=1.-smoothstep(.42,.9,distance(vUv,vec2(.5)))*.38;gl_FragColor=vec4(c,1.);}`});
   postS.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),postM));
+  // céu: gradiente, sol, lua, estrelas e nuvens
+  skyM=new THREE.Mesh(new THREE.SphereGeometry(70,32,16),new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
+    vertexShader:`varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform vec3 uSkyTop;uniform vec3 uSkyHor;uniform vec3 uSun;uniform float uNight;uniform float uRain;uniform float uTime;uniform float uFlash;varying vec3 vD;${NOISE}
+float h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+void main(){vec3 d=normalize(vD);float h=clamp(d.y,0.,1.);vec3 col=mix(uSkyHor,uSkyTop,pow(h,.55));
+ float sd=max(dot(d,normalize(uSun)),0.);col+=(1.-uNight)*(1.-uRain)*(pow(sd,700.)*1.6+pow(sd,10.)*.18)*vec3(1.,.9,.7);
+ float md=dot(d,normalize(vec3(.4,.6,-.7)));col+=uNight*(1.-uRain*.9)*(smoothstep(.9986,.9992,md)*vec3(.95,.97,1.)+pow(max(md,0.),60.)*.12*vec3(.6,.7,1.));
+ vec3 q=floor(d*190.);float st=step(.9965,h3(q))*(.6+.4*sin(uTime*2.+h3(q+1.)*40.));col+=st*uNight*(1.-uRain)*smoothstep(.02,.3,d.y);
+ vec2 cp=d.xz/(d.y+.18)*1.6+vec2(uTime*.012,uTime*.006);float cl=fbm(cp)+fbm(cp*2.3)*.4;float cov=mix(.62,.3,uRain);float ck=smoothstep(cov,cov+.28,cl)*smoothstep(0.,.25,d.y);
+ vec3 cc=mix(vec3(1.,.98,.95),vec3(.42,.47,.55),uRain)*mix(1.,.16,uNight);col=mix(col,cc,ck*.9);col+=uFlash*.9;gl_FragColor=vec4(col,1.);}`}));
+  skyM.renderOrder=-10;skyM.frustumCulled=false;scene.add(skyM);
+  // chuva: riscos caindo em volta da câmera (não chove dentro das salas)
+  {const N=2600,pos=new Float32Array(N*6),sd=new Float32Array(N*8),en=new Float32Array(N*2);for(let i=0;i<N;i++){const a=[Math.random()*32,Math.random()*32,Math.random()*12,7+Math.random()*4];for(let k=0;k<2;k++){sd.set(a,(i*2+k)*4);en[i*2+k]=k}}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aSeed',new THREE.BufferAttribute(sd,4));g.setAttribute('aEnd',new THREE.BufferAttribute(en,1));
+   rainM=new THREE.LineSegments(g,new THREE.ShaderMaterial({uniforms:Object.assign({uCen:{value:new THREE.Vector3()}},U),transparent:true,depthWrite:false,fog:false,
+     vertexShader:`attribute vec4 aSeed;attribute float aEnd;uniform vec3 uCen;uniform float uTime;uniform float uRain;varying float vA;${INDOOR}
+void main(){vec2 xz=uCen.xz+mod(aSeed.xy-uCen.xz+16.,32.)-16.;float y=uCen.y-1.5+mod(aSeed.z-uTime*aSeed.w,12.);vec3 p=vec3(xz.x,y,xz.y);p+=vec3(.06,-.38,.03)*aEnd;
+ vA=uRain*(indoor(xz)||y<0.?0.:1.);if(vA<.01)p.y=-999.;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+     fragmentShader:`uniform float uNight;varying float vA;void main(){if(vA<.01)discard;gl_FragColor=vec4(mix(vec3(.78,.85,.95),vec3(.45,.52,.7),uNight),.42*vA);}`}));
+   rainM.frustumCulled=false;rainM.renderOrder=5;scene.add(rainM)}
 
   initTVLayer();
   initGames();makeCineScreen(36.42,2.12,8,-Math.PI/2,6.8,'cine');makeCineScreen(31.5,3.18,-21.42,0,8.4,'livre');applyCine();
@@ -1419,7 +1475,7 @@ function place(key,x,z,d,moving,look,petx,petz,name,sayT,isMe,sit,cup,now,ex={})
 const TAGV=typeof THREE!=='undefined'?new THREE.Vector3():null;
 function render3d(now){
   if(!R)return;
-  U.uTime.value=now/1000;
+  U.uTime.value=now/1000;{const wdt=Math.min(.1,(now-(render3d.wl||now))/1000);render3d.wl=now;wxTick(now,wdt)}
   const px=fp?P1.cx-.5:P1.fx+(P1.x-P1.fx)*P1.t,py=fp?P1.cz-.5:P1.fy+(P1.y-P1.fy)*P1.t;
   const sitT=P1.sit&&P1.t>=1?map[P1.y][P1.x]:null;
   const mpx=PET.fx+(PET.x-PET.fx)*PET.t,mpz=PET.fy+(PET.y-PET.fy)*PET.t;
@@ -1456,11 +1512,11 @@ function render3d(now){
   {const fov=mini==='range'?58:mini==='pool'?(poolTop?50:52):38+(fpFov-38)*fpK,nr=fpK>.5||mini==='range'||mini==='pool'?.04:.5;if(Math.abs(cam.fov-fov)>.05||cam.near!==nr){cam.fov=fov;cam.near=nr;cam.updateProjectionMatrix()}}
   const gdt=Math.min(.1,(now-(render3d.gl||now))/1000);const mc=gamesTick(now,gdt);render3d.gl=now;pvpTick(now,gdt);stage.classList.toggle('fpmode',fpK>.5&&!mini);
   if(mc){cam.up.copy(mc.up);cam.position.copy(mc.p);cam.lookAt(mc.l)}else{cam.up.set(0,1,0);cam.position.set(cx0,cy0,cz0);cam.lookAt(lx,ly,lz)}
-  cam.updateMatrixWorld();placeVM(now);
+  cam.updateMatrixWorld();placeVM(now);if(skyM)skyM.position.copy(cam.position);if(rainM)rainM.material.uniforms.uCen.value.set(fp||mini?cam.position.x:camT.x,0,fp||mini?cam.position.z:camT.z);postM.uniforms.uNear.value=cam.near;postM.uniforms.uFar.value=cam.far;
   // na sinuca, esconde quem está colado na câmera (inclusive você) pra não tapar a mesa
   if(mini==='pool'){for(const [k2,e2] of ents){const cp2=e2.ch.position,near=k2==='me'||cp2.distanceTo(cam.position)<3||(curTable&&Math.hypot(cp2.x-curTable.cx,cp2.z-curTable.cz)<2.9);e2.ch.visible=!near;e2.pt.visible=!near}}
   else if(render3d.wasPool){for(const e2 of ents.values()){e2.ch.visible=true;e2.pt.visible=true}}render3d.wasPool=mini==='pool';
-  scene.fog.near=(9*zoom+3)*(1-fpK)+14*fpK;scene.fog.far=(24*zoom+8)*(1-fpK)+48*fpK;
+  {const wr=WX.cur?WX.cur.rain:0;scene.fog.near=((9*zoom+3)*(1-fpK)+14*fpK)*(1-wr*.35);scene.fog.far=((24*zoom+8)*(1-fpK)+48*fpK)*(1-wr*.3)}
   R.setRenderTarget(rt);R.render(scene,cam);R.setRenderTarget(null);R.render(postS,postC);if(cssR){
     // a camada de vídeo fica por cima de tudo, então só mostra a tela do lugar onde você está (senão ela aparece através das paredes)
     const X=px+.5,Z=py+.5,inMain=(X>=0&&X<=23&&Z>=0&&Z<=16)||(X>=6&&X<=19&&Z>=-11&&Z<0),inCine=X>=23&&X<=37.5&&Z>=0&&Z<=16,outside=!inMain&&!inCine&&!inLab(Math.floor(X),Math.floor(Z));
@@ -2418,6 +2474,49 @@ function cvSave(){if(!db||!window.cwUid)return;const g=id=>($('#'+id).value||'')
 function cvListen(){if(!db)return;try{db.collection('cv').orderBy('at','desc').limit(200).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=cvClean(d.data()||{})});CVS.map=m;if($('#cvOv').classList.contains('on')&&!CVS.edit)cvRender()},()=>{})}catch(e){}
   try{if(window.cwUid)db.collection('cvc/'+window.cwUid).orderBy('at','desc').limit(200).onSnapshot(s=>{const m={};s.docs.forEach(d=>{m[d.id]=d.data()||{}});CVS.conns=m},()=>{})}catch(e){}}
 
+/* =================== CLIMA: sol, chuva, noite (sincronizado pra todo mundo) =================== */
+const WX_P={
+  sol:{sun:[1,.96,.88],amb:[.10,.13,.22],top:'#3f9cff',hor:'#c4e9ff',fog:'#9ad8ff',night:0,rain:0,grade:[1.03,1,.95],sat:1.16,bloom:.32,dir:[-.45,.8,.4]},
+  chuva:{sun:[.56,.6,.66],amb:[.17,.19,.25],top:'#56636f',hor:'#9aa6b1',fog:'#7f8c98',night:.35,rain:1,grade:[.95,.99,1.05],sat:.86,bloom:.45,dir:[-.3,.9,.3]},
+  noite:{sun:[.22,.28,.5],amb:[.05,.07,.16],top:'#040818',hor:'#1a2850',fog:'#0c1430',night:1,rain:0,grade:[.93,.98,1.12],sat:.98,bloom:.95,dir:[.4,.75,-.5]},
+  noitechuva:{sun:[.14,.17,.3],amb:[.05,.06,.13],top:'#04060d',hor:'#141b2c',fog:'#0a0f1c',night:1,rain:1,grade:[.92,.97,1.1],sat:.85,bloom:.9,dir:[.4,.75,-.5]}};
+const WX_NAMES={sol:'☀️ Sol',chuva:'🌧️ Chuva',noite:'🌙 Noite',noitechuva:'⛈️ Noite chuvosa',auto:'🕒 Automático'};
+const WX={mode:store.get('cw.wx','auto'),cur:null,flash:0,nextFlash:0,thunder:0,rainAudio:null};
+function wxTarget(){let m=WX.mode;if(m!=='auto')return WX_P[m]||WX_P.sol;
+  const d=new Date(),h=d.getHours()+d.getMinutes()/60;const n=h>=19.5||h<5.5?1:h>=7&&h<17.5?0:h<7?1-(h-5.5)/1.5:(h-17.5)/2;
+  return wxMix(WX_P.sol,WX_P.noite,Math.max(0,Math.min(1,n)))}
+const hexA=h=>{const c=new THREE.Color(h);return[c.r,c.g,c.b]};
+function wxMix(a,b,k){const L=(x,y)=>x+(y-x)*k,LA=(x,y)=>x.map((v,i)=>L(v,y[i])),HA=(x,y)=>LA(typeof x==='string'?hexA(x):x,typeof y==='string'?hexA(y):y);
+  return{sun:LA(a.sun,b.sun),amb:LA(a.amb,b.amb),top:HA(a.top,b.top),hor:HA(a.hor,b.hor),fog:HA(a.fog,b.fog),night:L(a.night,b.night),rain:L(a.rain,b.rain),grade:LA(a.grade,b.grade),sat:L(a.sat,b.sat),bloom:L(a.bloom,b.bloom),dir:LA(a.dir,b.dir)}}
+function wxTick(now,dt){if(!U.uSunCol)return;const T=wxTarget();if(!WX.cur)WX.cur=wxMix(T,T,0);WX.cur=wxMix(WX.cur,T,Math.min(1,dt*.7));const C=WX.cur;
+  U.uSunCol.value.set(...C.sun);U.uAmb.value.set(...C.amb);U.uNight.value=C.night;U.uRain.value=C.rain;U.uSkyTop.value.setRGB(...C.top);U.uSkyHor.value.setRGB(...C.hor);
+  U.uSun.value.set(...C.dir).normalize();scene.fog.color.setRGB(...C.fog);scene.background.setRGB(...C.fog);
+  postM.uniforms.uGrade.value.set(...C.grade);postM.uniforms.uSat.value=C.sat;postM.uniforms.uBloom.value=C.bloom;
+  // relâmpagos
+  if(C.rain>.6){if(!WX.nextFlash)WX.nextFlash=now+8000+Math.random()*16000;if(now>WX.nextFlash){WX.flash=1;WX.nextFlash=now+9000+Math.random()*20000;WX.thunder=now+500+Math.random()*1800}}else WX.nextFlash=0;
+  if(WX.thunder&&now>WX.thunder){WX.thunder=0;thunderSound()}
+  WX.flash=Math.max(0,WX.flash-dt*2.4);const fl=WX.flash>.0?(WX.flash>.55?WX.flash:WX.flash*(.5+.5*Math.sin(now*.06))):0;U.uFlash.value=fl*.55;
+  rainAudio(C.rain)}
+function thunderSound(){try{const c=SFX.ctx;if(!c)return;const t=c.currentTime,len=3,buf=c.createBuffer(1,c.sampleRate*len|0,c.sampleRate),d=buf.getChannelData(0);let v=0;
+  for(let i=0;i<d.length;i++){v=v*.985+(Math.random()*2-1)*.15;d[i]=v*Math.pow(1-i/d.length,1.6)*(i<c.sampleRate*.08?i/(c.sampleRate*.08):1)}
+  const s=c.createBufferSource();s.buffer=buf;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=320;const g=c.createGain();g.gain.value=.9;s.connect(f);f.connect(g);g.connect(c.destination);s.start(t)}catch(e){}}
+function rainAudio(k){const c=SFX.ctx;if(!c)return;if(!WX.rainAudio){if(k<.05)return;const len=2,buf=c.createBuffer(1,c.sampleRate*len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const s=c.createBufferSource();s.buffer=buf;s.loop=true;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=2400;f.Q.value=.5;const g=c.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(c.destination);s.start();WX.rainAudio=g}
+  const p=fp?{x:P1.cx,z:P1.cz}:{x:P1.x+.5,z:P1.y+.5},inside=(p.x>0&&p.x<38&&p.z>0&&p.z<16)||(p.x>6&&p.x<19&&p.z>-11&&p.z<0)||(p.x>4&&p.x<20&&p.z>16&&p.z<28);
+  WX.rainAudio.gain.setTargetAtTime(k*(inside?.035:.09),c.currentTime,.4)}
+addEventListener('pointerdown',()=>{try{if(!SFX.ctx)SFX.ctx=new (window.AudioContext||window.webkitAudioContext)();SFX.ctx.resume()}catch(e){}},{passive:true});
+function wxSetLocal(m){WX.mode=WX_NAMES[m]?m:'auto';store.set('cw.wx',WX.mode);$('#wxBtn').textContent=WX_NAMES[WX.mode];document.querySelectorAll('#wxMenu button').forEach(b=>b.classList.toggle('on',b.dataset.m===WX.mode))}
+function wxListen(){if(!db)return;try{db.doc('world/weather').onSnapshot(s=>{const v=s.exists?s.data()||{}:null;if(v&&WX_NAMES[v.mode]){const ch=v.mode!==WX.mode;wxSetLocal(v.mode);if(ch&&WX.seen)addMsg('',null,`${String(v.by||'Alguém').slice(0,16)} mudou o clima: ${WX_NAMES[v.mode]}`,true)}WX.seen=true},()=>{})}catch(e){}}
+// luzes que acendem à noite (salas, postes, varal do cinema ao ar livre)
+function wxLamps(){const L=[[6,1.9,4,7.5],[16,1.9,4,7.5],[6,1.9,11.5,7.5],[16,1.9,11.5,7.5],[12.5,1.9,-8,8],[12.5,1.9,-2,3.5],[26,3,7,7],[33,3,8,6.5],[8,.3,21,6.5],[15.5,.3,22.5,6.5],[30.5,2.4,-14.5,8],[24.5,1.2,-6.5,3]];
+  for(let y=-NORTH;y<0;y++)for(let x=0;x<MW;x++)if(map[y][x]==='L')L.push([x+.5,1.7,y+.5,4.2]);
+  return L.slice(0,24)}
+
+$('#wxBtn').addEventListener('click',e=>{e.stopPropagation();$('#wxMenu').classList.toggle('on');e.currentTarget.blur()});
+addEventListener('click',e=>{if(!e.target.closest('.wxw'))$('#wxMenu').classList.remove('on')});
+document.querySelectorAll('#wxMenu button').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.m;$('#wxMenu').classList.remove('on');wxSetLocal(m);
+  if(db)db.doc('world/weather').set({mode:m,by:(me?.n||'Alguém').slice(0,16),at:Date.now()}).catch(()=>{});speak('mudou o clima para '+WX_NAMES[m],true)}));
+setTimeout(()=>wxSetLocal(WX.mode),0);
 /* ---------- perfil salvo na conta ---------- */
 function onProfile(d){
   const {uid,prof,nick}=d||{};const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b?v:0;
@@ -2444,7 +2543,7 @@ window.addEventListener('cw-profile',e=>onProfile(e.detail));
       const ch=(nv&&nv.url+nv.at)!==(csNow&&csNow.url+csNow.at);csNow=nv;if(ch&&!csFirst&&nv)addMsg('',null,`${nv.by} definiu o servidor de CS da galera. Chega no canto do CS pra entrar.`,true);csFirst=false;
       if($('#csOv').classList.contains('on'))renderCS()},()=>{})}catch(e){}
     try{myUid=await user?.id?.()}catch(e){}
-    poolListen();cvListen();
+    poolListen();cvListen();wxListen();
     try{if(window.cwUid)db.collection('hits/'+window.cwUid).orderBy('at','desc').limit(30).onSnapshot(s=>pvpOnHits(s.docs),()=>{})}catch(e){}
     try{db.collection('range').orderBy('at','desc').limit(60).onSnapshot(s=>{RG.best={};s.docs.forEach(d=>{const v=d.data()||{};if(typeof v.s==='number')RG.best[d.id]={n:String(v.n||'Alguém'),s:v.s,g:String(v.g||'')}})},()=>{})}catch(e){}
     try{db.collection('sug').orderBy('at','desc').limit(100).onSnapshot(s=>{sugs=s.docs.map(d=>{const v=d.data()||{};return{id:d.id,t:String(v.t||'').slice(0,240),n:String(v.n||'Alguém').slice(0,16),at:+v.at||0,uid:typeof v.uid==='string'?v.uid:''}});if($('#sugOv').classList.contains('on'))renderSug()},()=>{})}catch(e){}

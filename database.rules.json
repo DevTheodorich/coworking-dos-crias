@@ -173,6 +173,13 @@
           ".write": "auth != null && auth.uid === $uid"
         }
       }
+    },
+    "world": {
+      ".read": "auth != null",
+      "weather": {
+        ".write": "auth != null && !root.child('bans').child(auth.uid).exists()",
+        ".validate": "newData.child('mode').isString() && newData.child('mode').val().matches(/^(sol|chuva|noite|noitechuva|auto)$/)"
+      }
     }
   }
 }
