@@ -205,7 +205,9 @@
     const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
     const TS=firebase.database.ServerValue.TIMESTAMP,me=u.uid,myRef=rtdb.ref('voice/'+me);
     let on=false,mic=null,ctx=null,vlist={},myAn=null,muted=false;const peers=new Map(),listH=[];
-    const ac=()=>ctx||(ctx=new (window.AudioContext||window.webkitAudioContext)());
+    const LS=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+    const ac=()=>{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();const o=LS('cw.outId');if(o&&ctx.setSinkId)ctx.setSinkId(o).catch(()=>{})}return ctx};
+    const micC=()=>{const id=LS('cw.micId');return{audio:Object.assign({echoCancellation:true,noiseSuppression:true,autoGainControl:true},id?{deviceId:{exact:id}}:{})}};
     const pairOf=o=>me<o?me+'_'+o:o+'_'+me;
     const addCand=(pc,c,q)=>{if(!c)return;if(pc.remoteDescription&&pc.remoteDescription.type)pc.addIceCandidate(c).catch(()=>{});else q.push(c)};
     const flush=(pc,q)=>{while(q.length)pc.addIceCandidate(q.shift()).catch(()=>{})};
@@ -248,10 +250,10 @@
     }
     async function join(name){
       if(on)return{mic:!!mic};ac().resume().catch(()=>{});
-      try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){mic=null}
+      try{mic=await navigator.mediaDevices.getUserMedia(micC())}catch(e){try{mic=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e2){mic=null}}
       if(mic){const c=ac(),src=c.createMediaStreamSource(mic);myAn=c.createAnalyser();myAn.fftSize=512;src.connect(myAn)}
       muted=false;on=true;myRef.onDisconnect().remove();
-      await myRef.set({n:String(name||'Alguém').slice(0,16),mic:!!mic,mute:false,at:TS});sync();
+      await myRef.set({n:String(name||'Alguém').slice(0,32),mic:!!mic,mute:false,at:TS});sync();
       return{mic:!!mic};
     }
     async function leave(){if(!on)return;on=false;[...peers.keys()].forEach(o=>drop(o,true));
@@ -261,6 +263,11 @@
       setMuted(m){muted=!!m;if(mic)mic.getTracks().forEach(t=>t.enabled=!muted);if(on)myRef.update({mute:muted}).catch(()=>{})},isMuted:()=>muted,
       mix(o,g,pan){const p=peers.get(o);if(!p)return;p.g=g;const c=ctx;if(!c||!p.gain)return;p.gain.gain.setTargetAtTime(g,c.currentTime,.12);if(p.pan)p.pan.pan.setTargetAtTime(pan,c.currentTime,.12)},
       level:o=>{const p=peers.get(o);return p?lvl(p.an)*(p.g||0):0},myLevel:()=>muted?0:lvl(myAn),
+      // troca o microfone sem derrubar a chamada; e a saída de som (fone/alto-falante)
+      async setMic(id){try{localStorage.setItem('cw.micId',id||'')}catch(e){}if(!on)return true;let nm;try{nm=await navigator.mediaDevices.getUserMedia(micC())}catch(e){return false}
+        const tr=nm.getAudioTracks()[0];if(!tr)return false;tr.enabled=!muted;for(const p of peers.values()){const snd=p.pc&&p.pc.getSenders().find(x=>x.track&&x.track.kind==='audio');if(snd)snd.replaceTrack(tr).catch(()=>{})}
+        if(mic)mic.getTracks().forEach(t=>t.stop());mic=nm;const c=ac(),src=c.createMediaStreamSource(mic);myAn=c.createAnalyser();myAn.fftSize=512;src.connect(myAn);return true},
+      async setOut(id){try{localStorage.setItem('cw.outId',id||'')}catch(e){}if(ctx&&ctx.setSinkId){try{await ctx.setSinkId(id||'');return true}catch(e){return false}}return !!(window.AudioContext&&AudioContext.prototype.setSinkId)},
       state:o=>{const p=peers.get(o);return p&&p.pc?p.pc.connectionState:'none'},resume(){ctx&&ctx.resume().catch(()=>{})}};
   }
   window.cwVoiceReady=authReady.then(u=>makeVoice(u));
