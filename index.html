@@ -65,7 +65,7 @@ main.nochat aside{display:none}
   <button class="hbtn" id="dexBtn" hidden>Coleção</button>
   <button class="hbtn" id="admBtn" hidden style="background:#1b1b22;color:#ffcb3d">Admin</button>
   <span class="wxw"><button class="hbtn" id="wxBtn" title="Mudar o clima pra todo mundo">🕒 Automático</button><span class="wxmenu" id="wxMenu"><button data-m="sol">☀️ Sol</button><button data-m="chuva">🌧️ Chuva</button><button data-m="noite">🌙 Noite</button><button data-m="noitechuva">⛈️ Noite chuvosa</button><button data-m="auto">🕒 Automático (horário real)</button><button id="gfxBtn" data-g="1">🎨 Gráficos: alto</button></span></span>
-  <button class="hbtn" id="pvpBtn" title="PvP só dentro da Arena" hidden>PvP</button>
+  <button class="hbtn" id="pvpBtn" title="Ligar ou desligar o seu PvP (tecla P)" hidden>PvP</button>
   <button class="hbtn" id="voiceBtn" title="Voz por proximidade">Voz</button>
   <button class="hbtn" id="chatBtn" title="Mostrar ou esconder o chat">Fechar chat</button>
   <button class="hbtn" id="fpBtn" title="Tecla V">1ª pessoa</button>
@@ -101,7 +101,11 @@ main.nochat aside{display:none}
 .wxw{position:relative;display:inline-block}.wxmenu{position:absolute;right:0;top:calc(100% + 6px);display:none;flex-direction:column;gap:4px;background:#1b1c26;border:2px solid #3a3e52;border-radius:10px;padding:6px;z-index:30;min-width:210px}
 .wxmenu.on{display:flex}.wxmenu button{background:#2a2c3a;color:#fff;border:0;border-radius:7px;padding:8px 10px;font:700 13px var(--px);text-align:left;cursor:pointer}.wxmenu button.on{background:#f0a020;color:#1b1b22}
 .pvphud{position:absolute;left:50%;top:10px;transform:translateX(-50%);pointer-events:none;display:none;align-items:center;gap:10px;background:#000b;color:#fff;border:2px solid #b3261e;border-radius:10px;padding:6px 12px;font:600 13px var(--px);z-index:4;white-space:nowrap}
-.pvphud.on{display:flex}.stage.gaming .pvphud{display:none}
+.pvphud.on{display:flex}
+.cwchips{position:absolute;right:16px;top:62px;z-index:44;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.cwchip{background:rgba(24,24,28,.85);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 12px;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px)}
+.cwchip.on{background:#b3261e;border-color:#ff8a80}
+.stage.gaming .cwchips{display:none}.stage.gaming .pvphud{display:none}
 .hpbar{width:120px;height:10px;background:#ffffff22;border-radius:5px;overflow:hidden}.hpbar i{display:block;height:100%;width:100%;background:#5be07a;transition:width .2s}
 .pcross{position:absolute;left:50%;top:50%;width:0;height:0;display:none;pointer-events:none;z-index:4}.stage.pvp.fpmode .pcross{display:block}
 .pcross:before,.pcross:after{content:'';position:absolute;background:#fff;box-shadow:0 0 2px #000}.pcross:before{left:-9px;top:-1px;width:18px;height:2px}.pcross:after{left:-1px;top:-9px;width:2px;height:18px}
@@ -162,7 +166,7 @@ main.nochat aside{display:none}
     <div id="btlArena" class="btlarena"><div id="btlMe" class="bcard"><div class="bi"></div><div class="bn"></div><div class="bbar"><div class="bh"></div></div><div class="bt"></div></div><div class="bvs">VS</div><div id="btlOp" class="bcard"><div class="bi"></div><div class="bn"></div><div class="bbar"><div class="bh"></div></div><div class="bt"></div></div></div>
     <pre id="btlLog" class="btllog" aria-live="polite"></pre><div id="btlMoves" class="btlmoves"></div><button id="btlRun" class="btlrun">Fugir</button></div>
   <div class="upd" id="upd" role="status"><span>Saiu uma versão nova do coworking.</span><button id="updBtn">Atualizar agora</button></div>
-  <div class="hint">Setas/WASD andam · E interage · PvP: clique atira · Enter conversa · V visão · T patinete · N muta seu microfone · M abre o menu · Roda do mouse ou +/− dão zoom</div>
+  <div class="hint">Setas/WASD andam · E interage · P liga o PvP (clique atira) · Enter conversa · V visão · T patinete · N muta seu microfone · M abre o menu · Roda do mouse ou +/− dão zoom</div>
   <div class="pad" id="pad">
     <span></span><button data-d="1" aria-label="Cima">▲</button><span></span>
     <button data-d="2" aria-label="Esquerda">◀</button><span></span><button data-d="3" aria-label="Direita">▶</button>
@@ -170,6 +174,7 @@ main.nochat aside{display:none}
   </div>
   <button class="abtn" id="abtn" aria-label="Interagir">A</button>
   <button class="abtn embtn" id="emBtn" aria-label="Gestos">🙌</button>
+  <div class="cwchips" id="cwChips"><button type="button" class="cwchip" id="pvpChip" aria-pressed="false">⚔️ PvP: Desligado (P)</button></div>
   <div class="pvphud" id="pvpHud"><div class="hpbar" id="pvpHp"><i></i></div><span id="pvpTxt"></span></div>
   <div class="pcross" id="pvpCross"></div><div class="hurt" id="hurt"></div><div class="deadov" id="dead"><b id="deadTxt"></b></div>
   <div class="mini" id="mini"><div class="mtop"><b id="mTitle"></b><span id="mInfo"></span><span class="sp"></span><span id="mBtns"></span><button id="mExit">Sair (Esc)</button></div>
@@ -509,7 +514,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=1"></script>
+<script src="js/kaykit.js?v=2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -628,18 +633,24 @@ const PINES=new Set();{const rr=rng(77);for(let y=0;y<RH;y++)for(let x=0;x<MW;x+
 
 // atrás da estante não tem saída pra fora: pinheiros fecham o lado de fora
 for(const yy of [11,12,13]){map[yy][BX1+1]='T';PINES.add((BX1+1)+','+yy)}
-/* ===== SUBSOLO (só pela estante): Sinuca & Stand · Arena PvP · Cinema em fileira, corredor embaixo, escada no hall leste ===== */
+/* ===== SUBSOLO (só pela estante): Sinuca · Sala de chá · Café-bar japonês · Cinema, corredor embaixo, escada no hall leste ===== */
 fill(4,16,16,14,'W');fill(4,29,34,4,'W');fill(19,16,16,14,'W');fill(34,16,4,17,'W');fill(37,16,15,15,'W');fill(40,32,8,9,'W');
-// Sinuca (oeste) e Stand de Tiro (leste) na mesma sala
+// Sinuca (oeste) e Sala de chá japonesa (leste, onde era o Stand de Tiro)
 fill(5,17,14,12,'v');for(let z=17;z<=28;z++)if(z!==20)map[z][12]='W';
 for(const z0 of [17,22])for(let z=z0;z<z0+4;z++){map[z][6]='8';map[z][7]='8'}
-for(let x=13;x<=18;x++)map[21][x]=';';map[17][18]=':';map[18][18]=':';
 map[23][11]='c';map[24][11]='c';map[25][11]='c';map[27][9]='p';map[28][5]='p';
 // corredor de baixo ligando tudo
 fill(5,30,32,2,'v');map[29][8]='v';map[29][16]='v';map[29][26]='v';map[30][6]='p';
-// Arena PvP: cobertura e parede de blasters
-fill(20,17,14,12,'v');for(const x of [21,22,23])map[17][x]='5';
-[[23,20,'1'],[24,20,'1'],[29,21,'2'],[26,23,'3'],[27,23,'3'],[22,25,'4'],[23,25,'4'],[30,25,'1'],[31,25,'2'],[25,27,'3'],[28,19,'4'],[31,19,'4'],[21,22,'2']].forEach(([x,z,t])=>map[z][x]=t);
+// Café-bar japonês (onde era a Arena PvP) + passagem pra sala de chá. Os móveis são desenhados em js/cafe.js:
+// '%' = móvel que bloqueia, '$' banqueta alta, '<' cadeira, '*' almofada no chão (zabuton)
+fill(20,17,14,12,'v');map[22][19]='v';map[23][19]='v';
+const CAFE_SEAT={};{const T=(x,z,c)=>map[z][x]=c,S=(x,z,c,d)=>{map[z][x]=c;CAFE_SEAT[x+','+z]=d};
+ for(let x=21;x<=30;x++){T(x,17,'%');T(x,19,'%');S(x,20,'$',1)}T(32,17,'%');T(33,17,'%');   // prateleira, balcão, banquetas e máquinas de bebida
+ for(const [x0,z] of [[22,24],[28,24],[22,27],[28,27]])for(const x of [x0,x0+1]){T(x,z,'%');S(x,z-1,'<',0);S(x,z+1,'<',1)}  // mesas pra 4
+ for(let z=24;z<=27;z++){T(33,z,'%');S(32,z,'$',3)}   // balcãozinho na parede leste
+ T(32,21,'%');T(33,21,'%');T(32,22,'%');T(33,22,'%');   // cerejeira
+ for(const [x0,z] of [[14,19],[17,19],[14,25],[17,25]])for(const x of [x0,x0+1]){T(x,z,'%');S(x,z-1,'*',0);S(x,z+1,'*',1)}   // sala de chá: mesinhas baixas com almofadas
+ T(13,17,'%');T(13,28,'%');T(18,28,'%')}   // luminárias andon e bonsai
 // hall da escada secreta (sobe pro escritório)
 fill(35,17,2,15,'v');map[17][35]='9';map[17][36]='p';
 // Cinema (leste)
@@ -677,11 +688,11 @@ const floorAt=(x,y)=>{const o=MOVK.get(x+','+y);if(!o)return map[y][x];const i=m
    if(t==='n'&&(map[y-1]?.[x]==='n'||map[y][x-1]==='n'))continue;if(t==='c'&&map[y-1]?.[x]==='c')continue;
    add(k+'@'+x+','+y,k,x,y,DIR[t]??0,k==='veiculo'?t:null)}}
 
-const BLOCK='%&8;:|TWJwGVYXhCKMRQcuzlBpSDgNUZPb.LFaxyOEIHm!sijkAd0912345675()[{';
+const BLOCK='%&8;$<*:|TWJwGVYXhCKMRQcuzlBpSDgNUZPb.LFaxyOEIHm!sijkAd0912345675()[{';
 const walk=(x,y)=>x>=0&&y>=-NORTH&&x<MW&&y<MH&&(!BLOCK.includes(map[y][x])||(map[y][x]==='0'&&SECRET.open>.95));
 const inLab=(x,z)=>z>=16&&x>=4&&map[z]?.[x]!==undefined&&map[z][x]!=='.',LABY=-2.4;
 function hAt(xw,zw){const tx=Math.floor(xw),tz=Math.floor(zw);return inLab(tx,tz)?LABY:0}
-const LABELS=[{x:15.5,y:2.9,t:'Café & Cozinha'},{x:35.5,y:4.4,t:'Sala de Switches'},{x:25.5,y:7.6,t:'Escritório Central'},{x:15.8,y:14.4,t:'MOBILIDADE'},{x:6,y:9.6,t:'Área Externa · Piquenique'},{x:8,y:28.6,t:'Sinuca',h:LABY},{x:15.5,y:28.6,t:'Stand de Tiro',h:LABY},{x:44,y:29.6,t:'Cinema',h:LABY},{x:27,y:28.4,t:'Arena PvP',h:LABY},{x:44,y:39.6,t:'Sala de Custódia',h:LABY}];
+const LABELS=[{x:15.5,y:2.9,t:'Café & Cozinha'},{x:35.5,y:4.4,t:'Sala de Switches'},{x:25.5,y:7.6,t:'Escritório Central'},{x:15.8,y:14.4,t:'MOBILIDADE'},{x:6,y:9.6,t:'Área Externa · Piquenique'},{x:8,y:28.6,t:'Sinuca',h:LABY},{x:15.5,y:28.6,t:'Sala de chá',h:LABY},{x:44,y:29.6,t:'Cinema',h:LABY},{x:27,y:28.4,t:'Kissa dos Crias · Café-bar',h:LABY},{x:44,y:39.6,t:'Sala de Custódia',h:LABY}];
 
 /* ---------- estado ---------- */
 let me=store.get('vila.me',null);
@@ -1375,7 +1386,7 @@ function setupLights(){
   {let sx=0,sz=0,n=0;for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(map[y][x]==='R'||map[y][x]==='Q'){sx+=x;sz+=y;n++}if(n)LT.fix.push(pl('#bae6fd',sx/n+.5,1.8,sz/n+.5,3.5,5))}
   // subsolo: luzes próprias (só ficam ligadas quando você está lá embaixo, pra não pesar)
   LT.under=[pl('#ffd9a8',8,LABY+2.1,21.5,5,8),pl('#ffe4c4',15.5,LABY+2.1,22,4,7),pl('#fff1d6',35.5,LABY+2.1,22,3,7),pl('#fff1d6',14,LABY+2.1,30.5,3,9),pl('#fff1d6',30,LABY+2.1,30.5,3,9),
-    pl('#ffb36b',44,LABY+1.7,18.2,3,11),pl('#ffb36b',44,LABY+1.7,28.8,3,11),pl('#e8f0ff',24,LABY+2.1,21,5,9),pl('#ffd2d2',30,LABY+2.1,25,4,9),pl('#fff1d6',44,LABY+2.1,36,4,7)];LT.underOn=true;
+    pl('#ffb36b',44,LABY+1.7,18.2,3,11),pl('#ffb36b',44,LABY+1.7,28.8,3,11),pl('#ffc58a',24,LABY+1.9,21,4,9),pl('#ffc58a',30,LABY+1.9,25,4,9),pl('#fff1d6',44,LABY+2.1,36,4,7)];LT.underOn=true;
   LT.cine=[LT.under[5],LT.under[6]];
   LT.lamp=[];for(let k=0;k<5;k++)LT.lamp.push(pl('#ffcf8a',0,-50,0,0,7));LT.next=0}
 function lightsTick(now){if(!LT.dl)return;const c=U.uSun.value,n=U.uNight.value,r=U.uRain.value;
@@ -1555,8 +1566,6 @@ void main(){float n=vn(vW.xz*.35)*.6+vn(vW.xz*1.7)*.4+vn(vW.xz*7.)*.15;vec3 c=mi
   // cinema ao ar livre: varal de luzinhas
   {const P2=[[24.6,-20.4],[36.9,-20.4],[36.9,-8.6],[24.6,-8.6]];P2.forEach(([x2,z2])=>bx(x2,0,z2,.1,2.7,.1,'#5a5f6c'));
    for(let i=0;i<4;i++){const [x1,z1]=P2[i],[x2,z2]=P2[(i+1)%4],L2=Math.hypot(x2-x1,z2-z1),n2=Math.floor(L2/.8);for(let k=1;k<n2;k++){const f2=k/n2,sag=Math.sin(f2*Math.PI)*.35;bx(x1+(x2-x1)*f2,2.5-sag,z1+(z2-z1)*f2,.09,.09,.09,['#ffe9a8','#ffcb3d','#ff9e7a'][k%3],{e:1})}}}
-  // stand de tiro: parede de contenção no fundo
-  YO=LABY;bx(15.5,0,26.8,6,1.4,.3,'#2b2d36');for(let x2=13.5;x2<19;x2+=1)bx(x2,1.2,26.6,.5,.06,.05,'#ff3b30',{e:.6});YO=0;
   // lab: letreiro neon e iluminação
   bx(4.53,LABY+.95,24,.02,.05,2.6,'#3df0ff',{e:1});bx(4.53,LABY+1.25,24,.02,.05,2.6,'#ff3df0',{e:1});
 
@@ -1748,7 +1757,7 @@ void main(){vec2 xz=uCen.xz+mod(aSeed.xy-uCen.xz+16.,32.)-16.;float y=uCen.y-1.5
   const mb=tagFor('mural');mb.classList.add('badge');mb._w=[5.9,1.75,1.2];
 }
 
-const SEATY={h:.33,u:.36,c:.4,g:.36,b:.3,j:.3,k:.2,i:.4,'7':.3},CS=1.3;
+const SEATY={h:.33,u:.36,c:.4,g:.36,b:.3,j:.3,k:.2,i:.4,'7':.3,$:.88,'<':.36,'*':.06},CS=1.3;
 const KKSIT=[-.42,-.1];   // KayKit: do quadril ao assento (sentado / deitado)
 function place(key,x,z,d,moving,look,petx,petz,name,sayT,isMe,sit,cup,now,ex={}){
   const e=entFor(key,look);const c=e.cp;const onSc=!!ex.sc&&!sit;const vh=ex.vh|0;e.scg.visible=onSc&&vh===0;e.skg.visible=onSc&&vh===1;e.hvg.visible=onSc&&vh===2;e.patg.forEach(g=>g.visible=onSc&&vh===3);c.body.rotation.z=0;
@@ -1767,8 +1776,8 @@ function place(key,x,z,d,moving,look,petx,petz,name,sayT,isMe,sit,cup,now,ex={})
     c.legL.rotation.x=sw;c.legR.rotation.x=-sw;c.armL.rotation.x=-sw*.8;c.armR.rotation.x=cup?-1.15:sw*.8;}c.head.rotation.y=moving?0:Math.sin(now/2200)*.12;
   }
   c.body.position.y=moving||sit?0:Math.sin(now/600)*.006;
-  if(e.kk&&e.kk.ready){const mo=sit?MOVK.get(Math.round(x)+','+Math.round(z)):null;if(sit)e.ch.position.y=(mo?.sy??SEATY[sit])+KKSIT[sit==='k'?1:0]+(inLab(Math.round(x),Math.round(z))?cineRiser(Math.round(x),Math.round(z)):0);
-    if(mo&&mo.k==='lib'&&sit==='k'){const v=mo.r>1,w=v?mo.sz[1]:mo.sz[0],h=v?mo.sz[0]:mo.sz[1];e.ch.position.x=mo.x+w/2+(v?(mo.r===2?.45:-.45):0);e.ch.position.z=mo.y+h/2+(v?0:(mo.r===0?-.45:.45))}else if(!onSc)e.ch.position.y=0}
+  if(e.kk&&e.kk.ready){const mo=sit?MOVK.get(Math.round(x)+','+Math.round(z)):null;if(sit)e.ch.position.y=(mo?.sy??SEATY[sit])+KKSIT[sit==='k'||sit==='*'?1:0]+(inLab(Math.round(x),Math.round(z))?cineRiser(Math.round(x),Math.round(z)):0);
+    if(mo&&mo.k==='lib'&&sit==='k'){const v=mo.r>1,w=v?mo.sz[1]:mo.sz[0],h=v?mo.sz[0]:mo.sz[1];e.ch.position.x=mo.x+w/2+(v?(mo.r===2?.45:-.45):0);e.ch.position.z=mo.y+h/2+(v?0:(mo.r===0?-.45:.45))}else if(!onSc){const rx=Math.round(x),rz=Math.round(z);e.ch.position.y=sit?(({$:.27,'*':.04})[sit]||0)+(inLab(rx,rz)?cineRiser(rx,rz):0):0}}
   e.kkS={sit,moving:!!moving&&!sit,sc:onSc,vh,cup,gun:-1,dead:!!ex.dead,em:ex.em||null};
   const isPop=cup===2;c.pop.visible=isPop;c.cup.visible=!!cup&&!isPop;if(cup){c.cup.position.set(.205+0,.58-.26,.0);c.cup.rotation.x=0}
   // copo preso na mão: segue o braço direito
@@ -1825,7 +1834,7 @@ function render3d(now){
   fpK+=((fp&&!muralAnim&&tvZoom<.01?1:0)-fpK)*Math.min(1,a*2.5);
   const m4=ents.get('me');if(m4&&(fpK>.5||mini==='range')&&!muralAnim)m4.ch.visible=false;
   if(fpK>.001){fpYaw=angTo(fpYaw,fpYawT,Math.min(1,a*4));
-    const sitT2=P1.sit&&P1.t>=1,bob=P1.fpMoving&&!P1.sc?Math.sin(now/95)*.025:0,ey=(sitT2?(inCinema()?1.05+cineRiser(px,py):.8):P1.sc?(P1.veh===0?1.12:1.06):.98)+bob+hAt(px+.5,py+.5),ex=px+.5+Math.sin(fpYaw)*.12,ez=py+.5+Math.cos(fpYaw)*.12;
+    const sitT2=P1.sit&&P1.t>=1,bob=P1.fpMoving&&!P1.sc?Math.sin(now/95)*.025:0,ey=(sitT2?(inCinema()?1.05+cineRiser(px,py):({$:1.22,'*':.62})[map[Math.round(py)]?.[Math.round(px)]]??.8):P1.sc?(P1.veh===0?1.12:1.06):.98)+bob+hAt(px+.5,py+.5),ex=px+.5+Math.sin(fpYaw)*.12,ez=py+.5+Math.cos(fpYaw)*.12;
     const fx=ex+Math.sin(fpYaw),fz=ez+Math.cos(fpYaw),fy=ey+fpPitch;const k=fpK*fpK*(3-2*fpK);
     cx0+=(ex-cx0)*k;cy0+=(ey-cy0)*k;cz0+=(ez-cz0)*k;lx+=(fx-lx)*k;ly+=(fy-ly)*k;lz+=(fz-lz)*k}
   else{fpYaw=YAW[P1.d];}
@@ -1871,7 +1880,7 @@ function sitOn(f){
   if([...others.values()].some(o=>o.n&&o.s&&o.tx===f.x&&o.ty===f.y)){say2('Esse lugar já está ocupado.');return}
   P1.sit={x:P1.x,y:P1.y};
   if(t==='h'){const mo=MOVK.get(f.x+','+f.y);P1.d=mo?mo.r:map[f.y+1]?.[f.x]==='X'?0:1}else if(t==='c'||t==='g')P1.d=2;
-  if(t==='b')P1.d=0;else if(t==='j'||t==='k'||t==='7')P1.d=1;else if(t==='i')P1.d=3;
+  if(t==='b')P1.d=0;else if(t==='j'||t==='k'||t==='7')P1.d=1;else if(t==='i')P1.d=3;else if(CAFE_SEAT[f.x+','+f.y]!=null)P1.d=CAFE_SEAT[f.x+','+f.y];
   {const mo=MOVK.get(f.x+','+f.y);if(mo&&'cbik'.includes(t))P1.d=mo.r}
   P1.fx=P1.x;P1.fy=P1.y;P1.x=f.x;P1.y=f.y;P1.t=0;if(fp){fpYawT=YAW[P1.d];P1.cx=P1.x+.5;P1.cz=P1.y+.5}pub();setTimeout(updSeatBar,STEP+30);
 }
@@ -2031,8 +2040,9 @@ function interact(){
   const o=[...others.values()].find(o=>o.n&&Math.round(o.tx)===f.x&&Math.round(o.ty)===f.y);
   if(o&&o.sh){const id=[...others.entries()].find(([k,v])=>v===o)?.[0];if(id&&shareList[id]){openWatch(id);return}}
   if(o){const id2=[...others.entries()].find(([k,v])=>v===o)?.[0];if(id2){cvOpen(id2);return}say2(`${o.n} está com ${['o gato','o cachorro','o jabuti'][o.p]}${o.pn?' '+o.pn:''}${o.cup?' e um café na mão':''}${o.sc?', de patinete':''}. Puxe assunto pelo chat!`);return}
+  if(window.cwCafeAct&&cwCafeAct(f.x,f.y))return;
   if(P1.sit){standUp();return}
-  if('hucgbjki7'.includes(t)&&t){sitOn(f);return}
+  if('hucgbjki7$<*'.includes(t)&&t){sitOn(f);return}
   if(t==='I'){P1.cup=performance.now()+120000;P1.cupK=2;pub();speak('pegou pipoca',true);say2('Saiu um balde de pipoca quentinha! Bom proveito no filme.');return}
   if(t==='O'){openCine('livre');return}if(t==='!'||t==='H'){openCine('cine');return}
   if(t==='m'){say2('Você apertou o botão e caiu um guaraná geladinho. Ahhh.');return}
@@ -2086,6 +2096,7 @@ addEventListener('keydown',e=>{
   if(fp&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();fpKeys.add(e.code);return}
   if(e.key in KEYS){e.preventDefault();const d=KEYS[e.key];if(!held.includes(d))held.push(d)}
   else if(e.key==='v'||e.key==='V'){toggleFP()}
+  else if(e.key==='p'||e.key==='P'){pvpSwitch()}
   else if(PV.on&&e.key.length===1&&'123'.includes(e.key)){PV.gun=+e.key-1;PV.ammo=PVG[PV.gun].mag;PV.reload=0;pvpUI()}
   else if(PV.on&&(e.key==='r'||e.key==='R')){pvpReload()}
   else if(e.key==='t'||e.key==='T'){toggleScooter()}
@@ -2121,10 +2132,10 @@ function toggleScooter(){if(P1.sit)return;if(UNDER()){say2('Na área secreta nã
 // PvP: clicar atira (de cima mira no mouse; na 1ª pessoa, no centro)
 function pvpAimFrom(e){const r=cv.getBoundingClientRect(),n={x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1)};const o=myPos(),rc=new THREE.Raycaster();rc.setFromCamera(n,cam);
   const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-(hAt(o.x,o.z)+.75)),pt=new THREE.Vector3();if(rc.ray.intersectPlane(pl,pt))PV.aim=Math.atan2(pt.x-o.x,pt.z-o.z)}
-cv.addEventListener('pointerdown',e=>{if(!PV.on||mini||e.button!==0)return;if(fp){if(document.pointerLockElement===cv){PV.down=true;pvpFire(performance.now())}return}pvpAimFrom(e);PV.down=true;pvpFire(performance.now())});
+cv.addEventListener('pointerdown',e=>{if(!PV.on||mini||e.button!==0)return;if(fp){if(document.pointerLockElement===cv||e.pointerType==='touch'){PV.down=true;pvpFire(performance.now())}return}pvpAimFrom(e);PV.down=true;pvpFire(performance.now())});
 cv.addEventListener('pointermove',e=>{if(PV.on&&!fp&&!mini)pvpAimFrom(e)});
 addEventListener('pointerup',()=>{PV.down=false});
-$('#pvpBtn').addEventListener('click',e=>{e.currentTarget.blur();say2('O PvP só funciona dentro da Arena PvP, no subsolo. Ele liga sozinho quando você entra lá.')});setTimeout(pvpUI,0);
+$('#pvpBtn').addEventListener('click',e=>{e.currentTarget.blur();pvpSwitch()});$('#pvpChip').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.blur();pvpSwitch()});setTimeout(pvpUI,0);
 const endDrag=()=>{fpDrag=null};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
 
 /* ---------- personagem ---------- */
@@ -2591,8 +2602,9 @@ function initVM(){VM=new THREE.Group();VM.userData.models=[0,1,2].map(i=>{const 
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(.13,.13),new THREE.MeshBasicMaterial({color:'#ffd54a',transparent:true,opacity:.9,depthWrite:false,fog:false}));VM.add(fl);VM.userData.fl=fl;
   VM.traverse(o=>{if(o.material){o.renderOrder=5}});VM.visible=false;scene.add(VM)}
 function vmShow(i){VM.userData.models.forEach((m,k)=>m.visible=k===i);VM.userData.fl.position.set(0,i===0?.035:.045,GUN_MODELS[i].tip-.03);VM.userData.gun=i}
-// na Arena, a arma na mão vira besta do KayKit (pistola: besta pequena; fuzil e escopeta: besta grande)
-if(window.KKR)KKR.ready.then(()=>{const go=()=>{if(!VM)return setTimeout(go,500);VM.userData.kb=[0,1,2].map(i=>{const it=KKR.item(i===0?'besta1':'besta2');if(!it)return null;const g=new THREE.Group();it.rotation.y=Math.PI;it.scale.setScalar(i===0?.26:.24);it.position.set(0,-.02,i===0?.05:.02);g.add(it);g.visible=false;VM.add(g);return g})};go()}).catch(()=>{});
+// arma na 1ª pessoa no PvP: blasters do Kenney Blaster Kit (pistola: blaster; fuzil: repetidora; escopeta: repetidora laranja)
+if(window.KKR)KKR.ready.then(()=>{const go=()=>{if(!VM)return setTimeout(go,500);VM.userData.kb=[0,1,2].map(i=>{const it=KKR.arma&&KKR.arma(i);if(!it)return null;it.traverse(m=>{if(m.isMesh){m.castShadow=false;m.frustumCulled=false;m.renderOrder=5}});
+  const g=new THREE.Group();it.rotation.y=Math.PI/2;const b0=new THREE.Box3().setFromObject(it),sz=b0.getSize(new THREE.Vector3());it.scale.multiplyScalar((i===0?.28:.36)/Math.max(sz.x,sz.y,sz.z));it.updateMatrixWorld(true);const b1=new THREE.Box3().setFromObject(it),c1=b1.getCenter(new THREE.Vector3());it.position.sub(c1);it.position.z-=i===0?.04:.1;it.position.y+=.02;g.add(it);g.visible=false;VM.add(g);return g})};go()}).catch(()=>{});
 function placeVM(now){if(!VM)return;let i=-1,kick=0,flash=0;
   if(mini==='range'){i=RG.gun;kick=RG.kick;flash=RG.flash}else if(PV.on&&fpK>.5&&!mini&&!PV.dead){i=PV.gun;kick=PV.kick;flash=PV.flash}
   VM.visible=i>=0;if(i<0)return;if(VM.userData.gun!==i)vmShow(i);{const kb=VM.userData.kb,arena=mini!=='range'&&kb&&kb[i];VM.userData.models.forEach((m,k)=>m.visible=!arena&&k===i);if(kb)kb.forEach((g,k)=>{if(g)g.visible=!!arena&&k===i})}
@@ -2601,15 +2613,16 @@ function placeVM(now){if(!VM)return;let i=-1,kick=0,flash=0;
   VM.userData.fl.visible=now-flash<55}
 
 /* =================== PvP =================== */
-const PVG=[{n:'Besta leve',mag:12,cd:220,dmg:22,pel:1,spread:.03,range:18,snd:'pistol',auto:false},{n:'Besta rápida',mag:30,cd:110,dmg:13,pel:1,spread:.045,range:24,snd:'rifle',auto:true},{n:'Besta de dispersão',mag:6,cd:800,dmg:11,pel:8,spread:.16,range:10,snd:'shotgun',auto:false}];
-const PV={on:store.get('cw.pvp',false),hp:100,gun:0,ammo:12,reload:0,last:0,dead:0,inv:0,kills:0,deaths:0,kf:null,fx:null,kick:0,flash:0,down:false,aim:0,seenHits:new Set(),seenFx:new Map(),seenKf:new Map(),hitT:0};
+const PVG=[{n:'Blaster',mag:12,cd:220,dmg:22,pel:1,spread:.03,range:18,snd:'pistol',auto:false},{n:'Repetidora',mag:30,cd:110,dmg:13,pel:1,spread:.045,range:24,snd:'rifle',auto:true},{n:'Escopeta de plasma',mag:6,cd:800,dmg:11,pel:8,spread:.16,range:10,snd:'shotgun',auto:false}];
+const PV={on:false,hp:100,gun:0,ammo:12,reload:0,last:0,dead:0,inv:0,kills:0,deaths:0,kf:null,fx:null,kick:0,flash:0,down:false,aim:0,seenHits:new Set(),seenFx:new Map(),seenKf:new Map(),hitT:0};
 PV.ammo=PVG[PV.gun].mag;
 const WALLSET='WJVYGNUZ|w';
-function pvpUI(){const b=$('#pvpBtn');b.classList.toggle('on',PV.on);b.textContent=PV.on?'PvP ligado':'PvP';
+function pvpUI(){const b=$('#pvpBtn');b.classList.toggle('on',PV.on);b.textContent=PV.on?'PvP ligado':'PvP';const ch=$('#pvpChip');if(ch){ch.classList.toggle('on',PV.on);ch.textContent=PV.on?'⚔️ PvP: Ligado (P)':'⚔️ PvP: Desligado (P)';ch.setAttribute('aria-pressed',PV.on?'true':'false')}
   $('#pvpHud').classList.toggle('on',PV.on);document.getElementById('stage').classList.toggle('pvp',PV.on);
   const g=PVG[PV.gun];$('#pvpHp i').style.width=Math.max(0,PV.hp)+'%';$('#pvpHp i').style.background=PV.hp>60?'#5be07a':PV.hp>30?'#ffcb3d':'#ff3b30';
   $('#pvpTxt').textContent=`${Math.max(0,Math.ceil(PV.hp))} HP · ${g.n} ${PV.reload?'recarregando…':PV.ammo+'/'+g.mag} · Abates ${PV.kills} · Quedas ${PV.deaths}`}
-function pvpToggle(){PV.on=!PV.on;store.set('cw.pvp',PV.on);PV.hp=100;PV.dead=0;PV.inv=performance.now()+2000;pvpUI();pub()}
+function pvpToggle(){PV.on=!PV.on;store.set('cw.pvp',PV.on);PV.hp=100;PV.dead=0;PV.inv=performance.now()+2000;if(!PV.on){PV.down=false;$('#dead').classList.remove('on')}pvpUI();pub()}
+function pvpSwitch(){if(PV.dead)return;pvpToggle();addMsg('',null,PV.on?'PvP ligado: só quem também ligou pode te acertar. Clique ou toque na tela pra atirar (na 1ª pessoa, no centro da mira), 1/2/3 trocam de arma, R recarrega, P desliga.':'PvP desligado: ninguém te acerta e você não atira.',true)}
 function myPos(){return fp?{x:P1.cx,z:P1.cz}:{x:P1.fx+(P1.x-P1.fx)*P1.t+.5,z:P1.fy+(P1.y-P1.fy)*P1.t+.5}}
 function wallBetween(ax,az,bx,bz){const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);for(let d=.3;d<L;d+=.15){const t=map[Math.floor(az+dz*d/L)]?.[Math.floor(ax+dx*d/L)];if(t&&WALLSET.includes(t))return true}return false}
 function pvpFire(now){if(!PV.on||PV.dead||busy||dlgOpen||mini||document.querySelector('.ov.on'))return;const g=PVG[PV.gun];
@@ -2624,7 +2637,7 @@ function pvpFire(now){if(!PV.on||PV.dead||busy||dlgOpen||mini||document.querySel
     const L=best?bt:tEnd;if(k===0){endX=o.x+dx*L;endZ=o.z+dz*L}
     if(best){const fall=1-.45*Math.min(1,bt/g.range);dmgTo.set(best,(dmgTo.get(best)||0)+g.dmg*fall)}}
   PV.fx={i:Math.random().toString(36).slice(2,8),a:[+o.x.toFixed(2),+o.z.toFixed(2),+(hy+.75).toFixed(2)],b:[+endX.toFixed(2),+endZ.toFixed(2),+(hy+.75).toFixed(2)],w:PV.gun};
-  tracer(PV.fx.a,PV.fx.b);pub();
+  tracer(PV.fx.a,PV.fx.b,PV.gun);pub();
   for(const [victim,d] of dmgTo){const dd=Math.min(120,Math.round(d));if(db)db.doc('hits/'+victim+'/'+Math.random().toString(36).slice(2,10)).set({from:window.cwUid||'',fn:(me?.n||'Alguém').slice(0,16),d:dd,w:PV.gun,at:Date.now()}).catch(()=>{});PV.hitT=now}
   if(PV.ammo<=0)setTimeout(pvpReload,250);pvpUI()}
 function pvpReload(){const g=PVG[PV.gun];if(PV.reload||PV.ammo===g.mag)return;PV.reload=performance.now()+1400;sfx('reload');pvpUI()}
@@ -2637,14 +2650,14 @@ function pvpOnHits(docs){if(!PV.on)return;for(const d of docs){if(PV.seenHits.ha
       speak(`foi abatido por ${PV.kf.byn} (${wn})`,true);$('#deadTxt').textContent=`Você foi abatido por ${PV.kf.byn}. Voltando em 3 segundos…`;$('#dead').classList.add('on');if(P1.sit)standUp()}
     pvpUI();pub()}}
 function pvpRespawn(){PV.dead=0;PV.hp=100;PV.inv=performance.now()+2500;PV.ammo=PVG[PV.gun].mag;PV.reload=0;$('#dead').classList.remove('on');
-  const SP=[[21,19],[32,18],[21,28],[32,28],[26,18],[27,28]].filter(([x,y])=>walk(x,y));const q=SP[Math.random()*SP.length|0]||[spawn.x,spawn.y];
+  const SP=(inLab(P1.x,P1.y)?[[HUB.x,HUB.y],[HUB.x,HUB.y+2],[HUB.x+1,HUB.y+4],[26,31],[16,31]]:[[spawn.x,spawn.y],[23,13],[25,13],[20,12]]).filter(([x,y])=>walk(x,y));const q=SP[Math.random()*SP.length|0]||[spawn.x,spawn.y];
   P1.sit=null;P1.x=P1.fx=q[0];P1.y=P1.fy=q[1];P1.t=1;P1.cx=q[0]+.5;P1.cz=q[1]+.5;PET.init=false;pvpUI();pub()}
 // riscos dos tiros
-const TRC=[];function tracer(a,b){if(!scene)return;let t=TRC.find(t=>!t.m.visible);if(!t){const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#ffe08a',transparent:true,opacity:.85,fog:false}));scene.add(m);t={m,t:0};TRC.push(t)}
-  const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||.01;t.m.position.set((a[0]+b[0])/2,a[2],(a[1]+b[1])/2);t.m.scale.set(.025,.025,L);t.m.rotation.set(0,Math.atan2(dx,dz),0);t.m.visible=true;t.t=performance.now()}
+const TRC=[],TRC_C=['#7df9ff','#ffe08a','#ff8a3d'];function tracer(a,b,w){if(!scene)return;let t=TRC.find(t=>!t.m.visible);if(!t){const m=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:'#ffe08a',transparent:true,opacity:.85,fog:false}));scene.add(m);t={m,t:0};TRC.push(t)}
+  const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||.01;t.m.position.set((a[0]+b[0])/2,a[2],(a[1]+b[1])/2);t.m.scale.set(.025,.025,L);t.m.rotation.set(0,Math.atan2(dx,dz),0);t.m.material.color.set(TRC_C[w]||TRC_C[1]);t.m.visible=true;t.t=performance.now()}
 function pvpPeer(key,o,pr){o.pv=pr.pv===1;o.hp=typeof pr.hp==='number'?Math.max(0,Math.min(100,pr.hp)):100;o.w=[0,1,2].includes(pr.w)?pr.w:0;
   const fx=pr.fx;if(!PV.seenFx.has(key))PV.seenFx.set(key,fx&&fx.i||'');else if(fx&&typeof fx.i==='string'&&Array.isArray(fx.a)&&Array.isArray(fx.b)&&PV.seenFx.get(key)!==fx.i){const first=false;PV.seenFx.set(key,fx.i);
-    if(!first){const a=fx.a.map(Number),b=fx.b.map(Number);if(a.every(isFinite)&&b.every(isFinite)){tracer(a,b);const m=myPos(),d=Math.hypot(a[0]-m.x,a[1]-m.z);if(d<22)sfx(PVG[fx.w]?.snd||'pistol',Math.max(.08,1-d/22))}}}
+    if(!first){const a=fx.a.map(Number),b=fx.b.map(Number);if(a.every(isFinite)&&b.every(isFinite)){tracer(a,b,fx.w);const m=myPos(),d=Math.hypot(a[0]-m.x,a[1]-m.z);if(d<22)sfx(PVG[fx.w]?.snd||'pistol',Math.max(.08,1-d/22))}}}
   const kf=pr.kf;if(!PV.seenKf.has(key))PV.seenKf.set(key,kf&&kf.i||'');else if(kf&&typeof kf.i==='string'&&PV.seenKf.get(key)!==kf.i){const first=false;PV.seenKf.set(key,kf.i);
     if(!first&&kf.by===window.cwUid){PV.kills++;pvpUI();say2(`Você abateu ${o.n||'alguém'}!`)}}}
 function pvpTick(now,dt){
@@ -3087,13 +3100,12 @@ function fadeDo(fn,msg){let o=document.getElementById('cwFade');if(!o){o=documen
 var SECM,FPAUTO,scoreCv,scoreTex,clockCv,clockTex;
 function secretToggle(){if(SECRET.open>.05&&SECRET.t>0){say2('A passagem já está aberta. Entra na escada atrás da estante.');return}
   SECRET.t=performance.now()+9000;speak('puxou um livro da estante… 👀',true)}
-function descend(){fadeDo(()=>{tpTo(HUB.x,HUB.y,0);if(!fp){FPAUTO=true;toggleFP()}addMsg('',null,'Você desceu pela passagem secreta. Aqui embaixo: Sinuca & Stand de Tiro, Cinema e Arena PvP.',true)},'Descendo pela passagem secreta…')}
+function descend(){fadeDo(()=>{tpTo(HUB.x,HUB.y,0);if(!fp){FPAUTO=true;toggleFP()}addMsg('',null,'Você desceu pela passagem secreta. Aqui embaixo: Sinuca, Sala de chá, o café-bar japonês Kissa dos Crias e o Cinema.',true)},'Descendo pela passagem secreta…')}
 function ascend(){fadeDo(()=>{tpTo(SECRET.x-1,SECRET.y,2);SECRET.t=0;SECRET.open=0},'Voltando pro Escritório…')}
 function pickVehicle(t){const i=VEH.findIndex(v=>v.k===t);if(i<0)return;const v=VEH[i];P1.veh=i;store.set('cw.veh',i);P1.sc=false;pub();
   say2(v.n+' escolhido! '+v.d+' Aperte T pra subir e descer (fora da área secreta).')}
 function inArena(x,y){return x>=20&&x<=33&&y>=17&&y<=28&&inLab(x,y)}
-// PvP só existe dentro da Arena: liga ao entrar, desliga ao sair (inclusive se veio ligado do armazenamento)
-let arenaBoot=true;setInterval(()=>{if(!me)return;const a=inArena(P1.x,P1.y);if(arenaBoot){arenaBoot=false;if(!a&&PV.on){pvpToggle();return}}if(a&&!PV.on){pvpToggle();addMsg('',null,'Você entrou na Arena PvP: PvP ligado. Clique pra atirar (na 1ª pessoa, no centro da mira), 1/2/3 trocam de arma, R recarrega.',true)}else if(!a&&PV.on){pvpToggle();addMsg('',null,'Saiu da Arena: PvP desligado.',true)}},300);
+// PvP: cada um liga ou desliga o seu (botão ⚔️ na tela ou tecla P). Só quem está com PvP ligado atira e leva tiro.
 function equipBlaster(){if(!PV.on)pvpToggle();PV.gun=(PV.gun+1)%GUNS.length;PV.ammo=GUNS[PV.gun].mag;say2('Blaster equipado: '+GUNS[PV.gun].n+'. Time '+(teamOf(window.cwUid)?'Vermelho':'Azul')+'. Clique pra atirar, R recarrega.')}
 function teamOf(uid){let h=0;for(const ch of String(uid||''))h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)%2}
 function extraInteract(t,f){
@@ -3127,7 +3139,7 @@ function initSecretWorld(){
    const am=new THREE.MeshBasicMaterial({map:at,toneMapped:false});
    for(let y=-NORTH;y<MH;y++)for(let x=0;x<MW;x++)if(map[y][x]==='{'&&!MOVK.has(x+','+y))for(const sd of [1,-1]){const pl2=new THREE.Mesh(new THREE.PlaneGeometry(.74,1.3),am);pl2.position.set(x+.5,1.24,y+.5+sd*.095);if(sd<0)pl2.rotation.y=Math.PI;scene.add(pl2)}}
   // placar da arena (Azul x Vermelho)
-  [scoreCv,scoreTex]=mk(512,128,()=>{});const sb=new THREE.Mesh(new THREE.PlaneGeometry(3,.75),new THREE.MeshBasicMaterial({map:scoreTex,toneMapped:false}));sb.position.set(27,LABY+1.9,17.03);scene.add(sb);
+  [scoreCv,scoreTex]=mk(512,128,()=>{});const sb=new THREE.Mesh(new THREE.PlaneGeometry(3,.75),new THREE.MeshBasicMaterial({map:scoreTex,toneMapped:false}));sb.position.set(27,LABY+1.9,17.03);sb.visible=false;scene.add(sb);
   // relógio de contagem da custódia + cartazes
   [clockCv,clockTex]=mk(256,128,()=>{});const ck=new THREE.Mesh(new THREE.PlaneGeometry(.9,.45),new THREE.MeshBasicMaterial({map:clockTex,toneMapped:false}));ck.position.set(44,LABY+1.7,39.98);ck.rotation.y=Math.PI;scene.add(ck);
   const poster=(txt,x,col)=>{const [,pt]=mk(256,320,(g2,w,h)=>{g2.fillStyle=col;g2.fillRect(0,0,w,h);g2.fillStyle='#fff';g2.font='800 30px Nunito,system-ui,sans-serif';g2.textAlign='center';txt.split('|').forEach((l,i)=>g2.fillText(l,w/2,90+i*42))});
@@ -3162,10 +3174,11 @@ window.cwFPLock=()=>UNDER();
 window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return undefined}},set:(_,k,v)=>{window.__cwv=v;try{eval(String(k)+'=window.__cwv')}catch(e){}return true}});
 }
 </script>
-<script src="js/menu.js?v=45"></script>
+<script src="js/menu.js?v=46"></script>
 <script src="js/tags.js?v=42"></script>
 <script src="js/rack.js?v=42"></script>
 <script src="js/decor.js?v=46"></script>
-<script src="js/cinema.js?v=2"></script>
+<script src="js/cinema.js?v=3"></script>
+<script src="js/cafe.js?v=1"></script>
 </body>
 </html>
