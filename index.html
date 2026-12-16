@@ -79,6 +79,9 @@ main.nochat aside{display:none}
 .tvbar span{opacity:.85}
 .tg{position:absolute;left:0;top:0;will-change:transform}
 .tags.fp .tg.lbl{display:none}
+.upd{position:absolute;left:50%;bottom:54px;transform:translateX(-50%);display:none;align-items:center;gap:10px;background:#1b1b22ee;color:#fff;border:2px solid var(--sun);border-radius:12px;padding:8px 10px 8px 14px;font:600 14px var(--px);z-index:6}
+.upd.on{display:flex}
+.upd button{background:var(--sun);color:#1b1b22;border:0;border-radius:8px;font:700 14px var(--px);padding:8px 12px}
 @media (max-width:1280px){header h1{font-size:20px}}
 .tg>div{position:absolute;left:0;transform:translate(-50%,-100%);white-space:nowrap;font:600 13px/1 var(--px)}
 .tg .nm{background:#000000aa;color:#fff;padding:4px 7px;border-radius:5px}
@@ -106,6 +109,7 @@ main.nochat aside{display:none}
   <div class="seatbar" id="seatbar"><span id="seatTxt">Notebook da mesa</span><button id="shareBtn">Compartilhar minha tela</button><button id="csSeatBtn" hidden>Jogar CS 1.6</button></div>
   <div class="tvbar" id="tvbar" aria-label="Som da TV"><b>TV</b><button id="tvMute">Mudo</button><input type="range" id="tvVol" min="0" max="100" aria-label="Volume da TV"><button id="tvNear">Assistir de perto</button><span id="tvNote"></span><button id="tvTap" class="hot" hidden>Ativar som</button></div>
   <div class="vbar" id="vbar" aria-label="Voz"><span class="me" id="vMe"></span><span id="vTxt">Voz ligada</span><button id="vMute">Mutar (M)</button><label><small>Volume</small> <input type="range" id="vVol" min="0" max="150" aria-label="Volume da voz"></label><button id="vLeave">Sair da voz</button></div>
+  <div class="upd" id="upd" role="status"><span>Saiu uma versão nova do coworking.</span><button id="updBtn">Atualizar agora</button></div>
   <div class="hint">Setas/WASD andam · E interage · Enter conversa · V visão · T patinete · M muta a voz · Roda do mouse ou +/− dão zoom</div>
   <div class="pad" id="pad">
     <span></span><button data-d="1" aria-label="Cima">▲</button><span></span>
@@ -400,8 +404,8 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=15"></script>
-<script src="coworking-net.js?v=15"></script>
+<script src="firebase-config.js?v=16"></script>
+<script src="coworking-net.js?v=16"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -956,7 +960,7 @@ const cv=$('#cv'),stage=$('#stage'),tagsEl=$('#tags');
 let R=null,scene,cam,rt,postS,postC,postM,zoom=1.15;
 const camT={x:20,z:15};
 // câmera de 3ª pessoa gira em lugares que ficam de lado (ex.: a sala de cinema, com a tela na parede leste)
-let camYaw=0,fpFov=store.get('cw.fpFov',72);
+let camYaw=0;const FP_FOV=72;let fpFov=Math.min(FP_FOV,store.get('cw.fpFov',FP_FOV));
 function zoneYaw(x,z){if(x>=29.5&&x<=37&&z>=.5&&z<=15)return -Math.PI/2;return 0}
 function camDir(d){if(fp)return d;const cy=zoneYaw(P1.x+.5,P1.y+.5);if(!cy)return d;
   const f=[-Math.sin(cy),-Math.cos(cy)],r=[Math.cos(cy),-Math.sin(cy)];const v=d===1?f:d===0?[-f[0],-f[1]]:d===3?r:[-r[0],-r[1]];
@@ -1451,7 +1455,7 @@ function interact(){
 }
 
 /* ---------- teclado / toque ---------- */
-function zoomBy(dir){if(fp){fpFov=Math.max(35,Math.min(95,fpFov+dir*5));store.set('cw.fpFov',fpFov)}else zoom=Math.max(.6,Math.min(2.2,zoom*(dir>0?1.08:.92)))}
+function zoomBy(dir){if(fp){fpFov=Math.max(28,Math.min(FP_FOV,fpFov+dir*6));store.set('cw.fpFov',fpFov)}else zoom=Math.max(.6,Math.min(2.2,zoom*(dir>0?1.08:.92)))}
 const KEYS={ArrowDown:0,s:0,S:0,ArrowUp:1,w:1,W:1,ArrowLeft:2,a:2,A:2,ArrowRight:3,d:3,D:3};
 addEventListener('keydown',e=>{
   if(document.querySelector('.ov.on')){if(e.key==='Escape'){if($('#muralOv').classList.contains('on')){if(!e.target.matches('textarea'))closeMural();else e.target.blur();return}if($('#tvOv').classList.contains('on')){closeTV();return}if($('#watchOv').classList.contains('on')){closeWatch();return}if($('#csOv').classList.contains('on')){closeCS();return}if($('#tv2Ov').classList.contains('on')){closeTV2();return}if($('#admOv').classList.contains('on')){closeAdm();return}if($('#cineOv').classList.contains('on')){closeCine();return}if($('#sugOv').classList.contains('on')){if(!e.target.matches('textarea'))closeSug();else e.target.blur();return}document.querySelectorAll('.ov.on').forEach(o=>{if((o.id!=='joinOv'||me)&&o.id!=='tabOv'&&o.id!=='kickOv')o.classList.remove('on')})}return}
@@ -1648,6 +1652,12 @@ $('#tvPause').addEventListener('click',()=>{if(!tv)return;if(tv.paused)tvState({
 $('#tvRestart').addEventListener('click',()=>tvState({paused:false,pos:0,start:snow()},'voltou o vídeo da TV pro começo'));
 $('#tvOff').addEventListener('click',()=>{if(!db)return;db.doc('tv/now').delete().then(()=>{renderTVPanel()}).catch(()=>tvErr('Não deu pra desligar a TV.'))});
 ['tvUrl','tvTitle'].forEach(id=>$('#'+id).addEventListener('keydown',e=>{if(e.key==='Enter')$('#tvSend').click()}));
+
+/* ---------- aviso de atualização ---------- */
+{const mine=(document.querySelector('script[src*="coworking-net.js"]')?.getAttribute('src')||'').match(/v=(\w+)/)?.[1];
+ const check=()=>fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const v=t.match(/coworking-net\.js\?v=(\w+)/)?.[1];if(mine&&v&&v!==mine)$('#upd').classList.add('on')}).catch(()=>{});
+ setTimeout(check,15000);setInterval(check,90000);
+ $('#updBtn').addEventListener('click',()=>location.replace(location.pathname+'?v='+Date.now()));}
 
 /* ---------- chat: abrir e fechar ---------- */
 var chatOff=store.get('cw.chatOff',false),unread=0;
