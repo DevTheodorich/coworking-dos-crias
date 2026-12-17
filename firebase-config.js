@@ -11,7 +11,8 @@ window.FIREBASE_CONFIG = {
   appId: "1:659581729145:web:61e0525d842aa7b80017a8"
 };
 
-// Voz: servidor TURN (opcional). Sem ele, quem está em 4G ou em rede de empresa às vezes não conecta na voz.
-// Crie uma conta grátis no Metered (Open Relay) e cole aqui o link de credenciais, algo como:
-// window.CW_TURN_URL = "https://SEU-APP.metered.live/api/v1/turn/credentials?apiKey=SUA_CHAVE";
+// Voz e tela: servidor TURN. Sem ele, quem está em 4G ou em rede de empresa às vezes não conecta.
+// 1) Crie uma conta grátis em https://dashboard.metered.ca/signup (Open Relay, 20 GB/mês grátis).
+// 2) No painel: TURN Server → Add Credential. Copie o link "API" que aparece (termina em ?apiKey=...).
+// 3) Cole entre as aspas abaixo, salve e publique. Pronto: voz e compartilhamento de tela já usam.
 window.CW_TURN_URL = "";

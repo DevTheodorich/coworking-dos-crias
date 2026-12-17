@@ -152,9 +152,23 @@
   // ---------- user ----------
   const userApi={id:async()=>me&&me.uid,isOwner:async()=>{await admCheck;return isAdmin()},canEdit:async()=>{await admCheck;return isAdmin()},can:async()=>true,me:async()=>({id:me&&me.uid,name:me&&me.displayName||''})};
 
+  // ---------- STUN/TURN compartilhado pela voz e pelo compartilhamento de tela ----------
+  // STUN acha o caminho direto entre duas pessoas. Quando a rede bloqueia (4G, rede de empresa), só um servidor TURN resolve:
+  // configure em firebase-config.js (CW_TURN_URL com o link de credenciais do Metered/Open Relay, ou CW_TURN com a lista pronta).
+  const STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
+  const ICE={iceServers:STUN.concat(Array.isArray(window.CW_TURN)?window.CW_TURN:[])};
+  let iceAt=0;
+  function loadTurn(){if(!window.CW_TURN_URL)return Promise.resolve();iceAt=Date.now();
+    return fetch(window.CW_TURN_URL).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+      .then(l=>{const ok=(Array.isArray(l)?l:[]).filter(s=>s&&(typeof s.urls==='string'||Array.isArray(s.urls)));if(ok.length)ICE.iceServers=STUN.concat(ok)})
+      .catch(e=>{console.warn('TURN: não consegui pegar as credenciais',e);iceAt=0})}
+  let iceReady=loadTurn();
+  const freshIce=()=>{if(window.CW_TURN_URL&&Date.now()-iceAt>6*3600e3)iceReady=loadTurn();return iceReady};
+  const hasTurn=()=>ICE.iceServers.some(s=>[].concat(s.urls||s.url||[]).some(u=>/^turns?:/.test(u)));
+  window.cwTurnStatus=()=>({configurado:!!(window.CW_TURN_URL||window.CW_TURN),ativo:hasTurn()});
+
   // ---------- compartilhamento de tela (WebRTC, sinalização pelo Realtime Database) ----------
   function makeShare(u,key){
-    const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]};
     const TS=firebase.database.ServerValue.TIMESTAMP;
     let stream=null,stopH=null,countH=null,shares={};const pcs=new Map(),listH=[];
     const shRef=rtdb.ref('shares/'+key),rtcRef=rtdb.ref('rtc/'+key);
@@ -177,6 +191,7 @@
     }
     async function start(meta){
       if(stream)return stream;
+      await freshIce();
       const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:24}},audio:true});
       stream=st;st.getVideoTracks()[0].addEventListener('ended',()=>stop());
       await rtcRef.remove().catch(()=>{});
@@ -215,12 +230,6 @@
   // Quem entra na voz aparece em voice/{uid}. Cada par conversa por vsig/{menorUid_maiorUid}:
   // o uid menor faz a oferta, o maior responde. O volume de cada pessoa é decidido no jogo pela distância.
   function makeVoice(u){
-    // STUN acha o caminho direto entre duas pessoas. Quando a rede bloqueia (4G, rede de empresa), só um servidor TURN resolve:
-    // configure em firebase-config.js (CW_TURN com a lista ou CW_TURN_URL com o link de credenciais do Metered/Open Relay).
-    const STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
-    let ICE={iceServers:STUN.concat(Array.isArray(window.CW_TURN)?window.CW_TURN:[])};
-    const iceReady=window.CW_TURN_URL?fetch(window.CW_TURN_URL).then(r=>r.json()).then(l=>{if(Array.isArray(l)&&l.length)ICE={iceServers:STUN.concat(l)}}).catch(e=>console.warn('TURN',e)):Promise.resolve();
-    const hasTurn=()=>ICE.iceServers.some(s=>[].concat(s.urls||s.url||[]).some(u=>/^turns?:/.test(u)));
     const TS=firebase.database.ServerValue.TIMESTAMP,me=u.uid,myRef=rtdb.ref('voice/'+me);
     let on=false,mic=null,ctx=null,vlist={},myAn=null,muted=false;const peers=new Map(),listH=[],fails={};
     const LS=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
@@ -275,7 +284,7 @@
       if(on)return{mic:!!mic};ac().resume().catch(()=>{});
       try{mic=await navigator.mediaDevices.getUserMedia(micC())}catch(e){try{mic=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e2){mic=null}}
       if(mic){const c=ac(),src=c.createMediaStreamSource(mic);myAn=c.createAnalyser();myAn.fftSize=512;src.connect(myAn)}
-      await iceReady;muted=false;on=true;myRef.onDisconnect().remove();
+      await freshIce();muted=false;on=true;myRef.onDisconnect().remove();
       await myRef.set({n:String(name||'Alguém').slice(0,32),mic:!!mic,mute:false,at:TS});sync();
       return{mic:!!mic};
     }
