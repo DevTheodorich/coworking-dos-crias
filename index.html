@@ -1865,7 +1865,7 @@ function render3d(now){
   // etiquetas HTML
   const w=stage.clientWidth,h=stage.clientHeight;
   const mb=tagEls.get('mural');if(mb){const fresh=notes.some(n=>n.at>(store.get('vila.muralSeen',0)));mb._n.textContent=notes.length?String(Math.min(9,notes.length)):'';mb.style.visibility=notes.length?'visible':'hidden';mb.classList.toggle('new',fresh)}
-  for(const t of tagEls.values()){if(!t._w)continue;if(fpK>.5&&t===tagEls.get('me')&&!(say&&now-sayAt<7000)){t.style.display='none';continue}TAGV.set(t._w[0],t._w[1],t._w[2]).project(cam);
+  const undT=UNDER();for(const t of tagEls.values()){if(!t._w)continue;if(fpK>.5&&t===tagEls.get('me')&&!(say&&now-sayAt<7000)||(t._w[1]<-.8)!==undT){t.style.display='none';continue}TAGV.set(t._w[0],t._w[1],t._w[2]).project(cam);
     if(TAGV.z>1||TAGV.x<-1.2||TAGV.x>1.2||TAGV.y<-1.2||TAGV.y>1.2){t.style.display='none';continue}
     t.style.display='';t.style.transform=`translate(${((TAGV.x+1)/2*w).toFixed(1)}px,${((1-TAGV.y)/2*h).toFixed(1)}px)`}
 }
