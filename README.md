@@ -58,10 +58,14 @@ Cada publicação grava um número de versão em `version.json`. Se o navegador 
 Clique no boneco de alguém (ou no nome na lista de online, no canto de cima) pra abrir o perfil. Lá tem **💬 Mensagem privada**, **➕ Adicionar amigo** e a rinha de pets. O botão **👥 Amigos** (embaixo de PvP e Voz) abre as conversas, a lista de amigos e os pedidos; a bolinha vermelha mostra o que tem de novo. Usa os nós `amigos`, `pedidos`, `aceitos`, `dm` e `dmi` do Realtime Database (regras em `database.rules.json`).
 
 ## Moderação: Sala de Custódia e palavrões
+- **Palavras que dão prisão sozinhas** (lista do dono): macaco, negro, neguin, negão, nordestino, paraíba, criolo, escravo/escravinho, estupro/estuprador (e estrupo/estrupador), pedófilo/pedo e Epstein, também disfarçadas com número, espaço ou letra repetida.
 - **Racismo e xenofobia dão prisão.** Ofensa racista ou xenofóbica no chat ou em mensagem privada não é enviada, e quem escreveu vai pra **Sala de Custódia** (subsolo) por 10 minutos: fica dentro da cela, sem chat, sem voz, sem PvP e sem mensagem privada. O relógio da parede mostra o tempo. A lista (`js/moderacao.js`) pega escrita disfarçada (acento, número no lugar de letra, letra repetida ou separada) e termos que também têm sentido comum (preto, baiano...) só contam junto com ofensa.
 - **Admin:** a estrela ⭐ do lado do Menu abre o painel. Lá aparecem os presos, o que escreveram, e os botões Soltar e +10 min; em "Na sala agora" dá pra prender alguém na mão. "Ir pra Sala de Custódia" teleporta o admin pra lá.
 - **Palavrões** aparecem como ★★★★. Cada um pode ligar o **Modo sem restrição** no Menu → Chat pra ver do jeito que foi escrito.
 - O Firebase também segura: preso só consegue ficar dentro da cela, não manda chat nem mensagem privada, e não consegue apagar a própria pena (nós `custodia` e `custodiaMotivo`).
+
+## Celular
+No celular o jogo ocupa a tela toda, em pé ou deitado. O chat começa fechado (botão 💬 Chat no canto de cima) e abre flutuando por cima do jogo. Pra andar tem um analógico no canto de baixo: arraste a bolinha pra direção que quer ir.
 
 ## Cinema
 Sala no estilo de cinema de verdade: paredes de cortina vermelha com pilares e arandelas, forro de placas escuro, tela grande sem moldura e 5 fileiras de poltronas grafite em degraus ocupando a sala toda (a de trás é a mais alta), com luzinha de degrau. Dentro da sala aparece o botão **Luz** (embaixo do Menu) (ou tecla **L**) com dois modos: **Ambiente** (luz quente acesa) e **Sessão** (mais escuro, mas dá pra ver a sala). Cada pessoa escolhe o seu.
