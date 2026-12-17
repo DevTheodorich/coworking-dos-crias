@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170128';
+window.CW_BUILD='202612170143';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -257,6 +257,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   main aside .send button{border-radius:999px;padding:0 16px;font:800 14px Nunito,system-ui,sans-serif}
   main:not(.nochat) .stage .hint{max-width:calc(100% - 430px)}
   body #cwChatB{left:16px;right:auto}
+  main:not(.nochat) .stage .dlg{left:412px;max-width:min(760px,calc(100% - 430px))}
   body:has(main:not(.nochat)) .embar{left:calc(50% + 200px);max-width:calc(100vw - 440px)}
 }
 </style>
@@ -460,6 +461,9 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <p>Só admins veem isso, e o Firebase só aceita essas ações vindas deles.</p>
   <label>Ir pra</label>
   <div class="admgrid"><button type="button" id="admGoCust">🔒 Ir pra Sala de Custódia (prisão)</button><button type="button" id="admGoOff">🏢 Voltar pro escritório</button></div>
+  <label>Sala de Custódia (presos)</label>
+  <div id="admCust" class="admlist"></div>
+  <p class="admtip">Ofensa racista ou xenofóbica no chat leva a pessoa presa por 10 minutos sozinha. Aqui você vê o que ela escreveu, solta antes ou aumenta a pena. Em "Na sala agora" dá pra prender alguém na mão (ofensa por voz, por exemplo).</p>
   <label>Na sala agora</label>
   <div id="admPeople" class="admlist"></div>
   <label>Administradores</label>
@@ -560,12 +564,13 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170128"></script>
+<script src="js/kaykit.js?v=202612170143"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612170128"></script>
-<script src="coworking-net.js?v=202612170128"></script>
+<script src="js/moderacao.js?v=202612170143"></script>
+<script src="firebase-config.js?v=202612170143"></script>
+<script src="coworking-net.js?v=202612170143"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -1043,6 +1048,13 @@ $('#tabBtn').addEventListener('click',()=>{if(room&&room.reclaim){room.reclaim()
 /* ---------- admin ---------- */
 let adm=null,banList={},admList={};
 function admRow(name,btns){const r=document.createElement('div');r.className='admrow';const sp=document.createElement('span');sp.textContent=name;r.append(sp);for(const [t,cls,fn] of btns){const b=document.createElement('button');b.textContent=t;if(cls)b.className=cls;b.onclick=fn;r.append(b)}return r}
+function custFree(id){const d=custDb();if(!d)return;d.ref('custodia/'+id).remove().then(()=>{d.ref('custodiaMotivo/'+id).remove().catch(()=>{});renderAdm()}).catch(()=>$('#admErr').textContent='O Firebase recusou. Publique as regras novas.')}
+function renderCust(){const box=$('#admCust');if(!box)return;box.textContent='';const d=custDb();const ids=Object.keys(CU.all).filter(k=>custLeft(k)>0);
+  if(!ids.length){const p=document.createElement('p');p.className='empty';p.textContent='Ninguém preso.';box.append(p);return}
+  for(const id of ids){const c=CU.all[id];const row=admRow(String(c.n||'Alguém')+' · faltam '+custFmt(custLeft(id))+(c.por&&c.por!=='auto'?' · preso por '+c.por:' · automático'),[
+      ['Soltar','',()=>custFree(id)],['+10 min','',()=>d&&d.ref('custodia/'+id+'/ate').set(Math.max(custNow(),c.ate)+CUST_MS).catch(()=>$('#admErr').textContent='O Firebase recusou.')]]);
+    box.append(row);const why=document.createElement('p');why.className='admtip';why.textContent='Carregando o que foi escrito…';box.append(why);
+    if(d)d.ref('custodiaMotivo/'+id).orderByChild('at').limitToLast(3).once('value').then(s2=>{const v=s2.val()||{};const ts=Object.values(v).sort((a,b)=>a.at-b.at).map(x=>'“'+x.t+'”');why.textContent=ts.length?'Escreveu: '+ts.join(' · '):'Sem mensagem registrada.'}).catch(()=>{why.textContent='Não deu pra ver a mensagem.'})}}
 function renderAdm(){
   if(!adm)return;const pe=$('#admPeople');pe.textContent='';let k=0;
   for(const [id,o] of others){if(!o.n)continue;k++;const isA=!!admList[id];
@@ -1051,7 +1063,9 @@ function renderAdm(){
       ['Banir','red',()=>adm.ban(id,o.n).then(()=>{addMsg('',null,`${o.n} foi banido por um admin`,true);renderAdm()}).catch(()=>$('#admErr').textContent=isA?'Tire o admin dessa pessoa antes de banir.':'Não deu pra banir.')]];
     if(adm.owner)bt.unshift(isA?['Tirar admin','',()=>adm.unsetAdmin(id).then(()=>addMsg('',null,`${o.n} não é mais admin`,true)).catch(()=>$('#admErr').textContent='Não deu pra tirar o admin.')]
       :['Tornar admin','',()=>adm.setAdmin(id,o.n).then(()=>addMsg('',null,`${o.n} agora é admin`,true)).catch(()=>$('#admErr').textContent='O Firebase recusou. Publique as regras novas do database.rules.json.')]);
-    pe.append(admRow(o.n+(isA?' ⭐':''),bt))}
+    if(!isA||adm.owner)bt.unshift(custLeft(id)>0?['Soltar','',()=>custFree(id)]:['Prender 10 min','',()=>custJail('Preso por admin: '+(me?.n||''),me?.n||'admin',id,o.n).then(()=>renderAdm())]);
+    pe.append(admRow(o.n+(isA?' ⭐':'')+(custLeft(id)>0?' 🔒':''),bt))}
+  renderCust();
   if(!k){const p=document.createElement('p');p.className='empty';p.textContent='Só você na sala.';pe.append(p)}
   const bl=$('#admBans');bl.textContent='';const ids=Object.keys(banList);
   for(const id of ids)bl.append(admRow(String(banList[id]&&banList[id].n||'Alguém'),[['Desbanir','',()=>adm.unban(id).catch(()=>$('#admErr').textContent='Não deu pra desbanir.')]]));
@@ -1851,7 +1865,7 @@ function place(key,x,z,d,moving,look,petx,petz,name,sayT,isMe,sit,cup,now,ex={})
   e.s1.position.set(x+.5,hb+.015,z+.5);e.s2.position.set(px,hp+.014,pz);e.s1.visible=!sit;
   {const pt2=tagFor(key+'·pet');pt2.classList.add('pettag');pt2._n.textContent=ex.pn||'';pt2._w=ex.pn?[px,.72+hp,pz]:null;if(!ex.pn)pt2.style.display='none';}
   const t=tagFor(key);t._w=[x+.5,(sit?1.35:1.45)+(onSc?.15:0)+hb,z+.5];t._n.textContent=isMe?name+' (você)':name;t._n.classList.toggle('me',!!isMe);
-  if(sayT){if(t._b.textContent!==sayT)t._b.textContent=sayT;t._b.style.display='block'}else t._b.style.display='none';
+  if(sayT){if(window.cwMod)sayT=cwMod.show(sayT);if(t._b.textContent!==sayT)t._b.textContent=sayT;t._b.style.display='block'}else t._b.style.display='none';
   return e;
 }
 const TAGV=typeof THREE!=='undefined'?new THREE.Vector3():null;
@@ -2024,7 +2038,7 @@ function pub(){if(!room||!me)return;const emS=myEm?myEm.c+'|'+(myEm.loop?1:0)+'|
 const logEl=$('#log');
 function addMsg(nick,col,text,sys){
   const d=document.createElement('div');d.className='msg'+(sys?' sys':'');
-  if(sys){d.textContent=text}else{const b=document.createElement('b');b.style.color=col;b.textContent=nick+': ';d.append(b,document.createTextNode(text));const tm=document.createElement('time');const n=new Date();tm.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');d.append(tm)}
+  if(sys){d.textContent=text}else{const b=document.createElement('b');b.style.color=col;b.textContent=nick+': ';d.append(b,document.createTextNode(window.cwMod?cwMod.show(text):text));const tm=document.createElement('time');const n=new Date();tm.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');d.append(tm)}
   const stick=logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<40;
   logEl.append(d);while(logEl.children.length>150)logEl.firstChild.remove();
   if(chatOff&&!sys){unread++;updChatBtn()}
@@ -2032,9 +2046,47 @@ function addMsg(nick,col,text,sys){
 }
 function speak(text,action){
   text=text.trim().slice(0,140);if(!text)return;
+  if(custLeft()>0){if(!action)say2('Você está na Sala de Custódia e não pode falar no chat. Faltam '+custFmt(custLeft())+'.');return}
+  if(!action&&window.cwMod&&cwMod.hate(text)){custJail(text);return}   // racismo/xenofobia: a mensagem não sai e a pessoa vai presa
   say={i:uid(),t:action?'* '+text+' *':text,a:Date.now()};sayAt=performance.now();seen.add(say.i);
   if(!action)addMsg(me?.n||'Você',COLORS[me?.c||0],say.t);pub();   // ações (* pegou o patinete *) só aparecem no balão, não no chat
 }
+/* =================== SALA DE CUSTÓDIA (prisão por racismo e xenofobia) ===================
+   custodia/<uid> {ate,n,at,por}: até quando a pessoa fica presa (todo mundo lê, pro relógio da cela)
+   custodiaMotivo/<uid>/<id> {t,at}: o que ela escreveu (só admin e a própria pessoa leem)
+   O Firebase também segura: preso só consegue se mexer dentro da cela e não manda chat nem mensagem privada. */
+const CU={all:{},off:0,was:false,warned:0},CUST_MS=10*60000;
+const custNow=()=>Date.now()+CU.off;
+function custLeft(uid){uid=uid||window.cwUid;const c=uid&&CU.all[uid];return c&&c.ate?Math.max(0,c.ate-custNow()):0}
+function custFmt(ms){const m=Math.floor(ms/60000),s2=Math.floor(ms/1000)%60;return m+':'+String(s2).padStart(2,'0')}
+window.cwCustodyLeft=()=>{let m=0;for(const k in CU.all)m=Math.max(m,custLeft(k));return m};
+const custDb=()=>window.firebase&&firebase.apps&&firebase.apps.length?firebase.database():null;
+function custJail(text,by,uid,name){const d=custDb();uid=uid||window.cwUid;if(!d||!uid)return Promise.resolve();const now=custNow(),cur=CU.all[uid];
+  const ate=Math.max(now,cur&&cur.ate||0)+CUST_MS;
+  if(uid===window.cwUid){CU.all[uid]={ate,n:me?.n||'',at:now,por:by||'auto'};custTick()}   // já prende na hora, sem esperar o Firebase
+  return d.ref('custodia/'+uid).set({ate,n:String(name||me?.n||'Alguém').slice(0,24),at:now,por:String(by||'auto').slice(0,24)})
+    .then(()=>d.ref('custodiaMotivo/'+uid).push({t:String(text||'').slice(0,200),at:now}))
+    .catch(e=>{console.warn('custodia',e)})}
+function custTick(){if(!P1||!window.cwUid)return;const left=custLeft(),inCell=P1.x>=41&&P1.x<=46&&P1.y>=37&&P1.y<=39;
+  const inp=$('#msgIn');
+  if(left>0){
+    if(!CU.was){CU.was=true;say=null;closePMenu&&closePMenu();document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));busy=false;
+      say2('🚫 Você foi levado pra Sala de Custódia por ofensa racista ou xenofóbica. Sua mensagem não chegou pra ninguém. Daqui a '+custFmt(left)+' você sai.')}
+    if(!inCell||!UNDER()){if(P1.sit)standUp();tpTo(CUST.cell.x,CUST.cell.y,0);if(!fp){FPAUTO=true;toggleFP()}pub()}
+    if(voice&&voice.isOn())voice.leave().then(updVoiceUI);
+    if(PV.on)pvpToggle();
+    if(inp){inp.disabled=true;inp.placeholder='🔒 Na Custódia · faltam '+custFmt(left)}
+  }else if(CU.was){CU.was=false;if(inp){inp.disabled=false;inp.placeholder='Fale com a galera…'}
+    fadeDo(()=>{tpTo(spawn.x,spawn.y,0);if(fp&&FPAUTO){FPAUTO=false;toggleFP()}pub()},'Saindo da Custódia…');setTimeout(()=>say2('Você saiu da Sala de Custódia. Respeito é a regra nº 1 aqui.'),900)}}
+window.cwJailed=()=>custLeft()>0;
+(function custStart(){const d=custDb();if(!d||!window.cwUid||!me){setTimeout(custStart,1000);return}
+  d.ref('.info/serverTimeOffset').on('value',s2=>{CU.off=s2.val()||0});
+  d.ref('custodia').on('value',s2=>{CU.all=s2.val()||{};custTick();if(adm&&$('#admOv').classList.contains('on'))renderAdm()},()=>{});
+  setInterval(custTick,500);
+  window.cwOnboarding&&window.cwOnboarding()})();
+// voz e PvP não ligam com a pessoa presa
+$('#voiceBtn').addEventListener('click',e=>{if(custLeft()>0){e.stopImmediatePropagation();say2('Na Sala de Custódia não dá pra usar a voz.')}},true);
+
 $('#sendF').addEventListener('submit',e=>{e.preventDefault();const i=$('#msgIn');speak(i.value);i.value=''});
 const clean=pr=>{
   const n=typeof pr.n==='string'?pr.n.slice(0,16).trim():null;if(!n)return null;
@@ -2704,7 +2756,7 @@ function pvpUI(){const b=$('#pvpBtn');b.classList.toggle('on',PV.on);b.textConte
   const g=PVG[PV.gun];$('#pvpHp i').style.width=Math.max(0,PV.hp)+'%';$('#pvpHp i').style.background=PV.hp>60?'#5be07a':PV.hp>30?'#ffcb3d':'#ff3b30';
   $('#pvpTxt').textContent=`${Math.max(0,Math.ceil(PV.hp))} HP · ${g.n} ${PV.reload?'recarregando…':PV.ammo+'/'+g.mag} · Abates ${PV.kills} · Quedas ${PV.deaths}`}
 function pvpToggle(){PV.on=!PV.on;store.set('cw.pvp',PV.on);PV.hp=100;PV.dead=0;PV.inv=performance.now()+2000;if(!PV.on){PV.down=false;$('#dead').classList.remove('on')}pvpUI();pub()}
-function pvpSwitch(){if(PV.dead)return;pvpToggle();if(PV.on&&!store.get('cw.pvpDica',false)){store.set('cw.pvpDica',true);say2('PvP ligado: só quem também ligou pode te acertar. Clique ou toque na tela pra atirar, 1/2/3 trocam de arma, R recarrega e P desliga.')}}
+function pvpSwitch(){if(PV.dead)return;if(!PV.on&&custLeft()>0){say2('Na Sala de Custódia não dá pra ligar o PvP.');return}pvpToggle();if(PV.on&&!store.get('cw.pvpDica',false)){store.set('cw.pvpDica',true);say2('PvP ligado: só quem também ligou pode te acertar. Clique ou toque na tela pra atirar, 1/2/3 trocam de arma, R recarrega e P desliga.')}}
 function myPos(){return fp?{x:P1.cx,z:P1.cz}:{x:P1.fx+(P1.x-P1.fx)*P1.t+.5,z:P1.fy+(P1.y-P1.fy)*P1.t+.5}}
 function wallBetween(ax,az,bx,bz){const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);for(let d=.3;d<L;d+=.15){const t=map[Math.floor(az+dz*d/L)]?.[Math.floor(ax+dx*d/L)];if(t&&WALLSET.includes(t))return true}return false}
 function pvpFire(now){if(!PV.on||PV.dead||busy||dlgOpen||mini||document.querySelector('.ov.on'))return;const g=PVG[PV.gun];
@@ -3271,12 +3323,12 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170128"></script>
-<script src="js/tags.js?v=202612170128"></script>
-<script src="js/rack.js?v=202612170128"></script>
-<script src="js/decor.js?v=202612170128"></script>
-<script src="js/cinema.js?v=202612170128"></script>
-<script src="js/social.js?v=202612170128"></script>
-<script src="js/cafe.js?v=202612170128"></script>
+<script src="js/menu.js?v=202612170143"></script>
+<script src="js/tags.js?v=202612170143"></script>
+<script src="js/rack.js?v=202612170143"></script>
+<script src="js/decor.js?v=202612170143"></script>
+<script src="js/cinema.js?v=202612170143"></script>
+<script src="js/social.js?v=202612170143"></script>
+<script src="js/cafe.js?v=202612170143"></script>
 </body>
 </html>
