@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170455';
+window.CW_BUILD='202612170511';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -590,15 +590,15 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/pets3d.js?v=202612170455"></script>
-<script src="js/sinuca-fisica.js?v=202612170455"></script>
-<script src="js/kaykit.js?v=202612170455"></script>
+<script src="js/pets3d.js?v=202612170511"></script>
+<script src="js/sinuca-fisica.js?v=202612170511"></script>
+<script src="js/kaykit.js?v=202612170511"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="js/moderacao.js?v=202612170455"></script>
-<script src="firebase-config.js?v=202612170455"></script>
-<script src="coworking-net.js?v=202612170455"></script>
+<script src="js/moderacao.js?v=202612170511"></script>
+<script src="firebase-config.js?v=202612170511"></script>
+<script src="coworking-net.js?v=202612170511"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -2588,7 +2588,7 @@ const POOL_OPT={MAX_CUE_SPEED:215,MU_ROLL:.085};
 function poolWorld(T){if(!T.W&&window.PoolPhysics){T.W=PoolPhysics.forTable(PW,PL,BR,POOL_OPT);T.W.onSound=e=>{(T.ev||(T.ev=[])).push(e.type==='pocket'?['pocket',e.number]:e.type==='rail'?['cushion',e.speed/40]:e.type==='ball'?['click',e.speed/40]:['x',0])}}return T.W}
 function poolStart(T,a,p,tip){const W=poolWorld(T),S=W.S;W.reset(T.balls.map((b,i)=>({number:i,x:b.v*S,z:b.u*S})));W.balls.forEach((wb,i)=>{if(T.balls[i].in){wb.pocketed=true;wb.active=false}});
   W.beginShot();W.strike({x:Math.cos(a),y:0,z:Math.sin(a)},p,tip||{x:0,y:0})}
-function poolStep(T){const W=T.W,S=W.S;W.substep(1/240);W.balls.forEach((wb,i)=>{const b=T.balls[i];if(wb.pocketed){if(!b.in){b.in=1}}else{b.u=wb.pos.z/S;b.v=wb.pos.x/S}});
+function poolStep(T){const W=T.W,S=W.S;W.substep(1/240);W.balls.forEach((wb,i)=>{const b=T.balls[i];if(wb.pocketed){if(!b.in){b.in=1;if(!W._pocketedThisShot.includes(i)){W._pocketedThisShot.push(i);(T.ev||(T.ev=[])).push(['pocket',i])}}}else{b.u=wb.pos.z/S;b.v=wb.pos.x/S}});
   const f=W._firstContact;if(T.first<0&&f!=null&&f>=0)T.first=f;return !W.isResting()}
 function poolSettle(T){const c=T.balls[0];if(c.in){c.in=0;c.vu=c.vv=0;c.u=0;c.v=PL/4;
     for(let k=0;k<40&&T.balls.some((x,i)=>i&&!x.in&&Math.hypot(x.u-c.u,x.v-c.v)<2.1*BR);k++)c.u+=(k%2?-1:1)*.03*(k+1)}}
@@ -3415,12 +3415,12 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170455"></script>
-<script src="js/tags.js?v=202612170455"></script>
-<script src="js/rack.js?v=202612170455"></script>
-<script src="js/decor.js?v=202612170455"></script>
-<script src="js/cinema.js?v=202612170455"></script>
-<script src="js/social.js?v=202612170455"></script>
-<script src="js/cafe.js?v=202612170455"></script>
+<script src="js/menu.js?v=202612170511"></script>
+<script src="js/tags.js?v=202612170511"></script>
+<script src="js/rack.js?v=202612170511"></script>
+<script src="js/decor.js?v=202612170511"></script>
+<script src="js/cinema.js?v=202612170511"></script>
+<script src="js/social.js?v=202612170511"></script>
+<script src="js/cafe.js?v=202612170511"></script>
 </body>
 </html>
