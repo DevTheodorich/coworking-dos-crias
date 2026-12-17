@@ -319,12 +319,13 @@ class PhysicsWorld {
 
   collideBalls(a, c) {
     // emit cue->object first-contact events for the referee
-    if (a.number === 0 && c.number !== 0) this._onContactCue(c.number);
-    else if (c.number === 0 && a.number !== 0) this._onContactCue(a.number);
     const d = sub(c.pos, a.pos);
     const dist = lenXZ(d);
     const min = PHYSICS.BALL_D;
     if (dist >= min || dist < 1e-6) return;
+    // (correção Coworking: só conta o primeiro toque quando as bolas encostam de verdade)
+    if (a.number === 0 && c.number !== 0) this._onContactCue(c.number);
+    else if (c.number === 0 && a.number !== 0) this._onContactCue(a.number);
     const n = { x: d.x / dist, y: 0, z: d.z / dist };
     // separate
     const overlap = (min - dist) / 2;
