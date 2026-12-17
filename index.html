@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612171109';
+window.CW_BUILD='202612171118';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -705,7 +705,7 @@ for(const z of [-17,-15])for(let x=26;x<=36;x++)if(x!==31)putP(x,z,'j');
 // ---------- ÁREA EXTERNA & PIQUENIQUE (oeste, saindo da Mobilidade) e floresta em volta ----------
 fill(0,0,BX,RH,'q');fill(BX1+1,0,MW-BX1-1,RH,'q');
 for(let x=3;x<BX;x++)map[11][x]='e';for(let z=0;z<=11;z++)map[z][3]='e';
-fill(5,7,2,2,'n');map[6][7]='a';map[9][4]='b';map[6][4]='L';map[13][8]='L';map[12][6]='{';map[2][8]='b';
+fill(5,7,2,2,'n');map[6][7]='a';map[9][4]='b';map[6][4]='L';map[13][8]='L';map[12][6]='{';for(const x of [8,9,10])map[10][x]='@';map[2][8]='b';
 {const rr=rng(91),busy2=(x,y)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t=map[y+j]?.[x+i];if(t&&t!=='q'&&t!=='T'&&t!=='y')return true}return false};
  for(let y=-NORTH;y<0;y++)for(let x=0;x<MW;x++){if(map[y][x]!=='q'||busy2(x,y))continue;if(x>=6&&x<=17&&y>=-23&&y<=-15)continue;if(x>=24&&x<=37&&y>=-23&&y<=-9)continue;if(y>=-2&&x>=BX-1&&x<=BX1+1)continue;const v=rr();if(v<.13)map[y][x]='T';else if(v<.22)map[y][x]='y'}}
 const PINES=new Set();{const rr=rng(77);for(let y=0;y<RH;y++)for(let x=0;x<MW;x++){if(x>=BX-1&&x<=BX1+1)continue;if(map[y][x]!=='q')continue;if(x>=2&&x<=9&&y>=5&&y<=14&&rr()<.85)continue;let b=false;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const t2=map[y+j]?.[x+i];if(t2&&t2!=='q'&&t2!=='T'&&t2!=='W')b=true}if(!b&&rr()<.24){map[y][x]='T';PINES.add(x+','+y)}}}
@@ -767,7 +767,7 @@ const floorAt=(x,y)=>{const o=MOVK.get(x+','+y);if(!o)return map[y][x];const i=m
    if(t==='n'&&(map[y-1]?.[x]==='n'||map[y][x-1]==='n'))continue;if(t==='c'&&map[y-1]?.[x]==='c')continue;
    add(k+'@'+x+','+y,k,x,y,DIR[t]??0,k==='veiculo'?t:null)}}
 
-const BLOCK='%&8;$<*:|TWJwGVYXhCKMRQcuzlBpSDgNUZPb.LFaxyOEIHm!sijkAd0912345675()[{';
+const BLOCK='@%&8;$<*:|TWJwGVYXhCKMRQcuzlBpSDgNUZPb.LFaxyOEIHm!sijkAd0912345675()[{';
 const walk=(x,y)=>x>=0&&y>=-NORTH&&x<MW&&y<MH&&(!BLOCK.includes(map[y][x])||(map[y][x]==='0'&&SECRET.open>.95));
 const inLab=(x,z)=>z>=16&&x>=4&&map[z]?.[x]!==undefined&&map[z][x]!=='.',LABY=-2.4;
 function hAt(xw,zw){const tx=Math.floor(xw),tz=Math.floor(zw);return inLab(tx,tz)?LABY:0}
@@ -798,7 +798,7 @@ const mapU=document.createElement('canvas');mapU.width=MW*TS;mapU.height=(MH+NOR
   if(t==='n'){for(let j=0;j<4;j++)for(let i=0;i<4;i++)P(ox+i*4,oy+j*4,4,4,(i+j)%2?'#ffffff':'#e3412b');continue}
   if(t==='t'){P(ox,oy,16,16,'#5a0f14');for(let i=0;i<5;i++)P(ox+(r()*15|0),oy+(r()*15|0),2,1,'#6e161d');if(y===7||y===8){P(ox+2,oy+7,2,2,'#ffcb3d');P(ox+10,oy+7,2,2,'#ffcb3d')}continue}
   if(t==='^'){P(ox,oy,16,16,'#8b909c');continue}
-  if(OUTD.has(x+','+y)||t==='.'||t==='q'){P(ox,oy,16,16,'#6cc25c');for(let i=0;i<6;i++)P(ox+(r()*15|0),oy+(r()*15|0),1,2,r()<.5?'#5aae4e':'#86d877');if(r()<.08){const fc=['#ff6b8a','#ffffff','#ffd23a','#c08cff'];P(ox+(r()*13|0)+1,oy+(r()*13|0)+1,2,2,fc[r()*4|0])}if(t==='T'){g.fillStyle='#4a9a40';g.beginPath();g.arc(ox+8,oy+8,7,0,7);g.fill()}continue}
+  if(OUTD.has(x+','+y)||t==='.'||t==='q'||t==='@'){P(ox,oy,16,16,'#6cc25c');for(let i=0;i<6;i++)P(ox+(r()*15|0),oy+(r()*15|0),1,2,r()<.5?'#5aae4e':'#86d877');if(r()<.08){const fc=['#ff6b8a','#ffffff','#ffd23a','#c08cff'];P(ox+(r()*13|0)+1,oy+(r()*13|0)+1,2,2,fc[r()*4|0])}if(t==='T'){g.fillStyle='#4a9a40';g.beginPath();g.arc(ox+8,oy+8,7,0,7);g.fill()}continue}
   if(t==='f'){grass(ox,oy);const fc=['#ff6b6b','#fff','#ffd23a','#c08cff'];for(let k=0;k<3;k++){const fx=ox+2+(r()*11|0),fy=oy+2+(r()*11|0);P(fx,fy,3,3,fc[r()*4|0]);P(fx+1,fy+1,1,1,'#ffb000')}}
   else if(t===','){P(ox,oy,16,16,'#3f8a3c');for(let i=0;i<8;i++)P(ox+(r()*15|0),oy+(r()*15|0),2,1,'#2b6b2f')}
   else if(t==='='){P(ox,oy,16,16,'#e2c78f');for(let i=0;i<5;i++)P(ox+(r()*15|0),oy+(r()*15|0),2,1,'#cdb075')}
@@ -3357,6 +3357,7 @@ function inArena(x,y){return x>=20&&x<=33&&y>=17&&y<=28&&inLab(x,y)}
 function equipBlaster(){if(!PV.on)pvpToggle();PV.gun=(PV.gun+1)%GUNS.length;PV.ammo=GUNS[PV.gun].mag;say2('Blaster equipado: '+GUNS[PV.gun].n+'. Time '+(teamOf(window.cwUid)?'Vermelho':'Azul')+'. Clique pra atirar, R recarrega.')}
 function teamOf(uid){let h=0;for(const ch of String(uid||''))h=(h*31+ch.charCodeAt(0))|0;return Math.abs(h)%2}
 function extraInteract(t,f){
+  if(t==='@'){if(window.cwVitrine)cwVitrine.open();return true}
   if(t==='0'){secretToggle();return true}
   if(t==='9'){ascend();return true}
   if(t==='5'){equipBlaster();return true}
@@ -3367,7 +3368,7 @@ function extraInteract(t,f){
   if(t==='4')return say2('Barricada de madeira.'),true;
   if(t==='6')return say2('A grade da Sala de Custódia.'),true;
   return false}
-window.cwPromptFor=(t,f)=>{if(t==='{')return 'Ver anúncio';if(t==='0')return SECRET.open>.9?'Descer a escada':'Puxar o livro';if(t==='9')return 'Subir pro Escritório';if(t==='5')return 'Equipar Blaster';
+window.cwPromptFor=(t,f)=>{if(t==='@')return 'Ver mural da galera';if(t==='{')return 'Ver anúncio';if(t==='0')return SECRET.open>.9?'Descer a escada':'Puxar o livro';if(t==='9')return 'Subir pro Escritório';if(t==='5')return 'Equipar Blaster';
   const v=VEH.find(v=>v.k===t);if(v)return 'Escolher '+v.n;return ''};
 function initSecretWorld(){
   // estante deslizante (passagem oculta)
@@ -3439,6 +3440,7 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
 <script src="js/decor.js?v=202612171215"></script>
 <script src="js/cinema.js?v=202612171215"></script>
 <script src="js/social.js?v=202612171215"></script>
+<script src="js/vitrine.js?v=202612171118"></script>
 <script src="js/cafe.js?v=202612171215"></script>
 <script src="js/chat-mobile.js?v=202612171215"></script>
 </body>
