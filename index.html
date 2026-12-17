@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612171100';
+window.CW_BUILD='202612171109';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -2607,7 +2607,10 @@ function poolTick(dt){for(const T of POOL_TABLES){if(!T.balls)T.balls=rack();
       let clicks=0;for(const [k,val] of T.ev){if(k==='x')continue;if(k==='pocket'){if(T.pocketed.includes(val))continue;sfx('pocket');T.pocketed.push(val);const b=T.balls[val];let bp=POCKETS[0],bd=9;for(const q of POCKETS){const d=Math.hypot(b.u-q[0],b.v-q[1]);if(d<bd){bd=d;bp=q}}(T.drops||(T.drops=new Map())).set(val,{t0:performance.now(),u:b.u,v:b.v,pu:bp[0]*1.03,pv:bp[1]*1.01})}else if(clicks<3&&val>.25){sfx(k,Math.min(1,val/4));clicks++}}T.ev=[];
       if(!mv){T.sim=false;poolSettle(T);T.balls=unpackB(packB(T.balls));if(!T.mine&&T.last&&T.last.end&&T.last.seq===T.seq){const e=unpackB(T.last.end);if(e)T.balls=e}const pk=T.pocketed.filter(n=>n>0);
         if(pk.length&&mini==='pool'&&curTable===T)say2((pk.includes(8)?'A bola 8 caiu! ':'')+'Encaçapou: '+pk.join(', '));
-        if(T.mine&&T.last&&db){db.doc('pool/'+T.i).set(Object.assign({},T.last,{end:packB(T.balls)},poolRules(T))).catch(()=>{})}T.mine=false;updPoolHud()}}
+        if(T.mine&&T.last&&db){db.doc('pool/'+T.i).set(Object.assign({},T.last,{end:packB(T.balls)},poolRules(T))).catch(()=>{})}
+        else if(T.last&&!T.last.end&&db){const sq=T.seq,res=Object.assign({},T.last,{end:packB(T.balls)},poolRules(T)),wait=4000+Math.random()*3000;
+          setTimeout(()=>{if(T.seq===sq&&T.last&&!T.last.end&&!T.sim)db.doc('pool/'+T.i).set(res).catch(()=>{})},wait)}
+        T.mine=false;updPoolHud()}}
     // malhas
     const nowD=performance.now();
     T.balls.forEach((b,i)=>{const m=T.meshes[i];if(!m)return;
@@ -2647,17 +2650,27 @@ function poolRules(T){const L=T.last||{},{p1,p2}=poolPlayers(L);if(!p1||!p2||L.w
   return{turn:other,brk:false,msg:`Vez de ${(other===1?p1:p2).n}.`}}
 function poolMyTurn(T){const L=T.last||{},{p1,p2}=poolPlayers(L),me2=window.cwUid;if(!p1&&!p2)return true;if(!p1||!p2)return (p1||p2).u===me2;if(L.win)return false;return(L.turn===2?p2:p1).u===me2}
 function poolSeat(k){const T=curTable;if(!T||!db||T.sim)return;const L=Object.assign({seq:Math.max(0,T.seq),start:packB(T.balls),end:packB(T.balls),at:Date.now(),p:0},T.last||{});delete L.a;
-  const mine={u:window.cwUid||'',n:(me?.n||'Alguém').slice(0,16)};const other=k===1?'p2':'p1';if(L[other]&&L[other].u===mine.u)delete L[other];L['p'+k]=mine;
+  const mine={u:window.cwUid||'',n:(me?.n||'Alguém').slice(0,16)};const other=k===1?'p2':'p1';const gone=L['p'+k]&&L['p'+k].u&&L['p'+k].u!==mine.u?L['p'+k].n:null;if(L[other]&&poolAway(T,L[other].u))delete L[other];if(L[other]&&L[other].u===mine.u)delete L[other];L['p'+k]=mine;
   if(!L.turn)L.turn=1;L.at=Date.now();L.end=packB(T.balls);L.start=L.start||L.end;
   if(L.p1&&L.p2&&L.p1.u!==L.p2.u&&L.pk!==L.p1.u+'|'+L.p2.u){L.pk=L.p1.u+'|'+L.p2.u;const r=packB(rack());L.start=L.end=r;L.turn=1;L.brk=true;delete L.win;L.msg=`Partida valendo! ${L.p1.n} (Jogador 1, lisas) contra ${L.p2.n} (Jogador 2, listradas). ${L.p1.n} começa.`}
-  db.doc('pool/'+T.i).set(L).then(()=>speak(`sentou na sinuca ${T.i+1} como Jogador ${k} (${k===1?'lisas':'listradas'})`,true)).catch(()=>{})}
+  if(gone&&!(L.p1&&L.p2)){L.msg=`${mine.n} assumiu a vaga de ${gone}.`}
+  db.doc('pool/'+T.i).set(L).then(()=>speak(gone?`assumiu a vaga de ${gone} na sinuca ${T.i+1}`:`sentou na sinuca ${T.i+1} como Jogador ${k} (${k===1?'lisas':'listradas'})`,true)).catch(()=>{})}
+// zera a mesa: tira os dois jogadores e arruma as bolas (qualquer um pode, quando alguém saiu ou a partida acabou)
+function poolReset(){const T=curTable;if(!T||!db||T.sim)return;const r=packB(rack());db.doc('pool/'+T.i).set({seq:(T.seq<0?0:T.seq)+1,by:me?.n||'Alguém',u:window.cwUid||'',at:Date.now(),p:0,start:r,end:r,turn:1,brk:true,msg:'Mesa zerada. Entre como Jogador 1 ou 2.'}).then(()=>{speak('zerou a sinuca '+(T.i+1),true);setTimeout(()=>poolAutoSeat(T),500)}).catch(()=>say2('Não deu pra zerar agora.'))}
 const POOL_ON=u=>u===window.cwUid||others.has(u);
+// jogador sentado que saiu do coworking ou foi embora da mesa: a vaga pode ser assumida por outro
+function poolAway(T,u){if(!u)return true;if(u===window.cwUid)return false;if(performance.now()-connectedAt<6000)return false;
+  const o=others.get(u);if(!o||o.n==null)return true;return Math.hypot((o.tx??0)+.5-T.cx,(o.ty??0)+.5-T.cz)>6}
+function poolSeatFree(T,k){const L=T.last||{};return !(L[k]&&L[k].u)||poolAway(T,L[k].u)}
 function poolAutoSeat(T){if(mini!=='pool'||curTable!==T||!db||T.sim)return;const L=T.last||{},u=window.cwUid;if(!u)return;
-  if(POOL_TABLES.some(t=>t!==T&&t.last&&((t.last.p1&&t.last.p1.u===u)||(t.last.p2&&t.last.p2.u===u))))return;
-  const fr=k=>!(L[k]&&L[k].u)||!POOL_ON(L[k].u);if((L.p1&&L.p1.u===u)||(L.p2&&L.p2.u===u))return;
+  for(const t of POOL_TABLES){if(t===T||!t.last||t.sim)continue;const L2=Object.assign({},t.last);let ch=false;for(const k of ['p1','p2'])if(L2[k]&&L2[k].u===u){delete L2[k];ch=true}
+    if(ch){delete L2.win;delete L2.a;L2.end=packB(t.balls);L2.start=L2.start||L2.end;L2.at=Date.now();db.doc('pool/'+t.i).set(L2).catch(()=>{})}}
+  const fr=k=>poolSeatFree(T,k);if((L.p1&&L.p1.u===u)||(L.p2&&L.p2.u===u))return;
   if(fr('p1'))poolSeat(1);else if(fr('p2'))poolSeat(2);else $('#mHint').textContent='As duas vagas estão ocupadas. Você está assistindo.'}
 function poolLeaveSeat(){const T=curTable;if(!T||!db||!T.last)return;const L=Object.assign({},T.last);let ch=false;for(const k of ['p1','p2'])if(L[k]&&L[k].u===window.cwUid){delete L[k];ch=true}
   if(ch){delete L.win;L.end=packB(T.balls);db.doc('pool/'+T.i).set(L).catch(()=>{})}}
+// vagas de quem saiu aparecem sem precisar de jogada nova
+setInterval(()=>{if(mini==='pool'&&curTable&&!curTable.sim)updPoolHud()},3000);
 function poolListen(){if(!db)return;for(const T of POOL_TABLES)try{db.doc('pool/'+T.i).onSnapshot(s=>poolOnDoc(T,s.exists?s.data():null),()=>{})}catch(e){}}
 function updPoolHud(){if(mini!=='pool'||!curTable)return;const T=curTable,L=T.last||{},{p1,p2}=poolPlayers(L);
   const left=g=>T.balls.filter((b,i)=>GRP(i)===g&&!b.in).length;let txt;
@@ -2669,8 +2682,12 @@ function updPoolHud(){if(mini!=='pool'||!curTable)return;const T=curTable,L=T.la
   $('#mInfo').textContent=txt;if(L.msg&&L.msg!==T.shownMsg&&!T.sim){T.shownMsg=L.msg;$('#mHint').textContent=L.msg}
   const bx=$('#mBtns');bx.textContent='';const B=(t,f,hot)=>{const b=document.createElement('button');b.textContent=t;if(hot)b.style.background='#ffcb3d';b.onclick=e=>{e.stopPropagation();f()};bx.append(b)};
   const meU=window.cwUid,seated=(p1&&p1.u===meU)||(p2&&p2.u===meU);
-  if(!p1&&!(p2&&p2.u===meU))B('Ser Jogador 1 (lisas)',()=>poolSeat(1),true);if(!p2&&!(p1&&p1.u===meU))B('Ser Jogador 2 (listradas)',()=>poolSeat(2),true);
-  if(seated)B('Sair da vaga',poolLeaveSeat);if(seated||!(p1&&p2)||L.win)B(L.win?'Nova partida':'Arrumar bolas',poolRack);
+  const a1=p1&&p1.u!==meU&&poolAway(T,p1.u),a2=p2&&p2.u!==meU&&poolAway(T,p2.u);
+  if(!(p2&&p2.u===meU)){if(!p1)B('Ser Jogador 1 (lisas)',()=>poolSeat(1),true);else if(a1)B(`Assumir vaga de ${p1.n} (saiu)`,()=>poolSeat(1),true)}
+  if(!(p1&&p1.u===meU)){if(!p2)B('Ser Jogador 2 (listradas)',()=>poolSeat(2),true);else if(a2)B(`Assumir vaga de ${p2.n} (saiu)`,()=>poolSeat(2),true)}
+  if(seated&&(a1||a2))B(`Tirar ${(a1?p1:p2).n} (saiu)`,()=>{const L2=Object.assign({},T.last);delete L2[a1?'p1':'p2'];delete L2.win;delete L2.a;L2.end=packB(T.balls);L2.at=Date.now();L2.msg=`${(a1?p1:p2).n} saiu da mesa. Quem entrar vira o outro jogador.`;db.doc('pool/'+T.i).set(L2).catch(()=>{})});
+  if(seated)B('Sair da vaga',poolLeaveSeat);if(seated||!(p1&&p2)||L.win||a1||a2)B(L.win?'Nova partida':'Arrumar bolas',poolRack);
+  if(p1||p2)B('Zerar mesa',poolReset);
   B(poolTop?'Visão do taco':'Visão de cima',()=>{poolTop=!poolTop;updPoolHud()})}
 function poolShoot(){const T=curTable;if(!T||T.sim||!db||T.balls[0].in)return;if(!poolMyTurn(T)){say2('Calma, não é a sua vez.');return}const p=poolPow,L=T.last||{};
   const doc={seq:(T.seq<0?0:T.seq)+1,by:me?.n||'Alguém',u:window.cwUid||'',at:Date.now(),a:rnd(poolAim),p:rnd(p),sx:poolSpin.x,sy:poolSpin.y,start:packB(T.balls)};for(const k of ['p1','p2','turn','brk'])if(L[k]!==undefined)doc[k]=L[k];
