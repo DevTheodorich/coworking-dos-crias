@@ -4,7 +4,7 @@
       ".read": "auth != null",
       "$k": {
         ".write": "(auth != null && $k === auth.uid && !root.child('bans').child(auth.uid).exists()) || ((auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) || (auth != null && root.child('admins').child(auth.uid).exists()))",
-        ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('x').isNumber() && newData.child('y').isNumber())"
+        ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('x').isNumber() && newData.child('y').isNumber() && (!root.child('custodia').child($k).exists() || root.child('custodia').child($k).child('ate').val() <= now || (newData.child('x').val() >= 40.5 && newData.child('x').val() <= 46.5 && newData.child('y').val() >= 36.5 && newData.child('y').val() <= 39.5 && !newData.child('say').exists())))"
       }
     },
     "mural": {
@@ -245,7 +245,7 @@
           "at"
         ],
         "$id": {
-          ".write": "auth != null && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid)) && newData.child('f').val() === auth.uid && !root.child('bans').child(auth.uid).exists()",
+          ".write": "auth != null && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid)) && newData.child('f').val() === auth.uid && !root.child('bans').child(auth.uid).exists() && (!root.child('custodia').child(auth.uid).exists() || root.child('custodia').child(auth.uid).child('ate').val() <= now)",
           ".validate": "newData.child('t').isString() && newData.child('t').val().length > 0 && newData.child('t').val().length <= 500 && newData.child('n').isString() && newData.child('n').val().length <= 24 && newData.child('at').isNumber()"
         }
       }
@@ -262,6 +262,24 @@
           "p": {
             ".validate": "newData.isBoolean()"
           }
+        }
+      }
+    },
+    "custodia": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "((auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) || (auth != null && root.child('admins').child(auth.uid).exists())) || (auth != null && auth.uid === $uid && newData.exists() && (!data.exists() || newData.child('ate').val() >= data.child('ate').val()))",
+        ".validate": "!newData.exists() || (newData.child('ate').isNumber() && newData.child('ate').val() <= now + 86400000 && newData.child('n').isString() && newData.child('n').val().length <= 24)"
+      }
+    },
+    "custodiaMotivo": {
+      ".read": "((auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) || (auth != null && root.child('admins').child(auth.uid).exists()))",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "((auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) || (auth != null && root.child('admins').child(auth.uid).exists()))",
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.child('t').isString() && newData.child('t').val().length <= 200 && newData.child('at').isNumber()"
         }
       }
     }

@@ -78,7 +78,7 @@ function item(o,sub,extra){const b=mk('button','soc-it'+(S.open===o?' on':''));b
 function renderList(){renderBadges();const L=$('#socList');L.textContent='';
   if(S.tab==='conversas'){const ks=Object.keys(S.dmi).sort((a,b)=>(S.dmi[b].at||0)-(S.dmi[a].at||0));
     if(!ks.length)L.append(mk('p','soc-empty','Nenhuma conversa ainda. Clique em alguém no jogo (ou na lista de online) e escolha "Mensagem privada".'));
-    for(const o of ks){const v=S.dmi[o];const b=item(o,v.t,v.un?mk('em','','nova'):null);b.onclick=()=>openChat(o);L.append(b)}}
+    for(const o of ks){const v=S.dmi[o];const b=item(o,window.cwMod?cwMod.show(v.t||''):v.t,v.un?mk('em','','nova'):null);b.onclick=()=>openChat(o);L.append(b)}}
   else if(S.tab==='amigos'){const ks=Object.keys(S.amigos).sort((a,b)=>(online(b)-online(a))||nameOf(a).localeCompare(nameOf(b)));
     if(!ks.length)L.append(mk('p','soc-empty','Você ainda não adicionou ninguém. Abra o perfil de alguém e clique em "Adicionar amigo".'));
     for(const o of ks){const b=item(o,online(o)?'online agora':'offline');b.onclick=()=>openChat(o);L.append(b)}}
@@ -96,7 +96,8 @@ function renderRight(){const R=$('#socR');R.textContent='';$('#socBox').classLis
   R.append(hd,ms,f);renderThread();setTimeout(()=>inp.focus(),50)}
 function renderThread(){const ms=$('#socMsgs');if(!ms)return;ms.textContent='';
   if(!S.thread.length)ms.append(mk('p','soc-empty','Ninguém mais vê essa conversa, só vocês dois. Manda um oi!'));
-  for(const m of S.thread){const d=mk('div','soc-m'+(m.f===uid?' me':''),m.t);const tm=mk('time');const dt=new Date(m.at);tm.textContent=dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');d.append(tm);ms.append(d)}
+  const sh=x=>window.cwMod?cwMod.show(x):x;
+  for(const m of S.thread){const d=mk('div','soc-m'+(m.f===uid?' me':''),sh(m.t));const tm=mk('time');const dt=new Date(m.at);tm.textContent=dt.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');d.append(tm);ms.append(d)}
   ms.scrollTop=ms.scrollHeight}
 
 /* ---------- conversa ---------- */
@@ -106,7 +107,9 @@ function openChat(o){if(!uid)return;openPanel('conversas');S.open=o;stopThread()
   q.on('value',f,()=>{});S.offThread=()=>q.off('value',f);
   if(S.dmi[o]&&S.dmi[o].un)rt.ref('dmi/'+uid+'/'+o+'/un').set(false).catch(()=>{});
   renderList();renderRight()}
-function send(o,t){const at=Date.now(),n=myName(),prev=t.slice(0,80);
+function send(o,t){if(window.cwJailed&&cwJailed()){toast('🔒 Na Sala de Custódia não dá pra mandar mensagem privada.');return}
+  if(window.cwMod&&cwMod.hate(t)){close();W.custJail&&W.custJail(t);return}   // ofensa racista/xenofóbica também prende na mensagem privada
+  const at=Date.now(),n=myName(),prev=t.slice(0,80);
   rt.ref('dm/'+pairOf(uid,o)).push({f:uid,n,t,at}).then(()=>Promise.all([
     rt.ref('dmi/'+uid+'/'+o).set({n:nameOf(o),t:'Você: '+prev.slice(0,74),at,un:false}),
     rt.ref('dmi/'+o+'/'+uid).set({n,t:prev,at,un:true})])).catch(fail)}
@@ -130,7 +133,7 @@ function start(){uid=window.cwUid;rt=firebase.database();if(!uid)return;
     firstPed=false;S.pedidos=v;renderAll()},()=>{});
   rt.ref('aceitos/'+uid).on('child_added',s=>{const o=s.key,v=s.val()||{};rt.ref('amigos/'+uid+'/'+o).set({n:String(v.n||'Alguém').slice(0,24),at:Date.now()}).then(()=>s.ref.remove()).catch(()=>{});toast('🎉 '+String(v.n||'Alguém').slice(0,24)+' aceitou seu pedido de amizade!')},()=>{});
   let firstDm=true;rt.ref('dmi/'+uid).on('value',s=>{const v=s.val()||{};
-    if(!firstDm)for(const [k,m] of Object.entries(v)){const old=S.dmi[k];if(m&&m.un&&(!old||old.at!==m.at)){if(S.open===k&&ov.classList.contains('on')){rt.ref('dmi/'+uid+'/'+k+'/un').set(false).catch(()=>{})}else toast('💬 '+String(m.n||'Alguém').slice(0,24)+': '+m.t,()=>openChat(k))}}
+    if(!firstDm)for(const [k,m] of Object.entries(v)){const old=S.dmi[k];if(m&&m.un&&(!old||old.at!==m.at)){if(S.open===k&&ov.classList.contains('on')){rt.ref('dmi/'+uid+'/'+k+'/un').set(false).catch(()=>{})}else toast('💬 '+String(m.n||'Alguém').slice(0,24)+': '+(window.cwMod?cwMod.show(m.t):m.t),()=>openChat(k))}}
     firstDm=false;S.dmi=v;renderAll()},()=>{})}
 function renderAll(){renderBadges();if(ov.classList.contains('on'))renderList();window.cwSocUpd&&window.cwSocUpd()}
 (function wait(){if(window.cwUid&&W.me)start();else setTimeout(wait,800)})();

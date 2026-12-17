@@ -106,9 +106,10 @@ function muteList(){const box=$('#cwMuteList');box.textContent='';let L={};L=W.v
 // ---------- TVs e telas ----------
 const tv=sec('telas');tv.innerHTML='<h3>Som das TVs e tela cheia</h3><div id="cwTvRow"></div><p class="mnote">O volume e o mudo valem só pra você. "Tela cheia" abre a TV que estiver passando alguma coisa.</p>';
 // ---------- Chat ----------
-const ch=sec('chat');ch.innerHTML=`<h3>Chat da sala</h3><label class="tg2"><input type="checkbox" id="cwChatOn"> Mostrar o chat na lateral</label>
+const ch=sec('chat');ch.innerHTML=`<h3>Chat da sala</h3><label class="tg2"><input type="checkbox" id="cwChatOn"> Mostrar o chat na lateral</label><label class="tg2"><input type="checkbox" id="cwSemR"> Modo sem restrição: mostrar palavrões do jeito que foram escritos</label><p class="mnote">Desligado, palavrão aparece como ★★★★ (no chat, nos balões e nas mensagens privadas). Vale só pra você. Ofensa racista ou xenofóbica nunca passa: dá prisão na Sala de Custódia. <a href="#" id="cwRegras">Ver as regras da casa</a></p>
 <p class="mnote">Com o chat escondido, as mensagens continuam chegando: aparece uma bolinha no canto com quantas são novas. Aperte <kbd>Enter</kbd> pra abrir e escrever.</p><div class="row" id="cwChatRow" hidden></div>`;
 $('#cwChatOn').onchange=e=>{W.setChat(e.target.checked)};
+$('#cwSemR').onchange=e=>{window.cwMod&&cwMod.setSem(e.target.checked)};$('#cwRegras').onclick=e=>{e.preventDefault();close();window.cwOnboarding&&window.cwOnboarding(true)};
 // ---------- Perfil e câmera ----------
 const pf=sec('perfil');pf.innerHTML='<h3>Perfil e personagem</h3><div class="row" id="cwPerfRow"></div><p class="mnote" id="cwCamNote"></p>';
 // ---------- Gráficos ----------
@@ -116,13 +117,13 @@ const gf=sec('graf');gf.innerHTML='<h3>Qualidade</h3><div class="row"><button cl
 const gfxN=()=>{const G=W.GFX,n={alto:'alto',leve:'leve',min:'super leve'};$('#cwGfxN').textContent='Agora: '+(n[G&&G.q]||'alto');for(const [id,q] of [['cwGfxA','alto'],['cwGfxL','leve'],['cwGfxM','min']])$('#'+id).classList.toggle('on',!!G&&G.q===q)};
 $('#cwGfxA').onclick=()=>{W.gfxSet('alto',true);gfxN()};$('#cwGfxL').onclick=()=>{W.gfxSet('leve',true);gfxN()};$('#cwGfxM').onclick=()=>{W.gfxSet('min',true);gfxN()};
 // ---------- Sobre e atalhos ----------
-const sb=sec('sobre');sb.innerHTML=`<h3>O que é o Coworking dos crias</h3><div id="cwAbout"></div><div class="row"><button class="mbtn" id="cwShowOnb">Ver a apresentação de novo</button></div>
+const sb=sec('sobre');sb.innerHTML=`<h3>O que é o Coworking dos crias</h3><div id="cwAbout"></div><div class="row"><button class="mbtn" id="cwShowOnb">Ver as regras da casa</button></div>
 <h3>Atalhos</h3><table class="sc"><tr><td><kbd>WASD</kbd>/<kbd>setas</kbd></td><td>Andar</td></tr><tr><td><kbd>E</kbd></td><td>Interagir / sentar</td></tr><tr><td><kbd>Enter</kbd></td><td>Conversar no chat</td></tr>
 <tr><td><kbd>V</kbd></td><td>1ª / 3ª pessoa (travado em 1ª na área secreta)</td></tr><tr><td><kbd>N</kbd></td><td>Mutar / desmutar o microfone (com a voz ligada)</td></tr><tr><td><kbd>G</kbd></td><td>Gestos do boneco (comemorar, pular, provocar, deitar...)</td></tr><tr><td><kbd>P</kbd></td><td>Liga / desliga o seu PvP (só quem ligou atira e leva tiro; 1/2/3 trocam de arma, R recarrega)</td></tr><tr><td><kbd>M</kbd> / <kbd>Esc</kbd></td><td>Abrir e fechar este menu</td></tr><tr><td><kbd>N</kbd></td><td>Mutar / desmutar seu microfone</td></tr>
 <tr><td><kbd>T</kbd></td><td>Veículo equipado (subir / descer)</td></tr><tr><td>Roda do mouse, <kbd>+</kbd>/<kbd>−</kbd></td><td>Zoom</td></tr><tr><td>Clique num jogador</td><td>Perfil, conexão, mensagem e duelo</td></tr></table>`;
 $('#cwShowOnb').onclick=()=>{close();window.cwOnboarding&&window.cwOnboarding(true)};
 
-window.addEventListener('cw-menu-open',()=>{adopt();$('#cwChatOn').checked=!W.chatOff;devs();muteList();gfxN();const v=document.getElementById('vVol');if(v)$('#cwVolG').value=v.value;
+window.addEventListener('cw-menu-open',()=>{adopt();$('#cwChatOn').checked=!W.chatOff;$('#cwSemR').checked=!!(window.cwMod&&cwMod.semRestr());devs();muteList();gfxN();const v=document.getElementById('vVol');if(v)$('#cwVolG').value=v.value;
   const lock=window.cwFPLock&&window.cwFPLock();$('#cwCamNote').textContent=lock?'Você está na área secreta: a câmera fica travada em 1ª pessoa até voltar pro andar de cima.':'Tecla V alterna entre 1ª e 3ª pessoa.'});
 setInterval(adopt,1500);adopt();
 
