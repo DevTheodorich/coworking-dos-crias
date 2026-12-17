@@ -15,4 +15,4 @@ window.FIREBASE_CONFIG = {
 // Cole aqui o endereço do "porteiro" (Cloudflare Worker da pasta turn-worker/, passo a passo no README).
 // Ele guarda a chave secreta da Metered e só entrega credencial temporária pra quem está logado e não está banido.
 // NÃO cole aqui o link da Metered com ?apiKey=: esse fica público e qualquer um gasta a sua franquia.
-window.CW_TURN_URL = "";
+window.CW_TURN_URL = "https://cw-turn.migueldietrich.workers.dev";
