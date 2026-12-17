@@ -210,6 +210,60 @@
         ".write": "(auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) && auth.uid === $uid",
         ".validate": "newData.isBoolean()"
       }
+    },
+    "amigos": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$o": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 24 && newData.child('at').isNumber())"
+        }
+      }
+    },
+    "pedidos": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && ((auth.uid === $from && !root.child('bans').child(auth.uid).exists()) || (auth.uid === $to && !newData.exists()))",
+          ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 24 && newData.child('at').isNumber())"
+        }
+      }
+    },
+    "aceitos": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && (auth.uid === $from || (auth.uid === $to && !newData.exists()))",
+          ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 24 && newData.child('at').isNumber())"
+        }
+      }
+    },
+    "dm": {
+      "$pair": {
+        ".read": "auth != null && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
+        ".indexOn": [
+          "at"
+        ],
+        "$id": {
+          ".write": "auth != null && !data.exists() && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid)) && newData.child('f').val() === auth.uid && !root.child('bans').child(auth.uid).exists()",
+          ".validate": "newData.child('t').isString() && newData.child('t').val().length > 0 && newData.child('t').val().length <= 500 && newData.child('n').isString() && newData.child('n').val().length <= 24 && newData.child('at').isNumber()"
+        }
+      }
+    },
+    "dmi": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$o": {
+          ".write": "auth != null && (auth.uid === $uid || (auth.uid === $o && !root.child('bans').child(auth.uid).exists()))",
+          ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 24 && newData.child('at').isNumber() && newData.child('t').isString() && newData.child('t').val().length <= 80)",
+          "un": {
+            ".validate": "newData.isBoolean()"
+          },
+          "p": {
+            ".validate": "newData.isBoolean()"
+          }
+        }
+      }
     }
   }
 }
