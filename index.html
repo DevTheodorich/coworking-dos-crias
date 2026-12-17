@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
+window.CW_BUILD='202612170041';
+(function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
+ if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
+ window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
+ window.cwGoVer=function(b){var u=new URL(location.href);u.searchParams.set('v',b);location.replace(u.toString())};
+ cwCheckVer(function(b){try{if(sessionStorage.getItem('cw.verTry')===b){show();return}sessionStorage.setItem('cw.verTry',b)}catch(e){}cwGoVer(b)});
+})();
+</script>
+<style>.vchk body{visibility:hidden}</style>
 <title>Coworking dos crias</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Caveat:wght@600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
@@ -514,12 +525,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=2"></script>
+<script src="js/kaykit.js?v=202612170041"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=43"></script>
-<script src="coworking-net.js?v=43"></script>
+<script src="firebase-config.js?v=202612170041"></script>
+<script src="coworking-net.js?v=202612170041"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -1213,10 +1224,11 @@ function closeTV(){$('#tvOv').classList.remove('on');busy=false}
 
 /* ---------- 3D ---------- */
 const cv=$('#cv'),stage=$('#stage'),tagsEl=$('#tags');
-const FXB={n:0};let R=null,scene,cam,postM,COMP=null,AO=null,BLOOM=null,SMAA=null,zoom=1.15;
-const GFX={q:(()=>{try{return localStorage.getItem('cw.gfx')||'alto'}catch(e){return 'alto'}})(),ft:[],auto:true};
-function gfxApply(){if(!AO)return;const leve=GFX.q==='leve';AO.enabled=!leve;if(AO.configuration.halfRes!==true)AO.configuration.halfRes=true;if(SMAA)SMAA.blendMode.opacity.value=leve?0:1;if(GRASS.mesh)GRASS.mesh.geometry.instanceCount=leve?Math.floor(GRASS.n/2):GRASS.n;const b=document.getElementById('gfxBtn');if(b)b.textContent=leve?'🎨 Gráficos: leve':'🎨 Gráficos: alto'}
-function gfxWatch(dt){if(!GFX.auto||GFX.q==='leve'||document.hidden||dt<=0)return;GFX.ft.push(dt);if(GFX.ft.length<240)return;const v=GFX.ft.slice().sort((a,b)=>a-b)[120];GFX.ft.length=0;if(v>.042){gfxSet('leve');GFX.auto=false;if(typeof addMsg==='function')addMsg('Gráficos','#7aa','Deixei os gráficos no modo leve pra rodar liso. Dá pra mudar no botão do clima.')}else GFX.auto=false}
+const FXB={n:0};let R=null,scene,cam,postM,COMP=null,COMPM=null,AO=null,BLOOM=null,SMAA=null,zoom=1.15;
+const GFX={q:(()=>{try{const v=localStorage.getItem('cw.gfx');return v==='leve'||v==='min'?v:'alto'}catch(e){return 'alto'}})(),ft:[],auto:true,pr0:0,resize:null,lr:0};
+function gfxApply(){if(!AO)return;const q=GFX.q,leve=q!=='alto',min=q==='min';AO.enabled=!leve;if(LT.dl){LT.dl.castShadow=!min;const ms=leve?1024:2048;if(LT.dl.shadow.mapSize.x!==ms){LT.dl.shadow.mapSize.set(ms,ms);if(LT.dl.shadow.map){LT.dl.shadow.map.dispose();LT.dl.shadow.map=null}}}if(GFX.pr0){const pr=min?Math.min(GFX.pr0,.75):leve?Math.min(GFX.pr0,1):GFX.pr0;if(R.getPixelRatio()!==pr){R.setPixelRatio(pr);GFX.resize&&GFX.resize()}}if(GRASS.mesh)GRASS.mesh.visible=!min;if(AO.configuration.halfRes!==true)AO.configuration.halfRes=true;if(SMAA)SMAA.blendMode.opacity.value=leve?0:1;if(GRASS.mesh)GRASS.mesh.geometry.instanceCount=leve?Math.floor(GRASS.n/2):GRASS.n;const b=document.getElementById('gfxBtn');if(b)b.textContent='🎨 Gráficos: '+GFX_N[q]}
+const GFX_N={alto:'alto',leve:'leve',min:'super leve'};
+function gfxWatch(dt){if(!GFX.auto||GFX.q==='min'||document.hidden||dt<=0)return;GFX.ft.push(dt);if(GFX.ft.length<240)return;const v=GFX.ft.slice().sort((a,b)=>a-b)[120];GFX.ft.length=0;if(v>.042){const nq=GFX.q==='alto'?'leve':'min';gfxSet(nq);if(nq==='min')GFX.auto=false;if(typeof addMsg==='function')addMsg('Gráficos','#7aa','O jogo estava pesado, então mudei os gráficos pra '+GFX_N[nq]+'. Dá pra trocar no Menu, em Qualidade.')}else GFX.auto=false}
 function gfxSet(q,manual){GFX.q=q;if(manual)GFX.auto=false;try{localStorage.setItem('cw.gfx',q)}catch(e){}gfxApply()}
 const camT={x:24,z:15};
 // câmera de 3ª pessoa gira em lugares que ficam de lado (ex.: a sala de cinema, com a tela na parede leste)
@@ -1409,7 +1421,7 @@ function init3D(){
   if(!window.THREE)throw new Error('three');
   camT.x=spawn.x+.5;camT.z=spawn.y+.5;
   THREE.ColorManagement.enabled=false;R=new THREE.WebGLRenderer({canvas:cv,antialias:false,stencil:false,powerPreference:'high-performance'});R.outputColorSpace=THREE.SRGBColorSpace;R.toneMappingExposure=1.05;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-  const pr=Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.25:1.6);R.setPixelRatio(pr);
+  const pr=Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.25:1.6);GFX.pr0=pr;R.setPixelRatio(pr);
   scene=new THREE.Scene();const SKY=new THREE.Color('#9ad8ff');scene.background=SKY;scene.fog=new THREE.Fog(SKY,14,30);
   cam=new THREE.PerspectiveCamera(38,1,.5,90);setupLights();
   U.uTime={value:0};U.uSun={value:new THREE.Vector3(-.45,.8,.4).normalize()};
@@ -1725,6 +1737,8 @@ void mainImage(const in vec4 inputColor,const in vec2 uv,const in float depth,ou
   BLOOM=new PP.BloomEffect({mipmapBlur:true,luminanceThreshold:.85,luminanceSmoothing:.1,intensity:.25,radius:.6});
   SMAA=new PP.SMAAEffect({preset:PP.SMAAPreset.MEDIUM});
   COMP.addPass(new PP.EffectPass(cam,SMAA,BLOOM,new PP.ToneMappingEffect({mode:PP.ToneMappingMode.ACES_FILMIC})));
+  // super leve: só desenha a cena e corrige as cores (sem oclusão, contorno, brilho e antisserrilhado)
+  COMPM=new PP.EffectComposer(R,{frameBufferType:THREE.UnsignedByteType,multisampling:0});COMPM.addPass(new PP.RenderPass(scene,cam));COMPM.addPass(new PP.EffectPass(cam,new PP.ToneMappingEffect({mode:PP.ToneMappingMode.ACES_FILMIC})));
   gfxApply();}
   // céu: gradiente, sol, lua, estrelas e nuvens
   skyM=new THREE.Mesh(new THREE.SphereGeometry(70,32,16),new THREE.ShaderMaterial({uniforms:U,side:THREE.BackSide,depthWrite:false,fog:false,
@@ -1750,7 +1764,7 @@ void main(){vec2 xz=uCen.xz+mod(aSeed.xy-uCen.xz+16.,32.)-16.;float y=uCen.y-1.5
 
   initTVLayer();
   initGames();initSecretWorld();makeCineScreen(50.42,LABY+1.22,23.5,-Math.PI/2,3.9,'cine');makeCineScreen(31.5,3.18,-21.42,0,8.4,'livre');applyCine();
-  const ro=new ResizeObserver(()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);R.setSize(w,h,false);if(cssR)cssR.setSize(w,h);const p=R.getPixelRatio();COMP.setSize(w,h);postM.uniforms.uRes.value.set(w*p,h*p);cam.aspect=w/h;cam.updateProjectionMatrix()});
+  const rsz=()=>{const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);R.setSize(w,h,false);if(cssR)cssR.setSize(w,h);const p=R.getPixelRatio();COMP.setSize(w,h);if(COMPM)COMPM.setSize(w,h);postM.uniforms.uRes.value.set(w*p,h*p);cam.aspect=w/h;cam.updateProjectionMatrix()};GFX.resize=rsz;const ro=new ResizeObserver(rsz);
   ro.observe(stage);
   stage.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY>0?1:-1)},{passive:false});
   for(const l of LABELS){const e=tagFor('L'+l.t+l.x);e.classList.add('lbl');e._n.textContent=l.t;e._w=[l.x,l.h??.05,l.y]}
@@ -1848,7 +1862,7 @@ function render3d(now){
   if(mini==='pool'){for(const [k2,e2] of ents){const cp2=e2.ch.position,near=k2==='me'||cp2.distanceTo(cam.position)<3||(curTable&&Math.hypot(cp2.x-curTable.cx,cp2.z-curTable.cz)<2.9);e2.ch.visible=!near;e2.pt.visible=!near}}
   else if(render3d.wasPool){for(const e2 of ents.values()){e2.ch.visible=true;e2.pt.visible=true}}render3d.wasPool=mini==='pool';
   {const wr=WX.cur?WX.cur.rain:0;scene.fog.near=((9*zoom+3)*(1-fpK)+14*fpK)*(1-wr*.35);scene.fog.far=((24*zoom+8)*(1-fpK)+48*fpK)*(1-wr*.3)}
-  {const mm=ents.get('me');if(mm)U.uPP.value.set(mm.ch.position.x,mm.ch.position.y,mm.ch.position.z);U.uCP.value.copy(cam.position);U.uCut.value=fpK>.5||mini?0:1}BLOOM.intensity=.2+postM.uniforms.uBloom.value*.3;lightsTick(performance.now());if(!(FXB.n++%120))fixBasic();COMP.render(gdt);gfxWatch(gdt);if(cssR){
+  {const mm=ents.get('me');if(mm)U.uPP.value.set(mm.ch.position.x,mm.ch.position.y,mm.ch.position.z);U.uCP.value.copy(cam.position);U.uCut.value=fpK>.5||mini?0:1}BLOOM.intensity=.2+postM.uniforms.uBloom.value*.3;lightsTick(performance.now());if(!(FXB.n++%120))fixBasic();(GFX.q==='min'&&COMPM?COMPM:COMP).render(gdt);gfxWatch(gdt);if(cssR){
     // a camada de vídeo fica por cima de tudo, então só mostra a tela do lugar onde você está (senão ela aparece através das paredes)
     const X=px+.5,Z=py+.5,inMain=(X>=BX&&X<=BX1+1&&Z>=0&&Z<=16),inCine=X>=37&&X<=51.5&&Z>=16&&Z<=30.5,outside=!inMain&&!inCine&&!inLab(Math.floor(X),Math.floor(Z));
     const sel=watchSel!==null?WATCH[watchSel].obj():null;
@@ -1948,6 +1962,7 @@ function petTick(now,dt){
   if(PET.path.length){const [nx,ny]=PET.path.shift();if(!petWalk(nx,ny)){PET.path=[];return}PET.fx=PET.x;PET.fy=PET.y;PET.x=nx;PET.y=ny;PET.t=0;pub();if(!PET.path.length)PET.wait=now+1500+Math.random()*4500;return}
   if(now>PET.wait){petPlan();if(!PET.path.length)PET.wait=now+2000}}
 function loop(now){
+  if(GFX.q==='min'&&now-last<30){requestAnimationFrame(loop);return}   // super leve: no máximo ~30 quadros por segundo
   const dt=Math.min(100,now-last);last=now;petTick(now,dt);
   if(P1.t<1){P1.t=Math.min(1,P1.t+dt/(P1.sc?STEP/(VEH[P1.veh]||VEH[0]).sp:STEP));if(P1.t>=1)arrived()}
   if(fp)fpTick(dt,now);
@@ -3019,7 +3034,7 @@ function wxLamps(){const L=[[6,1.9,4,7.5],[16,1.9,4,7.5],[6,1.9,11.5,7.5],[16,1.
 
 $('#wxBtn').addEventListener('click',e=>{e.stopPropagation();$('#wxMenu').classList.toggle('on');e.currentTarget.blur()});
 addEventListener('click',e=>{if(!e.target.closest('.wxw'))$('#wxMenu').classList.remove('on')});
-document.getElementById('gfxBtn').addEventListener('click',()=>{gfxSet(GFX.q==='leve'?'alto':'leve',true);$('#wxMenu').classList.remove('on')});
+document.getElementById('gfxBtn').addEventListener('click',()=>{gfxSet(GFX.q==='alto'?'leve':GFX.q==='leve'?'min':'alto',true);$('#wxMenu').classList.remove('on')});
 document.querySelectorAll('#wxMenu button[data-m]').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.m;$('#wxMenu').classList.remove('on');wxSetLocal(m);
   if(db)db.doc('world/weather').set({mode:m,by:(me?.n||'Alguém').slice(0,16),at:Date.now()}).catch(()=>{});speak('mudou o clima para '+WX_NAMES[m],true)}));
 setTimeout(()=>wxSetLocal(WX.mode),0);
@@ -3174,11 +3189,22 @@ window.cwFPLock=()=>UNDER();
 window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return undefined}},set:(_,k,v)=>{window.__cwv=v;try{eval(String(k)+'=window.__cwv')}catch(e){}return true}});
 }
 </script>
-<script src="js/menu.js?v=46"></script>
-<script src="js/tags.js?v=42"></script>
-<script src="js/rack.js?v=42"></script>
-<script src="js/decor.js?v=46"></script>
-<script src="js/cinema.js?v=3"></script>
-<script src="js/cafe.js?v=1"></script>
+<script>
+/* Avisa quando sair versão nova enquanto o jogo está aberto */
+(function(){if(!window.cwCheckVer||window.CW_BUILD==='dev')return;let shown=false;
+ const toast=b=>{if(shown)return;shown=true;const t=document.createElement('div');t.setAttribute('role','status');
+  t.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:9999;background:#232538;color:#f3efe6;border:2px solid #ffcb3d;border-radius:12px;padding:10px 12px;font:700 14px Nunito,system-ui,sans-serif;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px #0008';
+  const s=document.createElement('span');s.textContent='Saiu versão nova do jogo.';const k=document.createElement('button');k.type='button';k.textContent='Atualizar';
+  k.style.cssText='background:#ffcb3d;color:#1b1b22;border:0;border-radius:8px;padding:6px 12px;font:800 14px Nunito,system-ui,sans-serif;cursor:pointer';k.onclick=()=>cwGoVer(b);t.append(s,k);document.body.append(t)};
+ setInterval(()=>{if(!document.hidden)cwCheckVer(toast)},180000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
+})();
+</script>
+<script src="js/menu.js?v=202612170041"></script>
+<script src="js/tags.js?v=202612170041"></script>
+<script src="js/rack.js?v=202612170041"></script>
+<script src="js/decor.js?v=202612170041"></script>
+<script src="js/cinema.js?v=202612170041"></script>
+<script src="js/cafe.js?v=202612170041"></script>
 </body>
 </html>
