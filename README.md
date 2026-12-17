@@ -54,6 +54,9 @@ No **Menu → Qualidade** tem três níveis: **Alto**, **Leve** e **Super leve**
 
 Cada publicação grava um número de versão em `version.json`. Se o navegador abrir uma cópia velha da página, ela pula direto pra nova sem mostrar a antiga; e se sair versão nova com o jogo aberto, aparece um aviso com o botão **Atualizar**. Antes de publicar, rode o carimbo de versão (ele atualiza `window.CW_BUILD`, o `?v=` dos scripts e o `version.json`).
 
+## Amigos e mensagens privadas
+Clique no boneco de alguém (ou no nome na lista de online, no canto de cima) pra abrir o perfil. Lá tem **💬 Mensagem privada**, **➕ Adicionar amigo** e a rinha de pets. O botão **👥 Amigos** (embaixo de PvP e Voz) abre as conversas, a lista de amigos e os pedidos; a bolinha vermelha mostra o que tem de novo. Usa os nós `amigos`, `pedidos`, `aceitos`, `dm` e `dmi` do Realtime Database (regras em `database.rules.json`).
+
 ## Cinema
 Sala no estilo de cinema de verdade: paredes de cortina vermelha com pilares e arandelas, forro de placas escuro, tela grande sem moldura e 5 fileiras de poltronas grafite em degraus ocupando a sala toda (a de trás é a mais alta), com luzinha de degrau. Dentro da sala aparece o botão **Luz** (embaixo do Menu) (ou tecla **L**) com dois modos: **Ambiente** (luz quente acesa) e **Sessão** (mais escuro, mas dá pra ver a sala). Cada pessoa escolhe o seu.
 

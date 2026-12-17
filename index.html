@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170056';
+window.CW_BUILD='202612170113';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -113,9 +113,10 @@ main.nochat aside{display:none}
 .wxmenu.on{display:flex}.wxmenu button{background:#2a2c3a;color:#fff;border:0;border-radius:7px;padding:8px 10px;font:700 13px var(--px);text-align:left;cursor:pointer}.wxmenu button.on{background:#f0a020;color:#1b1b22}
 .pvphud{position:absolute;left:50%;top:10px;transform:translateX(-50%);pointer-events:none;display:none;align-items:center;gap:10px;background:#000b;color:#fff;border:2px solid #b3261e;border-radius:10px;padding:6px 12px;font:600 13px var(--px);z-index:4;white-space:nowrap}
 .pvphud.on{display:flex}
-.cwchips{position:absolute;right:16px;top:62px;z-index:44;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.cwchips{position:absolute;right:16px;top:62px;z-index:8;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .cwchip{background:rgba(24,24,28,.85);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 12px;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px)}
 .cwchip.on{background:#b3261e;border-color:#ff8a80}
+#voiceChip.on{background:#1e7a3c;border-color:#5be07a}#voiceChip.mut{background:#7a5a1e;border-color:#ffcb3d}
 .stage.gaming .cwchips{display:none}.stage.gaming .pvphud{display:none}
 .hpbar{width:120px;height:10px;background:#ffffff22;border-radius:5px;overflow:hidden}.hpbar i{display:block;height:100%;width:100%;background:#5be07a;transition:width .2s}
 .pcross{position:absolute;left:50%;top:50%;width:0;height:0;display:none;pointer-events:none;z-index:4}.stage.pvp.fpmode .pcross{display:block}
@@ -185,7 +186,7 @@ main.nochat aside{display:none}
   </div>
   <button class="abtn" id="abtn" aria-label="Interagir">A</button>
   <button class="abtn embtn" id="emBtn" aria-label="Gestos">🙌</button>
-  <div class="cwchips" id="cwChips"><button type="button" class="cwchip" id="pvpChip" aria-pressed="false">⚔️ PvP: Desligado (P)</button></div>
+  <div class="cwchips" id="cwChips"><button type="button" class="cwchip" id="pvpChip" aria-pressed="false">⚔️ PvP: Desligado (P)</button><button type="button" class="cwchip" id="voiceChip" aria-pressed="false">🎙️ Voz: Desligada</button></div>
   <div class="pvphud" id="pvpHud"><div class="hpbar" id="pvpHp"><i></i></div><span id="pvpTxt"></span></div>
   <div class="pcross" id="pvpCross"></div><div class="hurt" id="hurt"></div><div class="deadov" id="dead"><b id="deadTxt"></b></div>
   <div class="mini" id="mini"><div class="mtop"><b id="mTitle"></b><span id="mInfo"></span><span class="sp"></span><span id="mBtns"></span><button id="mExit">Sair (Esc)</button></div>
@@ -231,7 +232,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 .chathd{display:none}
 @media (min-width:821px) and (pointer:fine){
   main{position:relative;grid-template-columns:minmax(0,1fr)!important}
-  main aside{position:absolute;left:16px;bottom:16px;z-index:30;width:min(380px,calc(100% - 32px));max-height:min(46vh,440px);
+  main aside{position:absolute;left:16px;bottom:16px;z-index:8;width:min(380px,calc(100% - 32px));max-height:min(46vh,440px);
     grid-template-rows:auto auto auto minmax(0,1fr) auto;background:rgba(16,17,26,.42);border:1px solid rgba(255,255,255,.14);border-radius:18px;
     backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 12px 32px rgba(0,0,0,.35);overflow:hidden;transition:background .2s}
   main aside:hover,main aside:focus-within{background:rgba(16,17,26,.7)}
@@ -551,12 +552,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170056"></script>
+<script src="js/kaykit.js?v=202612170113"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612170056"></script>
-<script src="coworking-net.js?v=202612170056"></script>
+<script src="firebase-config.js?v=202612170113"></script>
+<script src="coworking-net.js?v=202612170113"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -2368,6 +2369,7 @@ setChat(!chatOff);
 var voice=null,vList={},vVol=store.get('cw.vVol',100);const VMUTE=new Set((store.get('cw.vmute',[])||[]).filter(x=>typeof x==='string'));
 const V_NEAR=2,V_FAR=14;
 function updVoiceUI(){const on=!!(voice&&voice.isOn());const b=$('#voiceBtn');b.classList.toggle('on',on);b.textContent=on?'Voz ligada':'Voz';$('#vbar').classList.toggle('on',on);
+  {const vc=$('#voiceChip');if(vc){const mu=on&&(voice.isMuted()||!voice.hasMic());vc.classList.toggle('on',on&&!mu);vc.classList.toggle('mut',mu);vc.setAttribute('aria-pressed',on?'true':'false');vc.textContent=!on?'🎙️ Voz: Desligada':!voice.hasMic()?'🎧 Voz: Só ouvindo':voice.isMuted()?'🔇 Voz: Mutado (N)':'🎙️ Voz: Ligada'}}
   if(!on)return;const m=voice.isMuted();$('#vMute').textContent=!voice.hasMic()?'Sem microfone':m?'Desmutar (N)':'Mutar (N)';$('#vMute').classList.toggle('mut',m||!voice.hasMic());$('#vMute').disabled=!voice.hasMic();
   const n=Object.keys(vList).length;$('#vTxt').textContent=(voice.hasMic()?'Voz ligada':'Só ouvindo')+' · '+n+(n===1?' pessoa':' pessoas')+vDiag();}
 // diagnóstico: com quem a voz conectou, quem está longe demais e quem a rede bloqueou
@@ -2379,6 +2381,7 @@ function vDiag(){if(!voice||!voice.isOn())return'';let bad=[],far=0,wait=0;
 let vSig='';setInterval(()=>{if(!voice||!voice.isOn())return;updVoiceUI();const sig=Object.keys(vList).map(k=>k+voice.state(k)+(voice.fails(k)>0)).join();if(sig!==vSig){vSig=sig;renderPeople()}},1500);
 window.cwVoiceReady&&window.cwVoiceReady.then(v=>{voice=v;v.onList(l=>{vList=l&&typeof l==='object'?l:{};renderPeople();updVoiceUI()})});
 $('#vVol').value=vVol;$('#vVol').addEventListener('input',e=>{vVol=+e.target.value;store.set('cw.vVol',vVol)});$('#vVol').addEventListener('change',e=>e.target.blur());
+$('#voiceChip').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.blur();$('#voiceBtn').click()});
 $('#voiceBtn').addEventListener('click',async e=>{e.currentTarget.blur();if(!voice)return say2('A voz ainda está carregando, tenta de novo em um segundo.');
   if(voice.isOn()){await voice.leave();speak('saiu da voz',true);updVoiceUI();return}
   if(!me)return openJoin();
@@ -2983,6 +2986,8 @@ const cvClean=v=>{const s=(x,n)=>typeof x==='string'?x.slice(0,n):'';const arr=(
 function cvFor(uid){return CVS.map[uid]||null}
 function cvWho(uid){if(uid===window.cwUid)return{n:me?.n||'Você',av:avOf(me),p:me?.p|0,on:true};const o=others.get(uid);if(o&&o.n)return{n:o.n,av:avOf(o),p:o.p|0,on:true};const c=cvFor(uid);return{n:c?.n||'Alguém',av:avFromOld(0,0,0),p:0,on:false}}
 function cvOpen(uid){CVS.view=uid;CVS.edit=false;CVS.tab='resumo';busy=true;held=[];fpKeys.clear();if(document.pointerLockElement)document.exitPointerLock();cvRender();$('#cvOv').classList.add('on')}
+function confirmRm(n){return confirm('Desfazer a amizade com '+n+'?')}
+window.cwSocUpd=()=>{if($('#cvOv').classList.contains('on')&&CVS.view&&CVS.view!==window.cwUid&&!CVS.edit)cvRender()};
 function cvClose(){$('#cvOv').classList.remove('on');busy=false}
 const mkEl=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 function safeLink(u,mail){if(mail)return /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(u)?'mailto:'+u:null;if(!u)return null;if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return x.protocol==='https:'||x.protocol==='http:'?x.href:null}catch(e){return null}}
@@ -3003,9 +3008,11 @@ function cvRender(){const uid=CVS.view,mine=uid===window.cwUid,w=cvWho(uid),c=cv
     if(!any)body.append(mkEl('p','cvempty','Nenhum contato cadastrado.'))}
   const act=$('#cvAct');act.textContent='';const B=(t,cls,f)=>{const b=mkEl('button',cls,t);b.onclick=f;act.append(b)};
   if(mine){if(CVS.edit){B('Salvar perfil','go',cvSave);B('Cancelar','',()=>{CVS.edit=false;cvRender()})}else{B('Editar perfil','go',()=>{CVS.edit=true;cvRender()});B('Mudar visual','',()=>{cvClose();openJoin()})}}
-  else{B('Enviar mensagem','',()=>{cvClose();if(chatOff)setChat(true);const i=$('#msgIn');i.value='@'+w.n+' ';i.focus()});
+  else{const S2=window.cwSoc,r=S2?S2.rel(uid):'nada';
+    if(S2)B('💬 Mensagem privada','go',()=>{cvClose();S2.openChat(uid)});
+    if(S2){if(r==='amigo')B('✓ Amigos · desfazer','done',()=>{if(confirmRm(w.n))S2.unfriend(uid)});else if(r==='enviado')B('Pedido enviado ✓','done',()=>{});else if(r==='recebido')B('Aceitar amizade','go',()=>S2.accept(uid));else B('➕ Adicionar amigo','',()=>S2.addFriend(uid))}
     if(w.on)B('⚔️ Rinha de pets','',()=>{cvClose();btChallenge(uid)});
-    const con=!!(CVS.conns[uid]);B(con?'Conectado ✓':'Conectar',con?'done':'go',()=>{if(con||!db||!window.cwUid)return;db.doc('cvc/'+window.cwUid+'/'+uid).setRaw({n:w.n.slice(0,16),at:Date.now()}).then(()=>{CVS.conns[uid]={n:w.n};speak('se conectou com '+w.n,true);cvRender()}).catch(()=>{})})}
+  }
   $('#cvErr').textContent='';$('#cvErr').style.color=''}
 function cvEditForm(body,c){const f=(l,id,v,ph,ta,max)=>{body.append(mkEl('label','',l));const e=document.createElement(ta?'textarea':'input');e.id=id;e.value=v||'';e.placeholder=ph||'';e.maxLength=max||200;if(ta)e.rows=ta;body.append(e)};
   f('@ usuário','cvfH',c.h,'miguel_dev',0,24);f('Cargo / função','cvfRole',c.role,'Técnico de Infraestrutura & Dev',0,60);f('Área / formação','cvfArea',c.area,'Infra / ADS',0,60);
@@ -3228,11 +3235,12 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170056"></script>
-<script src="js/tags.js?v=202612170056"></script>
-<script src="js/rack.js?v=202612170056"></script>
-<script src="js/decor.js?v=202612170056"></script>
-<script src="js/cinema.js?v=202612170056"></script>
-<script src="js/cafe.js?v=202612170056"></script>
+<script src="js/menu.js?v=202612170113"></script>
+<script src="js/tags.js?v=202612170113"></script>
+<script src="js/rack.js?v=202612170113"></script>
+<script src="js/decor.js?v=202612170113"></script>
+<script src="js/cinema.js?v=202612170113"></script>
+<script src="js/social.js?v=202612170113"></script>
+<script src="js/cafe.js?v=202612170113"></script>
 </body>
 </html>
