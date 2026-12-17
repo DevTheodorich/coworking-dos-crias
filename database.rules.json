@@ -4,7 +4,7 @@
       ".read": "auth != null",
       "$k": {
         ".write": "(auth != null && $k === auth.uid && !root.child('bans').child(auth.uid).exists()) || ((auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) || (auth != null && root.child('admins').child(auth.uid).exists()))",
-        ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('x').isNumber() && newData.child('y').isNumber() && (!root.child('custodia').child($k).exists() || root.child('custodia').child($k).child('ate').val() <= now || (newData.child('x').val() >= 40.5 && newData.child('x').val() <= 46.5 && newData.child('y').val() >= 36.5 && newData.child('y').val() <= 39.5 && !newData.child('say').exists())))"
+        ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length <= 16 && newData.child('x').isNumber() && newData.child('y').isNumber() && (!root.child('custodia').child($k).exists() || root.child('custodia').child($k).child('ate').val() <= now || (newData.child('x').val() >= 40.5 && newData.child('x').val() <= 46.5 && newData.child('y').val() >= 36.5 && newData.child('y').val() <= 39.5 && !newData.child('say').exists())) && (!root.child('nomes').child($k).exists() || newData.child('n').val() === root.child('nomes').child($k).child('n').val()))"
       }
     },
     "mural": {
@@ -101,7 +101,7 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
-        ".validate": "newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 16 && newData.child('pn').isString() && newData.child('pn').val().length <= 14"
+        ".validate": "newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 16 && newData.child('pn').isString() && newData.child('pn').val().length <= 14 && (!root.child('nomes').child($uid).exists() || newData.child('n').val() === root.child('nomes').child($uid).child('n').val())"
       }
     },
     "voice": {
@@ -281,6 +281,13 @@
           ".write": "auth != null && auth.uid === $uid && !data.exists()",
           ".validate": "newData.child('t').isString() && newData.child('t').val().length <= 200 && newData.child('at').isNumber()"
         }
+      }
+    },
+    "nomes": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "((auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) || (auth != null && root.child('admins').child(auth.uid).exists()))",
+        ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 16)"
       }
     }
   }
