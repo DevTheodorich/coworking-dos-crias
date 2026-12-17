@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170041';
+window.CW_BUILD='202612170046';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -525,12 +525,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170041"></script>
+<script src="js/kaykit.js?v=202612170046"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612170041"></script>
-<script src="coworking-net.js?v=202612170041"></script>
+<script src="firebase-config.js?v=202612170046"></script>
+<script src="coworking-net.js?v=202612170046"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -1352,7 +1352,8 @@ function entFor(key,look){
   scene.add(ch,pt,s1,s2);
   e={sig,ch,pt,cp,pp,s1,s2,scg,skg,hvg,patg,yaw:0,pyaw:0,lpx:null,lpz:null,pm:0,pet:look[1]};ents.set(key,e);
   // boneco KayKit: quando o modelo chega, as caixas do boneco antigo somem (patins, patinete e pipoca continuam)
-  if(window.KKR){const kk=KKR.make(KKR.idx(look[0]),()=>{for(const k of Object.keys(cp))if(k!=='pop')for(const m of cp[k].children)if(m.isMesh)m.visible=false});kk.root.scale.setScalar(1/CS);ch.add(kk.root);e.kk=kk}
+  if(window.KKR){const oldVis=v=>{for(const k of Object.keys(cp))if(k!=='pop')for(const m of cp[k].children)if(m.isMesh)m.visible=v};oldVis(false);   // o boneco antigo nunca aparece enquanto o KayKit carrega
+    const kk=KKR.make(KKR.idx(look[0]),()=>oldVis(false));kk.root.scale.setScalar(1/CS);ch.add(kk.root);e.kk=kk;setTimeout(()=>{if(!kk.ready)oldVis(true)},20000)}   // só volta pro antigo se o KayKit não carregar
   return e;
 }
 function dropEnt(key,keepTag){const e=ents.get(key);if(e){scene.remove(e.ch,e.pt,e.s1,e.s2);ents.delete(key)}if(!keepTag){for(const k of [key,key+'·pet']){const t=tagEls.get(k);if(t){t.remove();tagEls.delete(k)}}}}
@@ -3200,11 +3201,11 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170041"></script>
-<script src="js/tags.js?v=202612170041"></script>
-<script src="js/rack.js?v=202612170041"></script>
-<script src="js/decor.js?v=202612170041"></script>
-<script src="js/cinema.js?v=202612170041"></script>
-<script src="js/cafe.js?v=202612170041"></script>
+<script src="js/menu.js?v=202612170046"></script>
+<script src="js/tags.js?v=202612170046"></script>
+<script src="js/rack.js?v=202612170046"></script>
+<script src="js/decor.js?v=202612170046"></script>
+<script src="js/cinema.js?v=202612170046"></script>
+<script src="js/cafe.js?v=202612170046"></script>
 </body>
 </html>
