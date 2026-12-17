@@ -67,6 +67,9 @@ Clique no boneco de alguém (ou no nome na lista de online, no canto de cima) pr
 ## Celular
 No celular o jogo ocupa a tela toda, em pé ou deitado. O chat começa fechado (botão 💬 Chat no canto de cima) e abre flutuando por cima do jogo. Pra andar tem um analógico no canto de baixo: arraste a bolinha pra direção que quer ir.
 
+## Nome definido por admin
+No painel do admin (⭐), em "Na sala agora", o botão **Renomear** troca o nome da pessoa. A partir daí ela não consegue mudar o próprio nome (o campo fica travado e o Firebase recusa outro nome), só um admin. **Liberar nome** devolve a escolha pra pessoa. Fica no nó `nomes`.
+
 ## Cinema
 Sala no estilo de cinema de verdade: paredes de cortina vermelha com pilares e arandelas, forro de placas escuro, tela grande sem moldura e 5 fileiras de poltronas grafite em degraus ocupando a sala toda (a de trás é a mais alta), com luzinha de degrau. Dentro da sala aparece o botão **Luz** (embaixo do Menu) (ou tecla **L**) com dois modos: **Ambiente** (luz quente acesa) e **Sessão** (mais escuro, mas dá pra ver a sala). Cada pessoa escolhe o seu.
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170224';
+window.CW_BUILD='202612170230';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -358,7 +358,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 .sg .del{min-width:0;border:0;background:none;font-size:18px;padding:2px 6px}
 .admlist{display:flex;flex-direction:column;gap:6px}
 .admrow{display:flex;align-items:center;gap:8px;background:#eef0f6;border:2px solid #1b1b22;border-radius:10px;padding:6px 6px 6px 10px}
-.admrow span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admrow{flex-wrap:wrap}.admrow span{flex:1 1 140px;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .admrow button,.admgrid button{border:2px solid #1b1b22;border-radius:8px;background:#fff;font:700 13px var(--px);padding:7px 9px;color:#1b1b22}
 .admrow button.red,.admgrid button.sure{background:var(--red);color:#fff}
 .admgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -410,7 +410,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <div class="avgrid">
     <div class="avleft">
       <label for="nick">Nome do personagem</label>
-      <input type="text" id="nick" maxlength="16" placeholder="Ex.: Ana do Suporte">
+      <input type="text" id="nick" maxlength="16" placeholder="Ex.: Ana do Suporte"><small id="nickLock" hidden style="display:block;color:#b3261e;font-weight:700;margin-top:4px">🔒 Nome definido por um admin. Só um admin pode mudar.</small>
       <canvas id="avCv" class="avcv"></canvas>
       <div class="avrow"><button type="button" id="avSpin">Girar: ligado</button><button type="button" id="avRand">Aleatório 🎲</button></div>
     </div>
@@ -580,13 +580,13 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170224"></script>
+<script src="js/kaykit.js?v=202612170230"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="js/moderacao.js?v=202612170224"></script>
-<script src="firebase-config.js?v=202612170224"></script>
-<script src="coworking-net.js?v=202612170224"></script>
+<script src="js/moderacao.js?v=202612170230"></script>
+<script src="firebase-config.js?v=202612170230"></script>
+<script src="coworking-net.js?v=202612170230"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -1079,8 +1079,9 @@ function renderAdm(){
       ['Banir','red',()=>adm.ban(id,o.n).then(()=>{addMsg('',null,`${o.n} foi banido por um admin`,true);renderAdm()}).catch(()=>$('#admErr').textContent=isA?'Tire o admin dessa pessoa antes de banir.':'Não deu pra banir.')]];
     if(adm.owner)bt.unshift(isA?['Tirar admin','',()=>adm.unsetAdmin(id).then(()=>addMsg('',null,`${o.n} não é mais admin`,true)).catch(()=>$('#admErr').textContent='Não deu pra tirar o admin.')]
       :['Tornar admin','',()=>adm.setAdmin(id,o.n).then(()=>addMsg('',null,`${o.n} agora é admin`,true)).catch(()=>$('#admErr').textContent='O Firebase recusou. Publique as regras novas do database.rules.json.')]);
+    if(!isA||adm.owner){bt.unshift(['Renomear','',()=>admRename(id,o.n)]);if(NAMES[id])bt.splice(1,0,['Liberar nome','',()=>admUnlockName(id,o.n)])}
     if(!isA||adm.owner)bt.unshift(custLeft(id)>0?['Soltar','',()=>custFree(id)]:['Prender 10 min','',()=>custJail('Preso por admin: '+(me?.n||''),me?.n||'admin',id,o.n).then(()=>renderAdm())]);
-    pe.append(admRow(o.n+(isA?' ⭐':'')+(custLeft(id)>0?' 🔒':''),bt))}
+    pe.append(admRow(o.n+(isA?' ⭐':'')+(NAMES[id]?' 🏷️':'')+(custLeft(id)>0?' 🔒':''),bt))}
   renderCust();
   if(!k){const p=document.createElement('p');p.className='empty';p.textContent='Só você na sala.';pe.append(p)}
   const bl=$('#admBans');bl.textContent='';const ids=Object.keys(banList);
@@ -2067,6 +2068,19 @@ function speak(text,action){
   say={i:uid(),t:action?'* '+text+' *':text,a:Date.now()};sayAt=performance.now();seen.add(say.i);
   if(!action)addMsg(me?.n||'Você',COLORS[me?.c||0],say.t);pub();   // ações (* pegou o patinete *) só aparecem no balão, não no chat
 }
+/* =================== NOME DEFINIDO POR ADMIN ===================
+   nomes/<uid> {n,por,at}: só admin escreve. Enquanto existir, a pessoa usa esse nome e não consegue trocar
+   (o Firebase recusa perfil e presença com outro nome). */
+let NAMELOCK=null,NAMES={};
+function nameLockUI(){const i=$('#nick'),h=$('#nickLock');if(!i)return;i.disabled=!!NAMELOCK;if(NAMELOCK)i.value=NAMELOCK;if(h)h.hidden=!NAMELOCK}
+(function nameStart(){const d=window.firebase&&firebase.apps&&firebase.apps.length?firebase.database():null;if(!d||!window.cwUid){setTimeout(nameStart,1000);return}
+  d.ref('nomes').on('value',s2=>{NAMES=s2.val()||{};const v=NAMES[window.cwUid];const nl=v&&v.n?String(v.n).slice(0,16):null;const changed=nl!==NAMELOCK;NAMELOCK=nl;nameLockUI();
+    if(NAMELOCK&&me&&me.n!==NAMELOCK){const old=me.n;me.n=NAMELOCK;store.set('vila.me',me);window.cwSaveProfile&&window.cwSaveProfile(me);renderPeople();pub();if(changed)say2('Um admin mudou seu nome de "'+old+'" para "'+NAMELOCK+'". Só um admin pode mudar de novo.')}
+    if(adm&&$('#admOv').classList.contains('on'))renderAdm()},()=>{})})();
+function admRename(id,cur){const v=prompt('Novo nome pra '+cur+' (até 16 letras). A pessoa não vai conseguir trocar, só um admin.',cur);if(v==null)return;const n=v.trim().replace(/\s+/g,' ').slice(0,16);if(!n)return;
+  const d=firebase.database();d.ref('nomes/'+id).set({n,por:String(me?.n||'admin').slice(0,24),at:Date.now()}).then(()=>{addMsg('',null,cur+' agora se chama '+n+' (nome definido por um admin)',true);renderAdm()}).catch(()=>$('#admErr').textContent='O Firebase recusou. Publique as regras novas.')}
+function admUnlockName(id,cur){firebase.database().ref('nomes/'+id).remove().then(()=>{addMsg('',null,cur+' pode escolher o próprio nome de novo',true);renderAdm()}).catch(()=>$('#admErr').textContent='O Firebase recusou.')}
+
 /* =================== SALA DE CUSTÓDIA (prisão por racismo e xenofobia) ===================
    custodia/<uid> {ate,n,at,por}: até quando a pessoa fica presa (todo mundo lê, pro relógio da cela)
    custodiaMotivo/<uid>/<id> {t,at}: o que ela escreveu (só admin e a própria pessoa leem)
@@ -2308,7 +2322,7 @@ function buildJoin(){
   const st=$('#starters');st.textContent='';
   PETS.forEach((pt,i)=>st.append(card(pt.n,pt.d,iconCanvas(petParts(i),PPIV[i],true),pick.p===i,()=>{pick.p=i;buildJoin()})));
 }
-function openJoin(){AVE.av=me?JSON.parse(JSON.stringify(avOf(me))):avRandom();AVE.pet=me?.p|0;AVE.undo=[];AVE.tab='personagem';$('#nick').value=me?.n||'';PNEL().value=me?.pn||'';
+function openJoin(){AVE.av=me?JSON.parse(JSON.stringify(avOf(me))):avRandom();AVE.pet=me?.p|0;AVE.undo=[];AVE.tab='personagem';$('#nick').value=NAMELOCK||me?.n||'';nameLockUI();PNEL().value=me?.pn||'';
   $('#avCancel').hidden=$('#avCancel2').hidden=!me;$('#joinOv').classList.add('on');avBuild();if(!AVE.raf)AVE.raf=requestAnimationFrame(avLoop);setTimeout(()=>{if(!me)$('#nick').focus()},50)}
 function closeJoin(){if(!me)return;$('#joinOv').classList.remove('on')}
 $('#avCancel').addEventListener('click',closeJoin);$('#avCancel2').addEventListener('click',closeJoin);
@@ -2319,7 +2333,7 @@ document.querySelectorAll('#avTabs button').forEach(b=>b.addEventListener('click
 {const c=$('#avCv');c.addEventListener('pointerdown',e=>{AVE.drag={x:e.clientX,y:AVE.yaw};c.setPointerCapture(e.pointerId)});c.addEventListener('pointermove',e=>{if(AVE.drag)AVE.yaw=AVE.drag.y+(e.clientX-AVE.drag.x)*.012});c.addEventListener('pointerup',()=>{AVE.drag=null})}
 $('#cvX').addEventListener('click',cvClose);document.querySelectorAll('#cvTabs button').forEach(b=>b.addEventListener('click',()=>{CVS.tab=b.dataset.t;CVS.edit=false;cvRender()}));
 $('#goBtn').addEventListener('click',()=>{
-  const n=$('#nick').value.trim().slice(0,16);if(!n){AVE.tab='personagem';$('#nick').focus();$('#nick').placeholder='Escolha um nome primeiro';return}
+  const n=(NAMELOCK||$('#nick').value.trim()).slice(0,16);if(!n){AVE.tab='personagem';$('#nick').focus();$('#nick').placeholder='Escolha um nome primeiro';return}
   const t=avTaken(AVE.av);if(t){$('#avWarn').textContent=`${t} já está com esse visual idêntico. Muda pelo menos um detalhe pra salvar.`;return}
   const first=!me;me={n,c:(parseInt((AVE.av.tc||'#0').slice(1),16)|0)%6,p:AVE.pet,m:0,k:0,av:avStr(AVE.av),pn:PNEL().value.trim().slice(0,14)};store.set('vila.me',me);store.set('vila.meUid',window.cwUid||'');window.cwSaveProfile&&window.cwSaveProfile(me);$('#joinOv').classList.remove('on');renderPeople();pub();
   if(first)say2(`Oi, ${n}! Você e ${['o gato','o cachorro','o jabuti'][me.p]}${me.pn?' '+me.pn:''} chegaram no salão. Fale com a placa perto da entrada pra ver os comandos.`);
@@ -3351,12 +3365,12 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170224"></script>
-<script src="js/tags.js?v=202612170224"></script>
-<script src="js/rack.js?v=202612170224"></script>
-<script src="js/decor.js?v=202612170224"></script>
-<script src="js/cinema.js?v=202612170224"></script>
-<script src="js/social.js?v=202612170224"></script>
-<script src="js/cafe.js?v=202612170224"></script>
+<script src="js/menu.js?v=202612170230"></script>
+<script src="js/tags.js?v=202612170230"></script>
+<script src="js/rack.js?v=202612170230"></script>
+<script src="js/decor.js?v=202612170230"></script>
+<script src="js/cinema.js?v=202612170230"></script>
+<script src="js/social.js?v=202612170230"></script>
+<script src="js/cafe.js?v=202612170230"></script>
 </body>
 </html>
