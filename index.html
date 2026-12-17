@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170218';
+window.CW_BUILD='202612170224';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -580,13 +580,13 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170218"></script>
+<script src="js/kaykit.js?v=202612170224"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="js/moderacao.js?v=202612170218"></script>
-<script src="firebase-config.js?v=202612170218"></script>
-<script src="coworking-net.js?v=202612170218"></script>
+<script src="js/moderacao.js?v=202612170224"></script>
+<script src="firebase-config.js?v=202612170224"></script>
+<script src="coworking-net.js?v=202612170224"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -1976,7 +1976,7 @@ function fpTick(dt,now){if(PV.dead)return;
   if(busy||dlgOpen||document.activeElement?.matches('input,textarea')){P1.fpMoving=false;return}
   const K=fpKeys;let turn=0;if(K.has('ArrowLeft')||K.has('PadL'))turn+=1;if(K.has('ArrowRight')||K.has('PadR'))turn-=1;
   if(turn)fpYawT+=turn*2.4*dt/1000;
-  let f=0,st=0;if(K.has('KeyW')||K.has('ArrowUp')||K.has('PadU'))f+=1;if(K.has('KeyS')||K.has('ArrowDown')||K.has('PadD'))f-=1;if(K.has('KeyA'))st+=1;if(K.has('KeyD'))st-=1;
+  let f=0,st=0;if(K.has('KeyW')||K.has('ArrowUp')||K.has('PadU'))f+=1;if(K.has('KeyS')||K.has('ArrowDown')||K.has('PadD'))f-=1;if(K.has('KeyA')||K.has('PadSL'))st+=1;if(K.has('KeyD')||K.has('PadSR'))st-=1;
   const nd=yawToDir(fpYawT);if(nd!==P1.d&&!P1.sit){P1.d=nd}
   if(P1.sit){P1.cx=P1.x+.5;P1.cz=P1.y+.5;P1.fpMoving=false;if((f||st)&&P1.t>=1){standUp();P1.cx=P1.x+.5;P1.cz=P1.y+.5}return}
   P1.fpMoving=!!(f||st);
@@ -2238,15 +2238,15 @@ document.querySelectorAll('#pad button').forEach(b=>{
   const up=()=>{fpKeys.delete(PADC);held=held.filter(x=>x!==d)};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
 });
 /* ---- analógico (celular): arrasta a bolinha; em 3D anda pra direção do toque, na 1ª pessoa frente/trás e vira ---- */
-{const J=$('#joy'),K=J.querySelector('i');let pid=null,cur=-1;const R=46,DZ=16;
- const setDir=d=>{if(d===cur)return;fpKeys.delete('PadU');fpKeys.delete('PadD');fpKeys.delete('PadL');fpKeys.delete('PadR');held=held.filter(x=>x!==cur);cur=d};
+{const J=$('#joy'),K=J.querySelector('i');let pid=null,cur=-1;const R=46,DZ=16;const clr=()=>{for(const k of ['PadU','PadD','PadL','PadR','PadSL','PadSR'])fpKeys.delete(k)};
+ const setDir=d=>{if(d===cur)return;clr();held=held.filter(x=>x!==cur);cur=d};
  const move=e=>{const r=J.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const L=Math.hypot(dx,dy);if(L>R){dx=dx/L*R;dy=dy/L*R}
    K.style.transform=`translate(${dx}px,${dy}px)`;
    if(L<DZ){setDir(-1);return}
-   if(fp){fpKeys.delete('PadU');fpKeys.delete('PadD');fpKeys.delete('PadL');fpKeys.delete('PadR');if(dy<-DZ*.6)fpKeys.add('PadU');else if(dy>DZ*.6)fpKeys.add('PadD');if(dx<-DZ)fpKeys.add('PadL');else if(dx>DZ)fpKeys.add('PadR');cur=-2;return}
+   if(fp){clr();if(dy<-DZ*.6)fpKeys.add('PadU');else if(dy>DZ*.6)fpKeys.add('PadD');if(dx<-DZ)fpKeys.add('PadSL');else if(dx>DZ)fpKeys.add('PadSR');cur=-2;return}   // 1ª pessoa: o analógico só anda; a visão é arrastando o dedo na tela
    const d=Math.abs(dx)>Math.abs(dy)?(dx<0?2:3):(dy<0?1:0);if(d!==cur){setDir(d);if(!held.includes(d))held.push(d)}};
- const end=()=>{pid=null;J.classList.remove('on');K.style.transform='';fpKeys.delete('PadU');fpKeys.delete('PadD');fpKeys.delete('PadL');fpKeys.delete('PadR');held=held.filter(x=>x!==cur);cur=-1};
- J.addEventListener('pointerdown',e=>{e.preventDefault();pid=e.pointerId;J.setPointerCapture?.(pid);J.classList.add('on');move(e)});
+ const end=()=>{pid=null;J.classList.remove('on');K.style.transform='';clr();held=held.filter(x=>x!==cur);cur=-1};
+ J.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();pid=e.pointerId;J.setPointerCapture?.(pid);J.classList.add('on');move(e)});
  J.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e)});
  for(const ev of ['pointerup','pointercancel','lostpointercapture'])J.addEventListener(ev,e=>{if(e.pointerId===pid)end()})}
 $('#abtn').addEventListener('click',interact);$('#emBtn').addEventListener('click',e=>{e.currentTarget.blur();emoteBar()});
@@ -2259,8 +2259,8 @@ function toggleFP(){
 $('#fpBtn').addEventListener('click',toggleFP);
 cv.addEventListener('pointerdown',e=>{if(!fp)return;
   if(e.pointerType==='mouse'&&cv.requestPointerLock&&!document.pointerLockElement){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(x){}return}
-  fpDrag={x:e.clientX,y:e.clientY,yaw:fpYawT,p:fpPitch};cv.setPointerCapture?.(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!fpDrag)return;fpYawT=fpDrag.yaw-(e.clientX-fpDrag.x)*.006;fpPitch=Math.max(-.6,Math.min(.5,fpDrag.p-(e.clientY-fpDrag.y)*.004))});
+  if(fpDrag&&fpDrag.id!==e.pointerId)return;fpDrag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:fpYawT,p:fpPitch};cv.setPointerCapture?.(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!fpDrag||(fpDrag.id!=null&&e.pointerId!==fpDrag.id))return;fpYawT=fpDrag.yaw-(e.clientX-fpDrag.x)*.006;fpPitch=Math.max(-.6,Math.min(.5,fpDrag.p-(e.clientY-fpDrag.y)*.004))});
 document.addEventListener('mousemove',e=>{if(!fp||document.pointerLockElement!==cv)return;fpYawT-=e.movementX*.0024;fpPitch=Math.max(-.7,Math.min(.6,fpPitch-e.movementY*.002))});
 function toggleScooter(){if(P1.sit)return;if(UNDER()){say2('Na área secreta não dá pra andar de veículo.');return}const v=VEH[P1.veh]||VEH[0];P1.sc=!P1.sc;speak(P1.sc?'subiu no '+v.n.toLowerCase():'desceu do '+v.n.toLowerCase(),true);pub()}
 // PvP: clicar atira (de cima mira no mouse; na 1ª pessoa, no centro)
@@ -2293,7 +2293,7 @@ cv.addEventListener('pointerdown',e=>{if(!PV.on||mini||e.button!==0)return;if(fp
 cv.addEventListener('pointermove',e=>{if(PV.on&&!fp&&!mini)pvpAimFrom(e)});
 addEventListener('pointerup',()=>{PV.down=false});
 $('#pvpBtn').addEventListener('click',e=>{e.currentTarget.blur();pvpSwitch()});$('#pvpChip').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.blur();pvpSwitch()});setTimeout(pvpUI,0);
-const endDrag=()=>{fpDrag=null};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+const endDrag=e=>{if(!fpDrag||!e||e.pointerId===fpDrag.id)fpDrag=null};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);cv.addEventListener('lostpointercapture',endDrag);
 
 /* ---------- personagem ---------- */
 let pick={};
@@ -3351,12 +3351,12 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170218"></script>
-<script src="js/tags.js?v=202612170218"></script>
-<script src="js/rack.js?v=202612170218"></script>
-<script src="js/decor.js?v=202612170218"></script>
-<script src="js/cinema.js?v=202612170218"></script>
-<script src="js/social.js?v=202612170218"></script>
-<script src="js/cafe.js?v=202612170218"></script>
+<script src="js/menu.js?v=202612170224"></script>
+<script src="js/tags.js?v=202612170224"></script>
+<script src="js/rack.js?v=202612170224"></script>
+<script src="js/decor.js?v=202612170224"></script>
+<script src="js/cinema.js?v=202612170224"></script>
+<script src="js/social.js?v=202612170224"></script>
+<script src="js/cafe.js?v=202612170224"></script>
 </body>
 </html>
