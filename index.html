@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170046';
+window.CW_BUILD='202612170051';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -227,8 +227,34 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 .send{display:flex;gap:8px;padding:10px 12px;border-top:2px solid var(--line)}
 .send input{flex:1;background:#14151f;border:2px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px}
 .send button{background:var(--sun);color:#1b1b22;border:0;border-radius:8px;padding:0 14px;font:700 15px var(--px)}
+/* ===== Chat moderno: no PC fica flutuando, meio transparente, no canto inferior esquerdo do jogo ===== */
+.chathd{display:none}
+@media (min-width:821px) and (pointer:fine){
+  main{position:relative;grid-template-columns:minmax(0,1fr)!important}
+  main aside{position:absolute;left:16px;bottom:16px;z-index:30;width:min(380px,calc(100% - 32px));max-height:min(46vh,440px);
+    grid-template-rows:auto auto auto minmax(0,1fr) auto;background:rgba(16,17,26,.42);border:1px solid rgba(255,255,255,.14);border-radius:18px;
+    backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 12px 32px rgba(0,0,0,.35);overflow:hidden;transition:background .2s}
+  main aside:hover,main aside:focus-within{background:rgba(16,17,26,.7)}
+  .chathd{display:flex;align-items:center;gap:8px;padding:9px 10px 6px 14px;font:800 13px Nunito,system-ui,sans-serif;color:#f3efe6;letter-spacing:.2px}
+  .chathd span{flex:1}.chathd small{color:#a9a8b8;font-weight:700}
+  .chathd button{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:8px;width:28px;height:28px;font:800 16px/1 Nunito,system-ui,sans-serif;cursor:pointer}
+  .chathd button:hover,.chathd button:focus-visible{background:rgba(255,255,255,.22)}
+  main aside .who{display:none}
+  main aside .shares{border-bottom:1px solid rgba(255,255,255,.1)}
+  main aside .log{padding:4px 12px 8px;gap:5px;font-size:14px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 22px);mask-image:linear-gradient(to bottom,transparent 0,#000 22px)}
+  main aside .msg{align-self:flex-start;max-width:100%;background:rgba(8,9,14,.45);border-radius:12px;padding:5px 10px;line-height:1.35;text-shadow:0 1px 2px rgba(0,0,0,.6);overflow-wrap:anywhere}
+  main aside .msg.sys{background:none;padding:2px 4px;font-size:13px}
+  main aside .send{border-top:1px solid rgba(255,255,255,.1);padding:8px 10px 10px}
+  main aside .send input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:9px 14px;font-size:15px;color:#fff}
+  main aside .send input:focus{outline:none;border-color:var(--sun);background:rgba(0,0,0,.35)}
+  main aside .send button{border-radius:999px;padding:0 16px;font:800 14px Nunito,system-ui,sans-serif}
+  main:not(.nochat) .stage .hint{max-width:calc(100% - 430px)}
+  body #cwChatB{left:16px;right:auto}
+}
 </style>
-<aside>
+<aside aria-label="Chat">
+  <div class="chathd"><span>💬 Chat</span><small id="chatN"></small><button type="button" id="chatMin" title="Esconder o chat" aria-label="Esconder o chat">–</button></div>
   <div class="who"><h2 id="whoH">No coworking</h2><div class="people" id="people"></div></div>
   <div class="shares" id="shares"><h2>Telas compartilhadas</h2><div id="shareList"></div></div>
   <div class="log" id="log" aria-live="polite"><div class="msg sys">Bem-vindo! As mensagens aparecem aqui e em balões em cima dos personagens.</div></div>
@@ -525,12 +551,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170046"></script>
+<script src="js/kaykit.js?v=202612170051"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612170046"></script>
-<script src="coworking-net.js?v=202612170046"></script>
+<script src="firebase-config.js?v=202612170051"></script>
+<script src="coworking-net.js?v=202612170051"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -2039,7 +2065,7 @@ function renderPeople(){
       b.onclick=ev=>{ev.stopPropagation();if(VMUTE.has(uidk))VMUTE.delete(uidk);else VMUTE.add(uidk);store.set('cw.vmute',[...VMUTE]);renderPeople()};s.append(b)}};
   if(me){add(me.n,me.c,true,window.cwUid);if(window.cwUid)vmark(window.cwUid)}
   let k=1;for(const [ok,o] of others)if(o.n){add(o.n,o.c,false,ok);vmark(ok);k++}
-  $('#whoH').textContent='No coworking agora · '+k;
+  $('#whoH').textContent='No coworking agora · '+k;{const cn=$('#chatN');if(cn)cn.textContent=k+' online'}
 }
 function setStatus(on,txt){$('#status .dot').className='dot'+(on?'':' off');$('#stTxt').textContent=txt}
 
@@ -2335,6 +2361,7 @@ var chatOff=store.get('cw.chatOff',false),unread=0;
 function updChatBtn(){const b=$('#chatBtn');b.textContent=chatOff?'Abrir chat':'Fechar chat';if(chatOff&&unread){const c=document.createElement('span');c.className='cnt';c.textContent=unread>99?'99+':unread;b.append(c)}}
 function setChat(open){chatOff=!open;store.set('cw.chatOff',chatOff);if(open)unread=0;$('main').classList.toggle('nochat',chatOff);updChatBtn();if(open){const l=$('#log');l.scrollTop=l.scrollHeight}}
 $('#chatBtn').addEventListener('click',e=>{setChat(chatOff);e.currentTarget.blur()});
+$('#chatMin').addEventListener('click',()=>setChat(false));
 setChat(!chatOff);
 
 /* ---------- voz por proximidade ---------- */
@@ -3201,11 +3228,11 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170046"></script>
-<script src="js/tags.js?v=202612170046"></script>
-<script src="js/rack.js?v=202612170046"></script>
-<script src="js/decor.js?v=202612170046"></script>
-<script src="js/cinema.js?v=202612170046"></script>
-<script src="js/cafe.js?v=202612170046"></script>
+<script src="js/menu.js?v=202612170051"></script>
+<script src="js/tags.js?v=202612170051"></script>
+<script src="js/rack.js?v=202612170051"></script>
+<script src="js/decor.js?v=202612170051"></script>
+<script src="js/cinema.js?v=202612170051"></script>
+<script src="js/cafe.js?v=202612170051"></script>
 </body>
 </html>
