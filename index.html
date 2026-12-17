@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170051';
+window.CW_BUILD='202612170056';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -551,12 +551,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170051"></script>
+<script src="js/kaykit.js?v=202612170056"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612170051"></script>
-<script src="coworking-net.js?v=202612170051"></script>
+<script src="firebase-config.js?v=202612170056"></script>
+<script src="coworking-net.js?v=202612170056"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -2021,7 +2021,7 @@ function addMsg(nick,col,text,sys){
 function speak(text,action){
   text=text.trim().slice(0,140);if(!text)return;
   say={i:uid(),t:action?'* '+text+' *':text,a:Date.now()};sayAt=performance.now();seen.add(say.i);
-  addMsg(me?.n||'Você',COLORS[me?.c||0],say.t);pub();
+  if(!action)addMsg(me?.n||'Você',COLORS[me?.c||0],say.t);pub();   // ações (* pegou o patinete *) só aparecem no balão, não no chat
 }
 $('#sendF').addEventListener('submit',e=>{e.preventDefault();const i=$('#msgIn');speak(i.value);i.value=''});
 const clean=pr=>{
@@ -2053,7 +2053,7 @@ function onPeer(p,isJoin){
   if(c.say&&!seen.has(c.say.i)){
     seen.add(c.say.i);
     const old=isJoin&&Math.abs(Date.now()-c.say.a)>60000;
-    if(!old){o.say=c.say.t;o.sayAt=performance.now();addMsg(c.n,COLORS[c.c],c.say.t)}
+    if(!old){o.say=c.say.t;o.sayAt=performance.now();if(!/^\* .* \*$/.test(c.say.t))addMsg(c.n,COLORS[c.c],c.say.t)}
   }
 }
 function renderPeople(){
@@ -2665,7 +2665,7 @@ function pvpUI(){const b=$('#pvpBtn');b.classList.toggle('on',PV.on);b.textConte
   const g=PVG[PV.gun];$('#pvpHp i').style.width=Math.max(0,PV.hp)+'%';$('#pvpHp i').style.background=PV.hp>60?'#5be07a':PV.hp>30?'#ffcb3d':'#ff3b30';
   $('#pvpTxt').textContent=`${Math.max(0,Math.ceil(PV.hp))} HP · ${g.n} ${PV.reload?'recarregando…':PV.ammo+'/'+g.mag} · Abates ${PV.kills} · Quedas ${PV.deaths}`}
 function pvpToggle(){PV.on=!PV.on;store.set('cw.pvp',PV.on);PV.hp=100;PV.dead=0;PV.inv=performance.now()+2000;if(!PV.on){PV.down=false;$('#dead').classList.remove('on')}pvpUI();pub()}
-function pvpSwitch(){if(PV.dead)return;pvpToggle();addMsg('',null,PV.on?'PvP ligado: só quem também ligou pode te acertar. Clique ou toque na tela pra atirar (na 1ª pessoa, no centro da mira), 1/2/3 trocam de arma, R recarrega, P desliga.':'PvP desligado: ninguém te acerta e você não atira.',true)}
+function pvpSwitch(){if(PV.dead)return;pvpToggle();if(PV.on&&!store.get('cw.pvpDica',false)){store.set('cw.pvpDica',true);say2('PvP ligado: só quem também ligou pode te acertar. Clique ou toque na tela pra atirar, 1/2/3 trocam de arma, R recarrega e P desliga.')}}
 function myPos(){return fp?{x:P1.cx,z:P1.cz}:{x:P1.fx+(P1.x-P1.fx)*P1.t+.5,z:P1.fy+(P1.y-P1.fy)*P1.t+.5}}
 function wallBetween(ax,az,bx,bz){const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);for(let d=.3;d<L;d+=.15){const t=map[Math.floor(az+dz*d/L)]?.[Math.floor(ax+dx*d/L)];if(t&&WALLSET.includes(t))return true}return false}
 function pvpFire(now){if(!PV.on||PV.dead||busy||dlgOpen||mini||document.querySelector('.ov.on'))return;const g=PVG[PV.gun];
@@ -3143,7 +3143,7 @@ function fadeDo(fn,msg){let o=document.getElementById('cwFade');if(!o){o=documen
 var SECM,FPAUTO,scoreCv,scoreTex,clockCv,clockTex;
 function secretToggle(){if(SECRET.open>.05&&SECRET.t>0){say2('A passagem já está aberta. Entra na escada atrás da estante.');return}
   SECRET.t=performance.now()+9000;speak('puxou um livro da estante… 👀',true)}
-function descend(){fadeDo(()=>{tpTo(HUB.x,HUB.y,0);if(!fp){FPAUTO=true;toggleFP()}addMsg('',null,'Você desceu pela passagem secreta. Aqui embaixo: Sinuca, Sala de chá, o café-bar japonês Kissa dos Crias e o Cinema.',true)},'Descendo pela passagem secreta…')}
+function descend(){fadeDo(()=>{tpTo(HUB.x,HUB.y,0);if(!fp){FPAUTO=true;toggleFP()}},'Descendo pela passagem secreta…')}
 function ascend(){fadeDo(()=>{tpTo(SECRET.x-1,SECRET.y,2);SECRET.t=0;SECRET.open=0},'Voltando pro Escritório…')}
 function pickVehicle(t){const i=VEH.findIndex(v=>v.k===t);if(i<0)return;const v=VEH[i];P1.veh=i;store.set('cw.veh',i);P1.sc=false;pub();
   say2(v.n+' escolhido! '+v.d+' Aperte T pra subir e descer (fora da área secreta).')}
@@ -3228,11 +3228,11 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170051"></script>
-<script src="js/tags.js?v=202612170051"></script>
-<script src="js/rack.js?v=202612170051"></script>
-<script src="js/decor.js?v=202612170051"></script>
-<script src="js/cinema.js?v=202612170051"></script>
-<script src="js/cafe.js?v=202612170051"></script>
+<script src="js/menu.js?v=202612170056"></script>
+<script src="js/tags.js?v=202612170056"></script>
+<script src="js/rack.js?v=202612170056"></script>
+<script src="js/decor.js?v=202612170056"></script>
+<script src="js/cinema.js?v=202612170056"></script>
+<script src="js/cafe.js?v=202612170056"></script>
 </body>
 </html>
