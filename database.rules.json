@@ -102,7 +102,8 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 16 && newData.child('pn').isString() && newData.child('pn').val().length <= 14 && (!root.child('nomes').child($uid).exists() || newData.child('n').val() === root.child('nomes').child($uid).child('n').val())"
-      }
+      },
+      ".read": "((auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) || (auth != null && root.child('admins').child(auth.uid).exists()))"
     },
     "voice": {
       ".read": "auth != null",
@@ -288,6 +289,14 @@
       "$uid": {
         ".write": "((auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) || (auth != null && root.child('admins').child(auth.uid).exists()))",
         ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 16)"
+      }
+    },
+    "jogadores": {
+      ".read": "((auth != null && auth.token.email === 'migueldietrich@gmail.com' && auth.token.email_verified === true) || (auth != null && root.child('admins').child(auth.uid).exists()))",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 16 && newData.child('first').isNumber() && newData.child('last').isNumber()"
       }
     }
   }

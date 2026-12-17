@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612171118';
+window.CW_BUILD='202612171129';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -492,6 +492,10 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <p class="admtip">Palavra proibida (racismo, xenofobia, estupro, pedofilia) no chat leva a pessoa presa por 10 minutos sozinha. Aqui você vê o que ela escreveu, solta antes ou aumenta a pena. Em "Na sala agora" dá pra prender alguém na mão (ofensa por voz, por exemplo).</p>
   <label>Na sala agora</label>
   <div id="admPeople" class="admlist"></div>
+  <label for="admAllQ">Todos que já entraram <span id="admAllN"></span></label>
+  <div style="display:flex;gap:6px;margin-bottom:6px"><input id="admAllQ" type="search" placeholder="Buscar pelo nome…" style="flex:1;min-width:0;border:3px solid #1b1b22;border-radius:8px;padding:8px 10px;font-size:15px"><button type="button" id="admAllR" style="border:2px solid #1b1b22;border-radius:8px;background:#fff;font:700 13px var(--px);padding:7px 10px;color:#1b1b22">↻ Atualizar</button></div>
+  <div id="admAll" class="admlist" style="max-height:340px;overflow-y:auto;overscroll-behavior:contain;padding-right:4px"></div>
+  <p class="admtip">Renomear trava o nome: a pessoa passa a usar esse nome assim que entrar e só um admin muda de novo. "Liberar nome" devolve a escolha pra ela.</p>
   <label>Administradores</label>
   <div id="admAdmins" class="admlist"></div>
   <p class="admtip" id="admAdmTip"></p>
@@ -1101,7 +1105,7 @@ function renderAdm(){
     if(!isA||adm.owner){bt.unshift(['Renomear','',()=>admRename(id,o.n)]);if(NAMES[id])bt.splice(1,0,['Liberar nome','',()=>admUnlockName(id,o.n)])}
     if(!isA||adm.owner)bt.unshift(custLeft(id)>0?['Soltar','',()=>custFree(id)]:['Prender 10 min','',()=>custJail('Preso por admin: '+(me?.n||''),me?.n||'admin',id,o.n).then(()=>renderAdm())]);
     pe.append(admRow(o.n+(isA?' ⭐':'')+(NAMES[id]?' 🏷️':'')+(custLeft(id)>0?' 🔒':''),bt))}
-  renderCust();
+  renderCust();renderAll();
   if(!k){const p=document.createElement('p');p.className='empty';p.textContent='Só você na sala.';pe.append(p)}
   const bl=$('#admBans');bl.textContent='';const ids=Object.keys(banList);
   for(const id of ids)bl.append(admRow(String(banList[id]&&banList[id].n||'Alguém'),[['Desbanir','',()=>adm.unban(id).catch(()=>$('#admErr').textContent='Não deu pra desbanir.')]]));
@@ -1111,7 +1115,7 @@ function renderAdm(){
   if(!aids.length){const p=document.createElement('p');p.className='empty';p.textContent='Só o dono por enquanto.';al.append(p)}
   $('#admAdmTip').textContent=adm.owner?'Admins podem expulsar, banir, limpar o mural e decorar a sala. Só você (dono) nomeia e tira admins, e ninguém consegue expulsar ou banir você.':'Só o dono do jogo nomeia e tira admins.';
 }
-function openAdm(){if(!adm)return;busy=true;held=[];fpKeys.clear();$('#admErr').textContent='';document.querySelectorAll('.admgrid button').forEach(b=>{b.classList.remove('sure');b.textContent=b.dataset.t||b.textContent;b.dataset.t=b.textContent});renderAdm();$('#admOv').classList.add('on')}
+function openAdm(){if(!adm)return;busy=true;held=[];fpKeys.clear();$('#admErr').textContent='';document.querySelectorAll('.admgrid button').forEach(b=>{b.classList.remove('sure');b.textContent=b.dataset.t||b.textContent;b.dataset.t=b.textContent});renderAdm();$('#admOv').classList.add('on');admLoadAll()}
 function closeAdm(){$('#admOv').classList.remove('on');busy=false}
 $('#admBtn').addEventListener('click',e=>{e.target.blur();openAdm()});
 // teleporte do admin: a Custódia não tem porta, só se entra por aqui
@@ -2102,6 +2106,49 @@ function nameLockUI(){const i=$('#nick'),h=$('#nickLock');if(!i)return;i.disable
 function admRename(id,cur){const v=prompt('Novo nome pra '+cur+' (até 16 letras). A pessoa não vai conseguir trocar, só um admin.',cur);if(v==null)return;const n=v.trim().replace(/\s+/g,' ').slice(0,16);if(!n)return;
   const d=firebase.database();d.ref('nomes/'+id).set({n,por:String(me?.n||'admin').slice(0,24),at:Date.now()}).then(()=>{addMsg('',null,cur+' agora se chama '+n+' (nome definido por um admin)',true);renderAdm()}).catch(()=>$('#admErr').textContent='O Firebase recusou. Publique as regras novas.')}
 function admUnlockName(id,cur){firebase.database().ref('nomes/'+id).remove().then(()=>{addMsg('',null,cur+' pode escolher o próprio nome de novo',true);renderAdm()}).catch(()=>$('#admErr').textContent='O Firebase recusou.')}
+/* =================== TODOS QUE JÁ ENTRARAM ===================
+   jogadores/<uid> {n,first,last}: cada um grava o próprio registro ao entrar; só admin lê a lista.
+   Pra quem entrou antes disso existir, o painel junta perfis/, cv/, nomes/, admins/, bans/, range/ e presence/. */
+(function jogStart(){const d=window.firebase&&firebase.apps&&firebase.apps.length?firebase.database():null;if(!d||!window.cwUid||!me||!me.n){setTimeout(jogStart,2000);return}
+  const ref=d.ref('jogadores/'+window.cwUid);let first=null;
+  const put=()=>{if(!me||!me.n||first==null)return;ref.set({n:String(me.n).slice(0,16),first,last:Date.now()}).catch(()=>{})};
+  ref.once('value').then(s2=>{const v=s2.val();first=v&&typeof v.first==='number'?v.first:Date.now();put()}).catch(()=>{first=Date.now();put()});
+  setInterval(put,5*60000)})();
+let ALLP={},allLoading=false,allErr='';
+function admLoadAll(){if(allLoading)return;const d=firebase.database();allLoading=true;allErr='';renderAll();
+  const get=k=>d.ref(k).once('value').then(x=>x.val()||{}).catch(()=>{if(k==='jogadores'||k==='perfis')allErr='Publique as regras novas do database.rules.json pra ver todo mundo (por enquanto aparece só quem deixou rastro em outro lugar).';return{}});
+  Promise.all(['jogadores','perfis','cv','nomes','admins','bans','range','presence','dono'].map(get)).then(([jog,per,cv2,nom,ad,bn,rg,pr,dn])=>{const m={};
+    const add=(id,n,t,pri)=>{if(!id||id.length<10)return;const o=m[id]||(m[id]={n:'',np:99,last:0,first:0});if(n&&typeof n==='string'&&pri<o.np){o.n=n.slice(0,24);o.np=pri}if(typeof t==='number'&&t>o.last&&t<Date.now()+864e5)o.last=t};
+    for(const [id,v] of Object.entries(nom))add(id,v&&v.n,v&&v.at,0);
+    for(const [id,v] of Object.entries(jog)){add(id,v&&v.n,v&&v.last,1);if(m[id]&&v&&typeof v.first==='number')m[id].first=v.first}
+    for(const [id,v] of Object.entries(per))add(id,v&&v.n,v&&v.at,2);
+    for(const [id,v] of Object.entries(pr))add(id,v&&v.n,v&&v.hb,3);
+    for(const [id,v] of Object.entries(cv2))add(id,v&&v.n,v&&v.at,4);
+    for(const [id,v] of Object.entries(rg))add(id,v&&v.n,v&&v.at,5);
+    for(const [id,v] of Object.entries(ad))add(id,v&&v.n,v&&v.at,6);
+    for(const [id,v] of Object.entries(bn))add(id,v&&v.n,v&&v.at,7);
+    for(const id of Object.keys(dn))if(m[id])m[id].dono=true;
+    ALLP=m;allLoading=false;renderAll()}).catch(()=>{allLoading=false;allErr='Não deu pra carregar a lista.';renderAll()})}
+function renderAll(){const box=$('#admAll');if(!box||!adm)return;const q=($('#admAllQ').value||'').trim().toLowerCase();const keep=box.scrollTop;box.textContent='';
+  const nm=id=>String(NAMES[id]&&NAMES[id].n||(others.get(id)&&others.get(id).n)||ALLP[id].n||'Sem nome');
+  const ids=Object.keys(ALLP).sort((a,b)=>(!!others.get(b)-!!others.get(a))||(ALLP[b].last-ALLP[a].last));
+  const list=ids.filter(id=>!q||nm(id).toLowerCase().includes(q)||String(ALLP[id].n).toLowerCase().includes(q));
+  $('#admAllN').textContent=allLoading?'(carregando…)':'('+ids.length+')';
+  if(allErr){const p=document.createElement('p');p.className='admtip';p.textContent=allErr;box.append(p)}
+  if(!list.length&&!allLoading){const p=document.createElement('p');p.className='empty';p.textContent=ids.length?'Ninguém com esse nome.':'Ninguém na lista ainda.';box.append(p)}
+  for(const id of list){const P=ALLP[id],n=nm(id),on=!!(others.get(id)&&others.get(id).n)||id===window.cwUid,isA=!!admList[id],ban=!!banList[id],dono=!!P.dono,eu=id===window.cwUid;
+    const old=P.n&&P.n!==n?' (era '+P.n+')':'';
+    const info=(on?'🟢 online':P.last?'visto '+ago(P.last):'sem data')+(P.first?' · 1ª vez '+new Date(P.first).toLocaleDateString('pt-BR'):'');
+    const bt=[];const pode=!dono&&(!isA||adm.owner);
+    if(pode||eu){bt.push(['Renomear','',()=>admRename(id,n)]);if(NAMES[id])bt.push(['Liberar nome','',()=>admUnlockName(id,n)])}
+    if(pode&&!eu)bt.push(ban?['Desbanir','',()=>adm.unban(id).then(()=>addMsg('',null,n+' foi desbanido',true)).catch(()=>$('#admErr').textContent='Não deu pra desbanir.')]
+      :['Banir','red',()=>{if(confirm('Banir '+n+'?'))adm.ban(id,n).then(()=>addMsg('',null,n+' foi banido por um admin',true)).catch(()=>$('#admErr').textContent=isA?'Tire o admin dessa pessoa antes de banir.':'Não deu pra banir.')}]);
+    if(adm.owner&&!dono&&!eu)bt.push(isA?['Tirar admin','',()=>adm.unsetAdmin(id).then(()=>addMsg('',null,n+' não é mais admin',true)).catch(()=>$('#admErr').textContent='Não deu pra tirar o admin.')]
+      :['Tornar admin','',()=>adm.setAdmin(id,n).then(()=>addMsg('',null,n+' agora é admin',true)).catch(()=>$('#admErr').textContent='Não deu pra tornar admin.')]);
+    const row=admRow(n+(eu?' (você)':'')+(dono?' 👑':isA?' ⭐':'')+(NAMES[id]?' 🏷️':'')+(ban?' 🚫':'')+old,bt);
+    const sm=document.createElement('small');sm.textContent=info;sm.style.cssText='flex-basis:100%;color:#5b5e70;font-weight:600;font-size:12px;margin-top:-4px';row.append(sm);box.append(row)}
+  box.scrollTop=keep}
+$('#admAllQ').addEventListener('input',renderAll);$('#admAllQ').addEventListener('keydown',e=>e.stopPropagation());$('#admAllR').addEventListener('click',admLoadAll);
 
 /* =================== SALA DE CUSTÓDIA (prisão por racismo e xenofobia) ===================
    custodia/<uid> {ate,n,at,por}: até quando a pessoa fica presa (todo mundo lê, pro relógio da cela)

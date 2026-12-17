@@ -109,3 +109,7 @@ Modelos convertidos e comprimidos pra web em `assets/real/`:
   - CC BY 4.0, por Eric Chadwick: sofá de veludo (Glam Velvet Sofa) e pufe de seda (Specular Silk Pouf).
   - CC BY 4.0, por Eric Chadwick e Sean Thomas: geladeira de bebidas (Commercial Refrigerator).
   - CC0: vaso de flores (Eric Chadwick e Rico Cilliers), xícara (Poly Haven e Eric Chadwick), lampião (sbtron e Frank Galligan), abacate, peixe, garrafa d'água e rádio (Microsoft).
+
+## Todos que já entraram (painel do admin)
+
+No **Painel do admin**, a seção **Todos que já entraram** lista todo mundo que já logou, com busca, quando foi visto e os botões **Renomear**, **Liberar nome**, **Banir/Desbanir** e (só o dono) **Tornar/Tirar admin**. Cada jogador grava o próprio registro em `jogadores/` ao entrar, e o admin também lê `perfis/` pra achar quem entrou antes disso. Pra funcionar, publique o `database.rules.json` de novo na aba **Rules** do Realtime Database.
