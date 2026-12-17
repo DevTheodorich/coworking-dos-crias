@@ -57,6 +57,10 @@ Cada publicação grava um número de versão em `version.json`. Se o navegador 
 ## Amigos e mensagens privadas
 Clique no boneco de alguém (ou no nome na lista de online, no canto de cima) pra abrir o perfil. Lá tem **💬 Mensagem privada**, **➕ Adicionar amigo** e a rinha de pets. O botão **👥 Amigos** (embaixo de PvP e Voz) abre as conversas, a lista de amigos e os pedidos; a bolinha vermelha mostra o que tem de novo. Usa os nós `amigos`, `pedidos`, `aceitos`, `dm` e `dmi` do Realtime Database (regras em `database.rules.json`).
 
+## Sinuca
+
+A física é do APA Pool (MIT): a bola desliza e depois rola, tem efeito alto (a branca segue), baixo (a branca volta) e lateral (muda o ângulo na tabela), tabelas que amortecem conforme a força e caçapas com boca de verdade. A tacada é sincronizada (ângulo, força e efeito), e todo mundo simula igual. Escolha o efeito na bolinha branca do canto (ou W/S, Q/E, X pra centralizar).
+
 ## Moderação: Sala de Custódia e palavrões
 - **Palavras que dão prisão sozinhas** (lista do dono): macaco, negro, neguin, negão, nordestino, paraíba, criolo, escravo/escravinho, estupro/estuprador (e estrupo/estrupador), pedófilo/pedo e Epstein, também disfarçadas com número, espaço ou letra repetida.
 - **Racismo e xenofobia dão prisão.** Ofensa racista ou xenofóbica no chat ou em mensagem privada não é enviada, e quem escreveu vai pra **Sala de Custódia** (subsolo) por 10 minutos: fica dentro da cela, sem chat, sem voz, sem PvP e sem mensagem privada. O relógio da parede mostra o tempo. A lista (`js/moderacao.js`) pega escrita disfarçada (acento, número no lugar de letra, letra repetida ou separada) e termos que também têm sentido comum (preto, baiano...) só contam junto com ofensa.
@@ -91,6 +95,7 @@ Cada jogador escolhe um dos 9 bonecos do KayKit (Cavaleiro, Bárbaro, Mago, Ladi
 - Árvores, plantas, flores, cogumelos e pedras: **Kenney Nature Kit** (www.kenney.nl), licença CC0.
 - Cadeiras, sofá, poltronas do cinema, mesas, estante, luminária, cactos, tapetes e quadros: **KayKit Furniture Bits**, de Kay Lousberg (www.kaylousberg.com), licença CC0.
 - Cozinha do café (balcão, cafeteira, micro-ondas), bancos do parque e do Cine Livre, espreguiçadeiras, lixeiras, vasos e cadeira gamer: **Kenney Furniture Kit** (www.kenney.nl), licença CC0.
+- Física da sinuca: solver do **APA Pool** (github.com/bryankeeling06-eng/apa-pool), licença MIT, adaptado em `js/sinuca-fisica.js`. Licença em `js/LICENSE-apa-pool.txt`.
 - Pets animados (Shiba Inu, Husky, Raposa ruiva, Lobo, Alpaca, Cervo, Galinha, Porco e Ovelha): **Quaternius – Animated Animal Pack e Farm Animals** (quaternius.com), licença CC0. Licenças em `assets/pets/`.
 - Blasters do PvP: **Kenney Starter Kit FPS / Blaster Kit**, de Kenney (www.kenney.nl), licença MIT/CC0.
 - Potes, tigelas e panelas do café: **KayKit Restaurant Bits**, de Kay Lousberg, licença CC0.
