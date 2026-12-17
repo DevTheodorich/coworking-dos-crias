@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170119';
+window.CW_BUILD='202612170121';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -191,7 +191,7 @@ main.nochat aside{display:none}
   </div>
   <button class="abtn" id="abtn" aria-label="Interagir">A</button>
   <button class="abtn embtn" id="emBtn" aria-label="Gestos">🙌</button>
-  <div class="cwchips" id="cwChips"><button type="button" class="cwchip" id="pvpChip" aria-pressed="false">⚔️ PvP: Desligado (P)</button><button type="button" class="cwchip" id="voiceChip" aria-pressed="false">🎙️ Voz: Desligada</button><button type="button" class="cwchip pconly" id="emChip">🙌 Gestos (G)</button></div>
+  <div class="cwchips" id="cwChips"><button type="button" class="cwchip" id="pvpChip" aria-pressed="false">⚔️ PvP: Desligado (P)</button><button type="button" class="cwchip" id="perfChip">👤 Meu perfil</button><button type="button" class="cwchip" id="voiceChip" aria-pressed="false">🎙️ Voz: Desligada</button><button type="button" class="cwchip pconly" id="emChip">🙌 Gestos (G)</button></div>
   <div class="pvphud" id="pvpHud"><div class="hpbar" id="pvpHp"><i></i></div><span id="pvpTxt"></span></div>
   <div class="pcross" id="pvpCross"></div><div class="hurt" id="hurt"></div><div class="deadov" id="dead"><b id="deadTxt"></b></div>
   <div class="mini" id="mini"><div class="mtop"><b id="mTitle"></b><span id="mInfo"></span><span class="sp"></span><span id="mBtns"></span><button id="mExit">Sair (Esc)</button></div>
@@ -558,12 +558,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170119"></script>
+<script src="js/kaykit.js?v=202612170121"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612170119"></script>
-<script src="coworking-net.js?v=202612170119"></script>
+<script src="firebase-config.js?v=202612170121"></script>
+<script src="coworking-net.js?v=202612170121"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -2410,6 +2410,7 @@ function vDiag(){if(!voice||!voice.isOn())return'';let bad=[],far=0,wait=0;
 let vSig='';setInterval(()=>{if(!voice||!voice.isOn())return;updVoiceUI();const sig=Object.keys(vList).map(k=>k+voice.state(k)+(voice.fails(k)>0)).join();if(sig!==vSig){vSig=sig;renderPeople()}},1500);
 window.cwVoiceReady&&window.cwVoiceReady.then(v=>{voice=v;v.onList(l=>{vList=l&&typeof l==='object'?l:{};renderPeople();updVoiceUI()})});
 $('#vVol').value=vVol;$('#vVol').addEventListener('input',e=>{vVol=+e.target.value;store.set('cw.vVol',vVol)});$('#vVol').addEventListener('change',e=>e.target.blur());
+$('#perfChip').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.blur();if(window.cwUid)cvOpen(window.cwUid);else say2('Entre no coworking primeiro pra ver seu perfil.')});
 $('#emChip').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.blur();emoteBar()});
 $('#voiceChip').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.blur();$('#voiceBtn').click()});
 $('#voiceBtn').addEventListener('click',async e=>{e.currentTarget.blur();if(!voice)return say2('A voz ainda está carregando, tenta de novo em um segundo.');
@@ -3265,12 +3266,12 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170119"></script>
-<script src="js/tags.js?v=202612170119"></script>
-<script src="js/rack.js?v=202612170119"></script>
-<script src="js/decor.js?v=202612170119"></script>
-<script src="js/cinema.js?v=202612170119"></script>
-<script src="js/social.js?v=202612170119"></script>
-<script src="js/cafe.js?v=202612170119"></script>
+<script src="js/menu.js?v=202612170121"></script>
+<script src="js/tags.js?v=202612170121"></script>
+<script src="js/rack.js?v=202612170121"></script>
+<script src="js/decor.js?v=202612170121"></script>
+<script src="js/cinema.js?v=202612170121"></script>
+<script src="js/social.js?v=202612170121"></script>
+<script src="js/cafe.js?v=202612170121"></script>
 </body>
 </html>
