@@ -14,7 +14,7 @@ header{display:none!important}
 #cwChatB{position:fixed;right:16px;bottom:16px;z-index:40;display:none;background:rgba(24,24,28,.75);color:#fff;border:0;border-radius:22px;padding:9px 14px;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}#cwChatB b{background:#e5484d;border-radius:999px;padding:1px 7px;margin-left:6px}
 #cwOnl{border-radius:12px}#cwOnl .d{display:inline-block;width:7px;height:7px;border-radius:50%;background:#5be07a;margin-right:6px;vertical-align:1px}#cwOnl.off .d{background:#e3412b}
 #cwMHint{position:fixed;top:12px;right:16px;z-index:40;font:600 12px Nunito,system-ui,sans-serif;color:#fff;background:rgba(24,24,28,.6);border:0;padding:6px 11px;border-radius:10px;cursor:pointer;backdrop-filter:blur(6px);opacity:.75}
-#cwMHint:hover{opacity:1}.kc{display:inline-block;min-width:18px;padding:1px 5px;margin-right:5px;border-radius:5px;background:linear-gradient(#f4f4f6,#d9dbe2);color:#22242c;box-shadow:0 2px 0 #9a9caa,inset 0 -1px 0 #c3c5ce;font:800 11px/1.4 ui-monospace,Menlo,monospace;text-align:center}
+#cwMHint:hover{opacity:1}#cwAdmStar{position:fixed;top:12px;z-index:40;font:600 14px/1 Nunito,system-ui,sans-serif;background:rgba(24,24,28,.6);border:0;padding:5px 9px;border-radius:10px;cursor:pointer;backdrop-filter:blur(6px);opacity:.85}#cwAdmStar:hover{opacity:1;background:rgba(60,48,10,.8)}#cwAdmStar[hidden]{display:none}.kc{display:inline-block;min-width:18px;padding:1px 5px;margin-right:5px;border-radius:5px;background:linear-gradient(#f4f4f6,#d9dbe2);color:#22242c;box-shadow:0 2px 0 #9a9caa,inset 0 -1px 0 #c3c5ce;font:800 11px/1.4 ui-monospace,Menlo,monospace;text-align:center}
 #cwMenu{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(8,10,16,.35)}
 #cwMenu.on{display:flex}
 #cwMenu .mm{width:min(760px,94vw);max-height:86vh;display:flex;flex-direction:column;background:rgba(24,24,28,.82);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1);border-radius:18px;color:#eef0f5;box-shadow:0 20px 60px rgba(0,0,0,.5);overflow:hidden}
@@ -48,6 +48,10 @@ onl.querySelector('.hd').onclick=()=>{onl.classList.toggle('min');try{localStora
 // chat fechado: bolinha com mensagens novas pra reabrir
 const chB=document.createElement('button');chB.id='cwChatB';chB.type='button';document.body.append(chB);chB.onclick=()=>{W.setChat(true)};
 const mh=document.createElement('button');mh.id='cwMHint';mh.type='button';mh.innerHTML='<span class="kc">M</span>Menu';document.body.append(mh);
+// estrela do admin, do lado do Menu (só aparece pra admin)
+const star=document.createElement('button');star.id='cwAdmStar';star.type='button';star.textContent='⭐';star.title='Painel do admin';star.setAttribute('aria-label','Painel do admin');star.hidden=true;document.body.append(star);
+star.onclick=()=>{star.blur();W.openAdm&&W.openAdm()};
+const starUpd=()=>{const ab=document.getElementById('admBtn');star.hidden=!ab||ab.hidden;star.style.right=(16+mh.offsetWidth+8)+'px'};setInterval(starUpd,1000);setTimeout(starUpd,300);
 
 const TABS=[['geral','Geral'],['audio','Áudio e voz'],['telas','TVs e telas'],['chat','Chat'],['perfil','Perfil e câmera'],['graf','Gráficos'],['sobre','Sobre e atalhos']];
 const M=document.createElement('div');M.id='cwMenu';M.setAttribute('role','dialog');M.setAttribute('aria-label','Menu de opções');
