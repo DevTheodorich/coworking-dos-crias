@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170230';
+window.CW_BUILD='202612170423';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -388,6 +388,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 .kkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kkcard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;border-radius:12px;border:2px solid #3a3d48;background:#1f2129;color:#fff;text-align:center}.kkcard img{width:86px;height:86px;object-fit:contain}.kkcard b{font:700 13px var(--px)}.kkcard span{font-size:11px;opacity:.7;line-height:1.25}.kkcard.on{border-color:#ffb000;background:#3a2a12}
 .avchips{display:flex;flex-wrap:wrap;gap:6px}.avchips button.on{background:#3a2a12;border-color:#ffb000;color:#ffcb3d}
 .avsw{display:flex;flex-wrap:wrap;gap:8px}.avsw button{width:38px;height:38px;border-radius:8px;border:3px solid #11121a;cursor:pointer}.avsw button.on{outline:3px solid #ffb000;outline-offset:1px}
+.petgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:6px}.petcard{display:flex;flex-direction:column;align-items:center;gap:2px;background:#232538;border:2px solid #34374f;border-radius:12px;padding:6px 4px 8px;color:#e9e6dc;font:700 12px Nunito,system-ui,sans-serif;cursor:pointer}.petcard img{width:72px;height:72px}.petcard.on{border-color:#ffcb3d;background:#3a3420}.petcard:hover{border-color:#8a8fb0}
 .avright #petName{margin-top:10px}.avright>#petName{display:none}.avopts #petName{display:block}
 .avnote{color:#aab0c4;font-size:13px;margin:8px 0 0}.avwarn{color:#ffb066;min-height:1.2em;margin:0 22px;font-weight:600}
 .avfoot{display:flex;gap:10px;align-items:center;padding:14px 22px;border-top:2px solid #2f3242}.avfoot .go{background:#f0a020;color:#1b1b22;border:0;width:auto;margin:0;padding:10px 18px}
@@ -580,13 +581,14 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170230"></script>
+<script src="js/pets3d.js?v=202612170423"></script>
+<script src="js/kaykit.js?v=202612170423"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="js/moderacao.js?v=202612170230"></script>
-<script src="firebase-config.js?v=202612170230"></script>
-<script src="coworking-net.js?v=202612170230"></script>
+<script src="js/moderacao.js?v=202612170423"></script>
+<script src="firebase-config.js?v=202612170423"></script>
+<script src="coworking-net.js?v=202612170423"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -822,7 +824,13 @@ P(x0,y0,w,2,'#8f887c');P(x0,y0+h-2,w,2,'#8f887c');P(x0,y0,2,h,'#8f887c');P(x0+w-
 const MODELS=['Técnico','Analista','Gerente','Dev de moletom'];
 const SKINS=['#f2c39b','#d9a273','#a86f45','#6e4426'];
 const HAIRS=['#2b1d14','#4a3020','#1b1b22','#8a5a2b'];
-const PETS=[{n:'Gato',d:'Curioso e preguiçoso'},{n:'Cachorro',d:'Animado, abana o rabo'},{n:'Jabuti',d:'Sem pressa nenhuma'},{n:'Galo',d:'Bom de briga, acorda todo mundo'},{n:'Coelho',d:'Rápido e fofo'},{n:'Porquinho',d:'Gordinho e resistente'},{n:'Papagaio',d:'Fala mais que a boca'},{n:'Pato',d:'Quá quá'},{n:'Raposa',d:'Esperta e sorrateira'}];
+const PETS=[{n:'Gato',d:'Curioso e preguiçoso'},{n:'Cachorro',d:'Animado, abana o rabo'},{n:'Jabuti',d:'Sem pressa nenhuma'},{n:'Galo',d:'Bom de briga, acorda todo mundo'},{n:'Coelho',d:'Rápido e fofo'},{n:'Porquinho',d:'Gordinho e resistente'},{n:'Papagaio',d:'Fala mais que a boca'},{n:'Pato',d:'Quá quá'},{n:'Raposa',d:'Esperta e sorrateira'},
+  // pets animados (Quaternius, CC0): modelo 3D com animação de verdade, em js/pets3d.js
+  {n:'Shiba Inu',d:'Animado: anda, corre e come',a:1},{n:'Husky',d:'Animado: olhos de gelo',a:1},{n:'Raposa ruiva',d:'Animada: corre saltitando',a:1},
+  {n:'Lobo',d:'Animado: uiva por dentro',a:1},{n:'Alpaca',d:'Animada: fofa e esnobe',a:1},{n:'Cervo',d:'Animado: elegante',a:1},
+  {n:'Galinha',d:'Animada: até dança',a:1},{n:'Porco',d:'Animado: fuça o chão',a:1},{n:'Ovelha',d:'Animada: pasta por aí',a:1}];
+const PET_BASE=[1,1,8,8,5,4,3,5,5];   // pet de bloquinho usado de ícone/reserva pra cada pet animado
+const pet3=i=>i>=9&&i<18;
 const CPIV={body:[0,0,0],legL:[-.075,.3,0],legR:[.075,.3,0],armL:[-.205,.58,0],armR:[.205,.58,0],head:[0,.6,0],cup:[.205,.29,.05],pop:[.205,.29,.05]};
 function charParts(m,ci,ki){
   const col=COLORS[ci]||COLORS[0],dk=shade(col,.7),sk=SKINS[ki]||SKINS[0],hr=HAIRS[(ci+m)%4],pants=m===2?'#2b2d36':'#34426e';
@@ -853,7 +861,8 @@ const PPIV=[
   {body:[0,0,0],head:[0,.34,.04],tail:[0,.17,-.09],l0:[-.03,.12,0],l1:[.03,.12,0],l2:[0,0,0],l3:[0,0,0]},
   {body:[0,0,0],head:[0,.3,.1],tail:[0,.2,-.12],l0:[-.04,.1,0],l1:[.04,.1,0],l2:[0,0,0],l3:[0,0,0]},
   {body:[0,0,0],head:[0,.25,.17],tail:[0,.21,-.16],l0:[-.055,.1,.1],l1:[.055,.1,.1],l2:[-.055,.1,-.1],l3:[.055,.1,-.1]}];
-function petParts(i){
+for(let i=0;i<9;i++)PPIV[9+i]=PPIV[PET_BASE[i]];
+function petParts(i){if(pet3(i))i=PET_BASE[i-9];
   const P={body:[],head:[],tail:[],l0:[],l1:[],l2:[],l3:[]};const B=(k,w,h,d,x,y,z,c,ico)=>P[k].push([w,h,d,x,y,z,c,ico]);
   if(i===0){const o='#f0a050',dk='#c4743a',cr='#fff1d6';
     B('body',.16,.13,.3,0,.165,0,o);B('body',.165,.03,.04,0,.2,-.04,dk);B('body',.165,.03,.04,0,.2,.06,dk);B('body',.12,.02,.2,0,.1,0,cr);
@@ -1410,6 +1419,7 @@ function entFor(key,look){
   const ch=new THREE.Group(),pt=new THREE.Group();ch.scale.setScalar(CS);pt.scale.setScalar(1.35);
   const av0=avParse(look[0]);const cp=buildParts(charPartsAv(av0&&av0.kk==null?av0:avFromOld(0,0,0)),CPIV,ch);
   const pp=buildParts(petParts(look[1]),PPIV[look[1]],pt);
+  let p3=null;if(pet3(look[1])&&window.PET3D){p3=PET3D.make(look[1]-9,1.35,()=>{for(const c of pt.children)if(c!==p3.root)c.visible=false});pt.add(p3.root)}   // pet animado: o de bloquinho some quando o modelo chega
   const scg=buildParts({sc:[[.13,.03,.56,0,.075,0,'#22202a'],[.11,.005,.5,0,.092,0,'#22202a'],[.05,.08,.08,0,.04,.25,'#22202a'],[.05,.08,.08,0,.04,-.25,'#22202a'],[.03,.7,.03,0,.44,.26,'#c9ccd4'],[.34,.03,.03,0,.8,.26,'#22202a'],[.05,.05,.05,-.16,.8,.26,'#e3412b'],[.05,.05,.05,.16,.8,.26,'#e3412b']]},{sc:[0,0,0]},ch).sc;scg.visible=false;
   const skg=buildParts({sk:[[.2,.03,.62,0,.06,0,'#c8955c'],[.19,.006,.6,0,.077,0,'#2b2b30'],[.13,.02,.04,0,.035,.2,'#c9ccd4'],[.13,.02,.04,0,.035,-.2,'#c9ccd4'],[.045,.045,.045,-.075,.02,.2,'#ff6b8a',1],[.045,.045,.045,.075,.02,.2,'#5be0ff',1],[.045,.045,.045,-.075,.02,-.2,'#ffe28a',1],[.045,.045,.045,.075,.02,-.2,'#9bff3a',1]]},{sk:[0,0,0]},ch).sk;
   const hvg=buildParts({hv:[[.52,.06,.17,0,.08,0,'#f4f4f0'],[.2,.008,.15,-.12,.112,0,'#22202a'],[.2,.008,.15,.12,.112,0,'#22202a'],[.13,.13,.13,-.25,.07,0,'#22202a',1],[.13,.13,.13,.25,.07,0,'#22202a',1]]},{hv:[0,0,0]},ch).hv;
@@ -1419,7 +1429,7 @@ function entFor(key,look){
     const lg=new THREE.Group();lg.add(g);patg.push(g);g.visible=false;cp[L].add(g)}
   const s1=new THREE.Mesh(SHGEO,shMat);s1.scale.set(.62,1,.5);const s2=new THREE.Mesh(SHGEO,shMat);s2.scale.set(.55,1,.65);
   scene.add(ch,pt,s1,s2);
-  e={sig,ch,pt,cp,pp,s1,s2,scg,skg,hvg,patg,yaw:0,pyaw:0,lpx:null,lpz:null,pm:0,pet:look[1]};ents.set(key,e);
+  e={sig,ch,pt,cp,pp,p3,s1,s2,scg,skg,hvg,patg,yaw:0,pyaw:0,lpx:null,lpz:null,pm:0,pet:look[1]};ents.set(key,e);
   // boneco KayKit: quando o modelo chega, as caixas do boneco antigo somem (patins, patinete e pipoca continuam)
   if(window.KKR){const oldVis=v=>{for(const k of Object.keys(cp))if(k!=='pop')for(const m of cp[k].children)if(m.isMesh)m.visible=v};oldVis(false);   // o boneco antigo nunca aparece enquanto o KayKit carrega
     const kk=KKR.make(KKR.idx(look[0]),()=>oldVis(false));kk.root.scale.setScalar(1/CS);ch.add(kk.root);e.kk=kk;setTimeout(()=>{if(!kk.ready)oldVis(true)},20000)}   // só volta pro antigo se o KayKit não carregar
@@ -1877,7 +1887,8 @@ function place(key,x,z,d,moving,look,petx,petz,name,sayT,isMe,sit,cup,now,ex={})
   else if(e.pet===1){p.tail.rotation.x=-.6;p.tail.rotation.y=Math.sin(now/(e.pm>.1?70:120))*.7;p.head.rotation.x=Math.sin(now/400)*.05}
   else if(e.pet===2){p.head.position.z=PPIV[2].head[2]+Math.sin(now/900)*.025;p.head.rotation.y=Math.sin(now/1300)*.3}
   else{const ph=e.pet===3?Math.max(0,Math.sin(now/260))*.35:Math.sin(now/600)*.08;p.head.rotation.x=ph;p.tail.rotation.y=Math.sin(now/(e.pm>.1?120:500))*.35}
-  e.pt.position.set(px,e.pet===1&&e.pm>.1?Math.abs(Math.sin(now/90))*.02:e.pet===4?Math.abs(Math.sin(now/110))*.05*e.pm:0,pz);
+  if(e.p3)PET3D.tick(e.p3,e.pm,!!onSc);
+  e.pt.position.set(px,e.p3?0:e.pet===1&&e.pm>.1?Math.abs(Math.sin(now/90))*.02:e.pet===4?Math.abs(Math.sin(now/110))*.05*e.pm:0,pz);
   const hb=hAt(x+.5,z+.5),hp=hAt(px,pz);e.ch.position.y+=hb;e.pt.position.y+=hp;
   e.s1.position.set(x+.5,hb+.015,z+.5);e.s2.position.set(px,hp+.014,pz);e.s1.visible=!sit;
   {const pt2=tagFor(key+'·pet');pt2.classList.add('pettag');pt2._n.textContent=ex.pn||'';pt2._w=ex.pn?[px,.72+hp,pz]:null;if(!ex.pn)pt2.style.display='none';}
@@ -2175,7 +2186,7 @@ function interact(){
   if(extraInteract(t,f))return;
   const o=[...others.values()].find(o=>o.n&&Math.round(o.tx)===f.x&&Math.round(o.ty)===f.y);
   if(o&&o.sh){const id=[...others.entries()].find(([k,v])=>v===o)?.[0];if(id&&shareList[id]){openWatch(id);return}}
-  if(o){const id2=[...others.entries()].find(([k,v])=>v===o)?.[0];if(id2){cvOpen(id2);return}say2(`${o.n} está com ${['o gato','o cachorro','o jabuti'][o.p]}${o.pn?' '+o.pn:''}${o.cup?' e um café na mão':''}${o.sc?', de patinete':''}. Puxe assunto pelo chat!`);return}
+  if(o){const id2=[...others.entries()].find(([k,v])=>v===o)?.[0];if(id2){cvOpen(id2);return}say2(`${o.n} está com ${'o pet '+(PETS[o.p|0]||PETS[0]).n.toLowerCase()}${o.pn?' '+o.pn:''}${o.cup?' e um café na mão':''}${o.sc?', de patinete':''}. Puxe assunto pelo chat!`);return}
   if(window.cwCafeAct&&cwCafeAct(f.x,f.y))return;
   if(P1.sit){standUp();return}
   if('hucgbjki7$<*'.includes(t)&&t){sitOn(f);return}
@@ -2336,7 +2347,7 @@ $('#goBtn').addEventListener('click',()=>{
   const n=(NAMELOCK||$('#nick').value.trim()).slice(0,16);if(!n){AVE.tab='personagem';$('#nick').focus();$('#nick').placeholder='Escolha um nome primeiro';return}
   const t=avTaken(AVE.av);if(t){$('#avWarn').textContent=`${t} já está com esse visual idêntico. Muda pelo menos um detalhe pra salvar.`;return}
   const first=!me;me={n,c:(parseInt((AVE.av.tc||'#0').slice(1),16)|0)%6,p:AVE.pet,m:0,k:0,av:avStr(AVE.av),pn:PNEL().value.trim().slice(0,14)};store.set('vila.me',me);store.set('vila.meUid',window.cwUid||'');window.cwSaveProfile&&window.cwSaveProfile(me);$('#joinOv').classList.remove('on');renderPeople();pub();
-  if(first)say2(`Oi, ${n}! Você e ${['o gato','o cachorro','o jabuti'][me.p]}${me.pn?' '+me.pn:''} chegaram no salão. Fale com a placa perto da entrada pra ver os comandos.`);
+  if(first)say2(`Oi, ${n}! Você e ${'seu pet '+(PETS[me.p|0]||PETS[0]).n.toLowerCase()}${me.pn?' '+me.pn:''} chegaram no salão. Fale com a placa perto da entrada pra ver os comandos.`);
 });
 $('#nick').addEventListener('keydown',e=>{if(e.key==='Enter')$('#goBtn').click()});
 $('#editBtn').addEventListener('click',openJoin);$('#cvBtn').addEventListener('click',e=>{e.currentTarget.blur();if(window.cwUid)cvOpen(window.cwUid)});
@@ -2974,8 +2985,9 @@ function prevSet(av,pet){prevInit();const key=avStr(av)+'|'+pet;if(PREV.key===ke
   while(PREV.grp.children.length)PREV.grp.remove(PREV.grp.children[0]);PREV.kk=null;
   if(window.KKR){const inst=KKR.make(KKR.idx(avStr(av)),()=>{if($('#cvOv').classList.contains('on'))prevRender($('#cvAv'),.35)});inst.root.scale.setScalar(1/CS);PREV.grp.add(inst.root);PREV.kk=inst}
   else{const cp=buildParts(charPartsAv(av),CPIV,PREV.grp);cp.cup.visible=false;cp.pop.visible=false}
-  if(pet>=0){const pg=new THREE.Group();buildParts(petParts(pet),PPIV[pet],pg);pg.scale.setScalar(1.35/CS);pg.position.set(.42,0,.18);pg.rotation.y=-.6;PREV.grp.add(pg)}}
-function prevRender(canvas,yaw){const w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height;prevInit();if(PREV.kk&&window.KKR){const t=performance.now(),dt=(t-(PREV.kt||t))/1000;PREV.kt=t;KKR.tick(PREV.kk,{gun:-1},dt)}PREV.r.setSize(w,h,false);PREV.cam.aspect=w/h;PREV.cam.updateProjectionMatrix();
+  if(pet>=0){const pg=new THREE.Group();const vp=buildParts(petParts(pet),PPIV[pet],pg);pg.scale.setScalar(1.35/CS);pg.position.set(.42,0,.18);pg.rotation.y=-.6;PREV.grp.add(pg);PREV.p3=null;
+    if(pet3(pet)&&window.PET3D){const p3=PET3D.make(pet-9,1.35/CS*CS,()=>{for(const c of pg.children)if(c!==p3.root)c.visible=false;if($('#cvOv').classList.contains('on'))prevRender($('#cvAv'),.35)});pg.add(p3.root);PREV.p3=p3}}}
+function prevRender(canvas,yaw){const w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height;prevInit();if(PREV.kk&&window.KKR){const t=performance.now(),dt=(t-(PREV.kt||t))/1000;PREV.kt=t;KKR.tick(PREV.kk,{gun:-1},dt)}if(PREV.p3)PET3D.tick(PREV.p3,0,false);PREV.r.setSize(w,h,false);PREV.cam.aspect=w/h;PREV.cam.updateProjectionMatrix();
   PREV.cam.position.set(0,1.05,3.3);PREV.cam.lookAt(0,.62,0);PREV.grp.rotation.y=yaw;PREV.r.render(PREV.scene,PREV.cam);
   const g=canvas.getContext('2d');if(canvas.width!==Math.round(w*(devicePixelRatio||1))){canvas.width=Math.round(w*(devicePixelRatio||1));canvas.height=Math.round(h*(devicePixelRatio||1))}g.clearRect(0,0,canvas.width,canvas.height);g.drawImage(PREV.r.domElement,0,0,canvas.width,canvas.height)}
 
@@ -3019,7 +3031,10 @@ function avBuild(){if(window.KKR&&AVE.tab!=='pet')return kkBuild();const a=AVE.a
     const p=document.createElement('p');p.className='avnote';p.textContent='Até 3 ao mesmo tempo. Chapéus, óculos e mochilas trocam entre si (só dá pra usar um de cada).';box.append(p);
     a.acc.forEach((it,ix)=>{sec('Cor: '+AV_ACC[it[0]].n);pick(()=>a.acc[ix][1],v=>{a.acc[ix][1]=v},['#22202a','#f4f4f0','#e3412b','#2f7de1','#2fa34f','#f2c21a','#8e4fd6','#e0559b','#e8c46a','#c9ccd4','#6b4226','#f07a1a'],AV_ACC[it[0]].n)});
     if(a.tp===6){sec('Cor da gravata (camisa social)');sw(AV_CLOTH,'xc')}}
-  if(AVE.tab==='pet'){sec('Seu pet');const d=document.createElement('div');d.className='avchips';PETS.forEach((pt,i)=>{const b=document.createElement('button');b.type='button';b.textContent=pt.n;if(AVE.pet===i)b.className='on';b.onclick=()=>{AVE.pet=i;avBuild()};d.append(b)});box.append(d);
+  if(AVE.tab==='pet'){sec('Pets animados');const g=document.createElement('div');g.className='petgrid';
+    PETS.forEach((pt,i)=>{if(!pet3(i))return;const b=document.createElement('button');b.type='button';b.className='petcard'+(AVE.pet===i?' on':'');const im=document.createElement('img');im.alt='';
+      if(window.PET3D)PET3D.thumb(i-9).then(u=>{if(u)im.src=u});const sp=document.createElement('span');sp.textContent=pt.n;b.append(im,sp);b.onclick=()=>{AVE.pet=i;avBuild()};g.append(b)});box.append(g);
+    sec('Pets de bloquinho');const d=document.createElement('div');d.className='avchips';PETS.forEach((pt,i)=>{if(pet3(i))return;const b=document.createElement('button');b.type='button';b.textContent=pt.n;if(AVE.pet===i)b.className='on';b.onclick=()=>{AVE.pet=i;avBuild()};d.append(b)});box.append(d);
     box.append(PNEL());const p=document.createElement('p');p.className='avnote';p.textContent='O nome do pet aparece em cima dele no jogo.';box.append(p)}
   const t=avTaken(a);$('#avWarn').textContent=t?`${t} já está exatamente com esse visual. Muda algum detalhe pra ninguém ficar igual!`:'';
   $('#avUndo').disabled=!AVE.undo.length;prevSet(a,AVE.pet)}
@@ -3037,7 +3052,16 @@ const PSTAT=[
  {hp:84,atk:56,def:66,spd:36,mv:[['Focinhada','d',45,95,0],['Barrigada','d',66,80,0],['Rolar na Lama','u',1,100,0,'def'],['Ronco','w',1,100,0,'atk']]},
  {hp:58,atk:60,def:46,spd:74,mv:[['Bicada','d',45,95,0],['Voo Rasante','d',58,88,0],['Grito Agudo','w',1,100,0,'def'],['Assobio','h',.25,100,0]]},
  {hp:64,atk:58,def:54,spd:58,mv:[['Bicada','d',45,95,0],['Mergulho','d',62,85,0],['Asas Molhadas','d',30,100,1],['Quá Quá','w',1,100,0,'atk']]},
- {hp:60,atk:66,def:46,spd:76,mv:[['Mordida','d',45,95,0],['Golpe Sorrateiro','d',40,100,1],['Astúcia','u',1,100,0,'atk'],['Uivo','w',1,100,0,'def']]}];
+ {hp:60,atk:66,def:46,spd:76,mv:[['Mordida','d',45,95,0],['Golpe Sorrateiro','d',40,100,1],['Astúcia','u',1,100,0,'atk'],['Uivo','w',1,100,0,'def']]},
+ {hp:64,atk:62,def:50,spd:70,mv:[['Mordida','d',45,95,0],['Corrida Shiba','d',32,100,1],['Cara de Meme','w',1,100,0,'atk'],['Sorrisinho','h',.25,100,0]]},
+ {hp:72,atk:66,def:52,spd:62,mv:[['Mordida','d',48,95,0],['Puxar o Trenó','d',64,80,0],['Uivo','w',1,100,0,'def'],['Pelagem Grossa','u',1,100,0,'def']]},
+ {hp:60,atk:64,def:46,spd:78,mv:[['Mordida','d',45,95,0],['Salto Ruivo','d',34,100,1],['Astúcia','u',1,100,0,'atk'],['Rabo Felpudo','w',1,100,0,'def']]},
+ {hp:74,atk:72,def:50,spd:66,mv:[['Mordida Forte','d',52,92,0],['Ataque da Matilha','d',66,80,0],['Uivo à Lua','u',1,100,0,'atk'],['Rosnado','w',1,100,0,'def']]},
+ {hp:86,atk:52,def:64,spd:40,mv:[['Coice','d',50,90,0],['Cuspe','d',30,100,1],['Lã Fofa','u',1,100,0,'def'],['Olhar Esnobe','w',1,100,0,'atk']]},
+ {hp:70,atk:60,def:54,spd:72,mv:[['Chifrada','d',55,90,0],['Coice','d',45,95,0],['Pulo Elegante','u',1,100,0,'spd'],['Pastar','h',.25,100,0]]},
+ {hp:58,atk:64,def:44,spd:70,mv:[['Bicada','d',45,95,0],['Bater Asas','d',30,100,1],['Dancinha','u',1,100,0,'atk'],['Cacarejo','w',1,100,0,'def']]},
+ {hp:86,atk:56,def:66,spd:34,mv:[['Focinhada','d',45,95,0],['Cabeçada','d',62,85,0],['Rolar na Lama','u',1,100,0,'def'],['Fuçar','h',.25,100,0]]},
+ {hp:80,atk:50,def:70,spd:42,mv:[['Cabeçada','d',52,90,0],['Empurrão de Lã','d',40,95,0],['Lã Macia','u',1,100,0,'def'],['Béééé','w',1,100,0,'atk']]}];
 var PN_EL=null;function PNEL(){const e=document.getElementById('petName');if(e)PN_EL=e;return PN_EL}
 var BTL={my:null,b:null,ask:null,seen:new Set()};
 function btClean(b){if(!b||typeof b!=='object'||typeof b.i!=='string'||typeof b.o!=='string')return null;if(!['ch','ok','no','go','run','end'].includes(b.s))return null;
@@ -3365,12 +3389,12 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170230"></script>
-<script src="js/tags.js?v=202612170230"></script>
-<script src="js/rack.js?v=202612170230"></script>
-<script src="js/decor.js?v=202612170230"></script>
-<script src="js/cinema.js?v=202612170230"></script>
-<script src="js/social.js?v=202612170230"></script>
-<script src="js/cafe.js?v=202612170230"></script>
+<script src="js/menu.js?v=202612170423"></script>
+<script src="js/tags.js?v=202612170423"></script>
+<script src="js/rack.js?v=202612170423"></script>
+<script src="js/decor.js?v=202612170423"></script>
+<script src="js/cinema.js?v=202612170423"></script>
+<script src="js/social.js?v=202612170423"></script>
+<script src="js/cafe.js?v=202612170423"></script>
 </body>
 </html>
