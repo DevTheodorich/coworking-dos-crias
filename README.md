@@ -91,6 +91,7 @@ Cada jogador escolhe um dos 9 bonecos do KayKit (Cavaleiro, Bárbaro, Mago, Ladi
 - Árvores, plantas, flores, cogumelos e pedras: **Kenney Nature Kit** (www.kenney.nl), licença CC0.
 - Cadeiras, sofá, poltronas do cinema, mesas, estante, luminária, cactos, tapetes e quadros: **KayKit Furniture Bits**, de Kay Lousberg (www.kaylousberg.com), licença CC0.
 - Cozinha do café (balcão, cafeteira, micro-ondas), bancos do parque e do Cine Livre, espreguiçadeiras, lixeiras, vasos e cadeira gamer: **Kenney Furniture Kit** (www.kenney.nl), licença CC0.
+- Pets animados (Shiba Inu, Husky, Raposa ruiva, Lobo, Alpaca, Cervo, Galinha, Porco e Ovelha): **Quaternius – Animated Animal Pack e Farm Animals** (quaternius.com), licença CC0. Licenças em `assets/pets/`.
 - Blasters do PvP: **Kenney Starter Kit FPS / Blaster Kit**, de Kenney (www.kenney.nl), licença MIT/CC0.
 - Potes, tigelas e panelas do café: **KayKit Restaurant Bits**, de Kay Lousberg, licença CC0.
 - Personagens, animações e a caneca de café: **KayKit Character Pack: Adventurers** e **KayKit Character Pack: Skeletons**, de Kay Lousberg (www.kaylousberg.com), licença CC0. Convertidos e comprimidos pra web em `assets/kaykit/`.
