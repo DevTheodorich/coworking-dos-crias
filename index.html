@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612170113';
+window.CW_BUILD='202612170119';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -116,6 +116,11 @@ main.nochat aside{display:none}
 .cwchips{position:absolute;right:16px;top:62px;z-index:8;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 .cwchip{background:rgba(24,24,28,.85);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 12px;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px)}
 .cwchip.on{background:#b3261e;border-color:#ff8a80}
+@media (pointer:coarse){.cwchip.pconly{display:none}}
+.pmenu{position:fixed;z-index:60;min-width:210px;background:rgba(28,30,42,.96);color:#f3efe6;border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.5);backdrop-filter:blur(10px);font:700 14px Nunito,system-ui,sans-serif}
+.pmenu h4{margin:4px 8px 6px;font:800 13px Nunito,system-ui,sans-serif;color:#ffcb3d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmenu button{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}
+.pmenu button:hover,.pmenu button:focus-visible{background:rgba(255,255,255,.12);outline:none}.pmenu button:disabled{opacity:.55;cursor:default}
 #voiceChip.on{background:#1e7a3c;border-color:#5be07a}#voiceChip.mut{background:#7a5a1e;border-color:#ffcb3d}
 .stage.gaming .cwchips{display:none}.stage.gaming .pvphud{display:none}
 .hpbar{width:120px;height:10px;background:#ffffff22;border-radius:5px;overflow:hidden}.hpbar i{display:block;height:100%;width:100%;background:#5be07a;transition:width .2s}
@@ -178,7 +183,7 @@ main.nochat aside{display:none}
     <div id="btlArena" class="btlarena"><div id="btlMe" class="bcard"><div class="bi"></div><div class="bn"></div><div class="bbar"><div class="bh"></div></div><div class="bt"></div></div><div class="bvs">VS</div><div id="btlOp" class="bcard"><div class="bi"></div><div class="bn"></div><div class="bbar"><div class="bh"></div></div><div class="bt"></div></div></div>
     <pre id="btlLog" class="btllog" aria-live="polite"></pre><div id="btlMoves" class="btlmoves"></div><button id="btlRun" class="btlrun">Fugir</button></div>
   <div class="upd" id="upd" role="status"><span>Saiu uma versão nova do coworking.</span><button id="updBtn">Atualizar agora</button></div>
-  <div class="hint">Setas/WASD andam · E interage · P liga o PvP (clique atira) · Enter conversa · V visão · T patinete · N muta seu microfone · M abre o menu · Roda do mouse ou +/− dão zoom</div>
+  <div class="hint">Setas/WASD andam · E interage · Botão direito numa pessoa: perfil, amigo, mensagem · P liga o PvP (clique atira) · Enter conversa · V visão · T patinete · N muta seu microfone · M abre o menu · Roda do mouse ou +/− dão zoom</div>
   <div class="pad" id="pad">
     <span></span><button data-d="1" aria-label="Cima">▲</button><span></span>
     <button data-d="2" aria-label="Esquerda">◀</button><span></span><button data-d="3" aria-label="Direita">▶</button>
@@ -186,7 +191,7 @@ main.nochat aside{display:none}
   </div>
   <button class="abtn" id="abtn" aria-label="Interagir">A</button>
   <button class="abtn embtn" id="emBtn" aria-label="Gestos">🙌</button>
-  <div class="cwchips" id="cwChips"><button type="button" class="cwchip" id="pvpChip" aria-pressed="false">⚔️ PvP: Desligado (P)</button><button type="button" class="cwchip" id="voiceChip" aria-pressed="false">🎙️ Voz: Desligada</button></div>
+  <div class="cwchips" id="cwChips"><button type="button" class="cwchip" id="pvpChip" aria-pressed="false">⚔️ PvP: Desligado (P)</button><button type="button" class="cwchip" id="voiceChip" aria-pressed="false">🎙️ Voz: Desligada</button><button type="button" class="cwchip pconly" id="emChip">🙌 Gestos (G)</button></div>
   <div class="pvphud" id="pvpHud"><div class="hpbar" id="pvpHp"><i></i></div><span id="pvpTxt"></span></div>
   <div class="pcross" id="pvpCross"></div><div class="hurt" id="hurt"></div><div class="deadov" id="dead"><b id="deadTxt"></b></div>
   <div class="mini" id="mini"><div class="mtop"><b id="mTitle"></b><span id="mInfo"></span><span class="sp"></span><span id="mBtns"></span><button id="mExit">Sair (Esc)</button></div>
@@ -252,6 +257,7 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   main aside .send button{border-radius:999px;padding:0 16px;font:800 14px Nunito,system-ui,sans-serif}
   main:not(.nochat) .stage .hint{max-width:calc(100% - 430px)}
   body #cwChatB{left:16px;right:auto}
+  body:has(main:not(.nochat)) .embar{left:calc(50% + 200px);max-width:calc(100vw - 440px)}
 }
 </style>
 <aside aria-label="Chat">
@@ -552,12 +558,12 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
 </div></div>
 
 <script src="vendor/three-bundle.js?v=42"></script>
-<script src="js/kaykit.js?v=202612170113"></script>
+<script src="js/kaykit.js?v=202612170119"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612170113"></script>
-<script src="coworking-net.js?v=202612170113"></script>
+<script src="firebase-config.js?v=202612170119"></script>
+<script src="coworking-net.js?v=202612170119"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -2175,6 +2181,29 @@ function toggleScooter(){if(P1.sit)return;if(UNDER()){say2('Na área secreta nã
 // PvP: clicar atira (de cima mira no mouse; na 1ª pessoa, no centro)
 function pvpAimFrom(e){const r=cv.getBoundingClientRect(),n={x:(e.clientX-r.left)/r.width*2-1,y:-((e.clientY-r.top)/r.height*2-1)};const o=myPos(),rc=new THREE.Raycaster();rc.setFromCamera(n,cam);
   const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-(hAt(o.x,o.z)+.75)),pt=new THREE.Vector3();if(rc.ray.intersectPlane(pl,pt))PV.aim=Math.atan2(pt.x-o.x,pt.z-o.z)}
+/* ---- botão direito (ou segurar o dedo) em cima de alguém: ver perfil, adicionar, mensagem privada ---- */
+const PMV=new THREE.Vector3();
+function personAt(cx,cy){const r=cv.getBoundingClientRect();let best=null,bd=1e9;
+  for(const [k,o] of others){const e=ents.get(k);if(!e||!e.ch||!e.ch.visible)continue;e.ch.getWorldPosition(PMV);
+    const pf=PMV.clone().project(cam),ph=PMV.clone().add(new THREE.Vector3(0,1.25,0)).project(cam);if(pf.z>1||ph.z>1)continue;
+    const fx=r.left+(pf.x+1)/2*r.width,fy=r.top+(1-pf.y)/2*r.height,hy=r.top+(1-ph.y)/2*r.height,hw=Math.max(14,(fy-hy)*.42);
+    if(cx<fx-hw||cx>fx+hw||cy<hy-10||cy>fy+6)continue;const d=Math.abs(cx-fx)+Math.abs(cy-(fy+hy)/2);if(d<bd){bd=d;best=k}}return best}
+function closePMenu(){const m=$('#pMenu');if(m)m.remove()}
+function openPMenu(uid,x,y){closePMenu();const o=others.get(uid);if(!o)return;const m=document.createElement('div');m.className='pmenu';m.id='pMenu';m.setAttribute('role','menu');
+  const h=document.createElement('h4');h.textContent=String(o.n||'Alguém');m.append(h);
+  const it=(t,f,dis)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.textContent=t;if(dis)b.disabled=true;else b.onclick=()=>{closePMenu();f()};m.append(b)};
+  const S2=window.cwSoc,r=S2?S2.rel(uid):'nada';
+  it('👤 Ver perfil',()=>cvOpen(uid));
+  if(S2){it('💬 Mensagem privada',()=>S2.openChat(uid));
+    if(r==='amigo')it('✓ Vocês são amigos',null,true);else if(r==='enviado')it('⏳ Pedido de amizade enviado',null,true);else if(r==='recebido')it('✅ Aceitar amizade',()=>S2.accept(uid));else it('➕ Adicionar amigo',()=>S2.addFriend(uid))}
+  it('⚔️ Desafiar pra rinha de pets',()=>btChallenge(uid));
+  document.body.append(m);const w=m.offsetWidth,hh=m.offsetHeight;m.style.left=Math.min(x,innerWidth-w-8)+'px';m.style.top=Math.min(y,innerHeight-hh-8)+'px';m.querySelector('button')?.focus()}
+addEventListener('pointerdown',e=>{const m=$('#pMenu');if(m&&!m.contains(e.target))closePMenu()},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#pMenu')){e.stopPropagation();closePMenu()}},true);
+cv.addEventListener('contextmenu',e=>{e.preventDefault();if(mini)return;const lock=document.pointerLockElement===cv;const x=lock?innerWidth/2:e.clientX,y=lock?innerHeight/2:e.clientY;
+  const k=personAt(x,y);if(!k)return;if(lock)document.exitPointerLock();openPMenu(k,x,y)});
+{let lp=null;cv.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0];clearTimeout(lp);lp=setTimeout(()=>{const k=personAt(t.clientX,t.clientY);if(k)openPMenu(k,t.clientX,t.clientY)},550)},{passive:true});
+ for(const ev of ['touchend','touchmove','touchcancel'])cv.addEventListener(ev,()=>clearTimeout(lp),{passive:true})}
 cv.addEventListener('pointerdown',e=>{if(!PV.on||mini||e.button!==0)return;if(fp){if(document.pointerLockElement===cv||e.pointerType==='touch'){PV.down=true;pvpFire(performance.now())}return}pvpAimFrom(e);PV.down=true;pvpFire(performance.now())});
 cv.addEventListener('pointermove',e=>{if(PV.on&&!fp&&!mini)pvpAimFrom(e)});
 addEventListener('pointerup',()=>{PV.down=false});
@@ -2381,6 +2410,7 @@ function vDiag(){if(!voice||!voice.isOn())return'';let bad=[],far=0,wait=0;
 let vSig='';setInterval(()=>{if(!voice||!voice.isOn())return;updVoiceUI();const sig=Object.keys(vList).map(k=>k+voice.state(k)+(voice.fails(k)>0)).join();if(sig!==vSig){vSig=sig;renderPeople()}},1500);
 window.cwVoiceReady&&window.cwVoiceReady.then(v=>{voice=v;v.onList(l=>{vList=l&&typeof l==='object'?l:{};renderPeople();updVoiceUI()})});
 $('#vVol').value=vVol;$('#vVol').addEventListener('input',e=>{vVol=+e.target.value;store.set('cw.vVol',vVol)});$('#vVol').addEventListener('change',e=>e.target.blur());
+$('#emChip').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.blur();emoteBar()});
 $('#voiceChip').addEventListener('click',e=>{e.stopPropagation();e.currentTarget.blur();$('#voiceBtn').click()});
 $('#voiceBtn').addEventListener('click',async e=>{e.currentTarget.blur();if(!voice)return say2('A voz ainda está carregando, tenta de novo em um segundo.');
   if(voice.isOn()){await voice.leave();speak('saiu da voz',true);updVoiceUI();return}
@@ -3235,12 +3265,12 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612170113"></script>
-<script src="js/tags.js?v=202612170113"></script>
-<script src="js/rack.js?v=202612170113"></script>
-<script src="js/decor.js?v=202612170113"></script>
-<script src="js/cinema.js?v=202612170113"></script>
-<script src="js/social.js?v=202612170113"></script>
-<script src="js/cafe.js?v=202612170113"></script>
+<script src="js/menu.js?v=202612170119"></script>
+<script src="js/tags.js?v=202612170119"></script>
+<script src="js/rack.js?v=202612170119"></script>
+<script src="js/decor.js?v=202612170119"></script>
+<script src="js/cinema.js?v=202612170119"></script>
+<script src="js/social.js?v=202612170119"></script>
+<script src="js/cafe.js?v=202612170119"></script>
 </body>
 </html>

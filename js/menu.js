@@ -138,7 +138,7 @@ setInterval(()=>{const O=W.others;const L=[];if(W.me)L.push({n:W.me.n,pg:window.
   const n=L.length,cap=window.cwCap?window.cwCap():0;
   $('#cwOnlT').textContent=cap?`${n}/${cap} online`:`${n} online`;onl.classList.toggle('off',!!cap&&n>cap);
   const html=L.map(p=>`<li><span class="n"></span><span class="pg"><i style="background:${pgCol(p.pg)}"></i>${p.pg<0?'…':p.pg+' ms'}</span></li>`).join('');
-  const key=JSON.stringify(L);if(key!==lastL){lastL=key;const ul=$('#cwOnlL');ul.innerHTML=html;[...ul.children].forEach((li,i)=>{const s=li.querySelector('.n');s.textContent=L[i].n;if(L[i].u){li.tabIndex=0;li.setAttribute('role','button');li.title='Ver perfil de '+L[i].n;li.style.cursor='pointer';const go=()=>W.cvOpen&&W.cvOpen(L[i].u);li.onclick=e=>{e.stopPropagation();go()};li.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}}}if(L[i].you){const y=document.createElement('span');y.className='you';y.textContent=' (você)';s.append(y)}})}
+  const key=JSON.stringify(L);if(key!==lastL){lastL=key;const ul=$('#cwOnlL');ul.innerHTML=html;[...ul.children].forEach((li,i)=>{const s=li.querySelector('.n');s.textContent=L[i].n;if(L[i].you){const y=document.createElement('span');y.className='you';y.textContent=' (você)';s.append(y)}})}
   // bolinha do chat fechado
   const off=!!W.chatOff,un=W.unread|0;chB.style.display=off?'block':'none';chB.innerHTML='💬 Chat'+(un?`<b>${un>99?'99+':un}</b>`:'');
   const cb=document.getElementById('cwChatOn');if(cb&&document.activeElement!==cb)cb.checked=!off},1000);
