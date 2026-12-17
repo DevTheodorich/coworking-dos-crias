@@ -12,7 +12,7 @@ window.FIREBASE_CONFIG = {
 };
 
 // Voz e tela: servidor TURN. Sem ele, quem está em 4G ou em rede de empresa às vezes não conecta.
-// 1) Crie uma conta grátis em https://dashboard.metered.ca/signup (Open Relay, 20 GB/mês grátis).
-// 2) No painel: TURN Server → Add Credential. Copie o link "API" que aparece (termina em ?apiKey=...).
-// 3) Cole entre as aspas abaixo, salve e publique. Pronto: voz e compartilhamento de tela já usam.
+// Cole aqui o endereço do "porteiro" (Cloudflare Worker da pasta turn-worker/, passo a passo no README).
+// Ele guarda a chave secreta da Metered e só entrega credencial temporária pra quem está logado e não está banido.
+// NÃO cole aqui o link da Metered com ?apiKey=: esse fica público e qualquer um gasta a sua franquia.
 window.CW_TURN_URL = "";

@@ -113,3 +113,21 @@ Modelos convertidos e comprimidos pra web em `assets/real/`:
 ## Todos que já entraram (painel do admin)
 
 No **Painel do admin**, a seção **Todos que já entraram** lista todo mundo que já logou, com busca, quando foi visto e os botões **Renomear**, **Liberar nome**, **Banir/Desbanir** e (só o dono) **Tornar/Tirar admin**. Cada jogador grava o próprio registro em `jogadores/` ao entrar, e o admin também lê `perfis/` pra achar quem entrou antes disso. Pra funcionar, publique o `database.rules.json` de novo na aba **Rules** do Realtime Database.
+
+## Voz em qualquer rede: TURN protegido (Metered + Cloudflare Worker)
+
+Sem TURN, quem está no 4G ou em rede de empresa às vezes fica sem voz e sem tela compartilhada. A franquia grátis da Metered é de 20 GB/mês, então a chave dela **não pode** ficar no site. Quem guarda a chave é um "porteiro" (`turn-worker/worker.js`) que roda grátis na Cloudflare: ele só entrega credencial pra quem está logado no jogo e não está banido, e cada credencial é da pessoa (etiqueta `cw-<uid>`) e morre sozinha em 4 horas.
+
+1. **Metered**: crie a conta grátis em https://dashboard.metered.ca/signup. Anote o domínio do app (algo como `seuapp.metered.live`) e copie a **Secret Key** em Dashboard → Developers.
+2. **Cloudflare**: crie a conta grátis em https://dash.cloudflare.com → **Workers & Pages** → **Create** → **Create Worker** → dê o nome `cw-turn` → **Deploy** → **Edit code**. Apague tudo, cole o conteúdo de `turn-worker/worker.js` e clique em **Deploy**.
+3. No Worker, vá em **Settings → Variables and Secrets** e adicione:
+   - `METERED_SECRET_KEY` (tipo **Secret**): a Secret Key da Metered
+   - `METERED_DOMAIN`: `seuapp.metered.live`
+   - `FIREBASE_PROJECT_ID`: `gym-rats-f893c`
+   - `FIREBASE_DB_URL`: `https://gym-rats-f893c-default-rtdb.firebaseio.com`
+   - `ALLOWED_ORIGINS`: `https://devtheodorich.github.io`
+4. Copie o endereço do Worker (`https://cw-turn.SEU-USUARIO.workers.dev`) e cole em `window.CW_TURN_URL` no `firebase-config.js`.
+
+Pra conferir: abra o jogo, aperte F12 e rode `cwTurnStatus()` no console. Depois de entrar na voz, deve mostrar `ativo: true`.
+
+Se alguém copiar a credencial do navegador pra usar fora do jogo, ela dura no máximo 4 horas. Pra cortar na hora, apague as credenciais com a etiqueta `cw-<uid>` da pessoa no painel da Metered e bana ela no jogo: banido não recebe credencial nova.

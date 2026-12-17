@@ -158,12 +158,15 @@
   const STUN=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
   const ICE={iceServers:STUN.concat(Array.isArray(window.CW_TURN)?window.CW_TURN:[])};
   let iceAt=0;
-  function loadTurn(){if(!window.CW_TURN_URL)return Promise.resolve();iceAt=Date.now();
-    return fetch(window.CW_TURN_URL).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+  // CW_TURN_URL pode ser o porteiro (Cloudflare Worker, recomendado: só entrega credencial pra quem está logado)
+  // ou, no modo antigo, o link direto da Metered com ?apiKey= (qualquer um que abrir o código consegue usar).
+  function loadTurn(){if(!window.CW_TURN_URL)return Promise.resolve();iceAt=Date.now();const url=String(window.CW_TURN_URL);
+    const req=/[?&]apiKey=/.test(url)?fetch(url):authReady.then(u=>u&&u.getIdToken()).then(t=>{if(!t)throw new Error('sem login');return fetch(url,{headers:{Authorization:'Bearer '+t}})});
+    return req.then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
       .then(l=>{const ok=(Array.isArray(l)?l:[]).filter(s=>s&&(typeof s.urls==='string'||Array.isArray(s.urls)));if(ok.length)ICE.iceServers=STUN.concat(ok)})
       .catch(e=>{console.warn('TURN: não consegui pegar as credenciais',e);iceAt=0})}
   let iceReady=loadTurn();
-  const freshIce=()=>{if(window.CW_TURN_URL&&Date.now()-iceAt>6*3600e3)iceReady=loadTurn();return iceReady};
+  const freshIce=()=>{if(window.CW_TURN_URL&&Date.now()-iceAt>2.5*3600e3)iceReady=loadTurn();return iceReady};
   const hasTurn=()=>ICE.iceServers.some(s=>[].concat(s.urls||s.url||[]).some(u=>/^turns?:/.test(u)));
   window.cwTurnStatus=()=>({configurado:!!(window.CW_TURN_URL||window.CW_TURN),ativo:hasTurn()});
 
