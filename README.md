@@ -49,6 +49,11 @@ Onde ficavam o Stand de Tiro e a Arena PvP agora tem o **Kissa dos Crias**, um c
 ## PvP opcional
 O PvP não tem mais sala própria: cada pessoa liga ou desliga o seu no botão **⚔️ PvP** da tela (ou tecla **P**). Só quem está com PvP ligado atira e leva tiro, em qualquer lugar. 1/2/3 trocam de arma (Blaster, Repetidora, Escopeta de plasma) e R recarrega.
 
+## Gráficos e versão nova
+No **Menu → Qualidade** tem três níveis: **Alto**, **Leve** e **Super leve** (sem sombras e efeitos, imagem um pouco menos nítida e no máximo 30 quadros por segundo, bom pra celular e PC fraco). Se o jogo ficar travando, ele mesmo desce de nível e avisa no chat.
+
+Cada publicação grava um número de versão em `version.json`. Se o navegador abrir uma cópia velha da página, ela pula direto pra nova sem mostrar a antiga; e se sair versão nova com o jogo aberto, aparece um aviso com o botão **Atualizar**. Antes de publicar, rode o carimbo de versão (ele atualiza `window.CW_BUILD`, o `?v=` dos scripts e o `version.json`).
+
 ## Cinema
 Sala no estilo de cinema de verdade: paredes de cortina vermelha com pilares e arandelas, forro de placas escuro, tela grande sem moldura e 5 fileiras de poltronas grafite em degraus ocupando a sala toda (a de trás é a mais alta), com luzinha de degrau. Dentro da sala aparece o botão **Luz** (embaixo do Menu) (ou tecla **L**) com dois modos: **Ambiente** (luz quente acesa) e **Sessão** (mais escuro, mas dá pra ver a sala). Cada pessoa escolhe o seu.
 

@@ -26,7 +26,7 @@ header{display:none!important}
 #cwMenu .mb{padding:16px 18px;overflow:auto}
 #cwMenu .mb section{display:none}#cwMenu .mb section.on{display:block}
 #cwMenu .row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
-#cwMenu .hbtn,#cwMenu .mbtn{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 13px;font:600 13px Nunito,system-ui,sans-serif;cursor:pointer}
+#cwMenu .hbtn,#cwMenu .mbtn{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 13px;font:600 13px Nunito,system-ui,sans-serif;cursor:pointer}.mbtn.on{background:#ffcb3d;color:#1b1b22;border-color:#ffcb3d}
 #cwMenu .hbtn:hover,#cwMenu .mbtn:hover{border-color:#ffcb3d}
 #cwMenu h3{font-size:13px;margin:12px 0 4px;color:#ffcb3d;text-transform:uppercase;letter-spacing:.04em}
 #cwMenu label.f{display:block;font-size:13px;margin:8px 0 3px;opacity:.85}
@@ -108,9 +108,9 @@ $('#cwChatOn').onchange=e=>{W.setChat(e.target.checked)};
 // ---------- Perfil e câmera ----------
 const pf=sec('perfil');pf.innerHTML='<h3>Perfil e personagem</h3><div class="row" id="cwPerfRow"></div><p class="mnote" id="cwCamNote"></p>';
 // ---------- Gráficos ----------
-const gf=sec('graf');gf.innerHTML='<h3>Qualidade</h3><div class="row"><button class="mbtn" id="cwGfxA">Alto (sombras, oclusão, antisserrilhado)</button><button class="mbtn" id="cwGfxL">Leve (pra PC mais fraco)</button></div><p class="mnote" id="cwGfxN"></p>';
-const gfxN=()=>{const G=W.GFX;$('#cwGfxN').textContent='Agora: '+(G&&G.q==='leve'?'leve':'alto')};
-$('#cwGfxA').onclick=()=>{W.gfxSet('alto',true);gfxN()};$('#cwGfxL').onclick=()=>{W.gfxSet('leve',true);gfxN()};
+const gf=sec('graf');gf.innerHTML='<h3>Qualidade</h3><div class="row"><button class="mbtn" id="cwGfxA">Alto (sombras, oclusão, antisserrilhado)</button><button class="mbtn" id="cwGfxL">Leve (pra PC mais fraco)</button><button class="mbtn" id="cwGfxM">Super leve (celular ou PC bem fraco)</button></div><p class="mnote" id="cwGfxN"></p><p class="mnote">Super leve: sem sombras e sem efeitos, imagem um pouco menos nítida e no máximo 30 quadros por segundo. Fica bem mais leve e esquenta menos o aparelho.</p>';
+const gfxN=()=>{const G=W.GFX,n={alto:'alto',leve:'leve',min:'super leve'};$('#cwGfxN').textContent='Agora: '+(n[G&&G.q]||'alto');for(const [id,q] of [['cwGfxA','alto'],['cwGfxL','leve'],['cwGfxM','min']])$('#'+id).classList.toggle('on',!!G&&G.q===q)};
+$('#cwGfxA').onclick=()=>{W.gfxSet('alto',true);gfxN()};$('#cwGfxL').onclick=()=>{W.gfxSet('leve',true);gfxN()};$('#cwGfxM').onclick=()=>{W.gfxSet('min',true);gfxN()};
 // ---------- Sobre e atalhos ----------
 const sb=sec('sobre');sb.innerHTML=`<h3>O que é o Coworking dos crias</h3><div id="cwAbout"></div><div class="row"><button class="mbtn" id="cwShowOnb">Ver a apresentação de novo</button></div>
 <h3>Atalhos</h3><table class="sc"><tr><td><kbd>WASD</kbd>/<kbd>setas</kbd></td><td>Andar</td></tr><tr><td><kbd>E</kbd></td><td>Interagir / sentar</td></tr><tr><td><kbd>Enter</kbd></td><td>Conversar no chat</td></tr>
