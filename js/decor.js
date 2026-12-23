@@ -151,10 +151,19 @@ function buildBanco(){const g=new T.Group();const m=libMesh('k_benchCushion',.94
 function buildSofa(){const g=new T.Group();let m=realMesh('k_GlamVelvetSofa',2.9,.82,.95);if(!m)m=libMesh('couch_pillows',3,.85,.95);if(m){m.position.z=-.1;g.add(m);return g}
   bx(g,0,0,-.05,2.9,.3,.85,'#c4683f',{round:true});bx(g,0,0,-.38,2.9,.75,.2,'#a9532f',{round:true});return g}
 function buildPufe(o){const g=new T.Group();const m=realMesh('k_SpecularSilkPouf',.6,.3,.6);if(m){m.rotation.y=o.x+o.y;g.add(m);return g}mesh(ICO,col('#ffb3c7'),g,0,.17,0,.36,.2,.36);return g}
-function buildPoltrona(){const g=new T.Group(),f='#ff8fb1',d='#8a3a52',p='#e8618f';   // poltrona fofa: veludo rosa
-  bx(g,0,0,0,.5,.12,.46,d);bx(g,0,.12,.02,.48,.26,.44,p);bx(g,0,.34,.04,.46,.1,.44,f,{round:true,ro:.95});   // base e assento
-  const bk=new T.Group();bk.position.set(0,.36,-.19);bk.rotation.x=-.16;g.add(bk);bx(bk,0,0,0,.48,.66,.12,f,{round:true,ro:.95});bx(bk,0,.04,.065,.4,.5,.02,'#ffb3c9',{ro:.95});
-  for(const sx of [-.27,.27]){bx(g,sx,0,0,.07,.5,.46,d,{ro:.5});bx(g,sx,.5,.03,.09,.04,.5,'#ffe08a',{round:true,ro:.4});mesh(CYL,col('#fff6ea',0,.4),g,sx,.53,.24,.04,.02,.04)}
+// poltrona de cinema em pixel art: blocos com textura 16x16 desenhada à mão (sem suavizar)
+const PXP={};function pxPolT(k){if(PXP[k])return PXP[k];const c=document.createElement('canvas');c.width=c.height=16;const g=c.getContext('2d'),f=(col,x,y,w=1,h=1)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  if(k==='vel'){f('#e8455f',0,0,16,16);f('#ff7088',0,0,16,2);f('#b8324a',0,15,16,1);for(const x of [5,10])f('#c93a53',x,2,1,13);for(const [x,y] of [[2,5],[7,8],[12,5],[2,11],[12,11],[7,3],[7,13]])f('#a62c45',x,y);f('#ff9aab',1,1,3,1);f('#ff9aab',11,1,2,1)}
+  else if(k==='back'){f('#e8455f',0,0,16,16);f('#ff7088',0,0,16,2);f('#b8324a',0,14,16,2);for(let y=4;y<14;y+=3)f('#c93a53',2,y,12,1);for(const x of [1,14])f('#b8324a',x,2,1,12);f('#ffe08a',6,1,4,1)}
+  else if(k==='gold'){f('#f2c14e',0,0,16,16);f('#ffe08a',0,0,16,3);f('#c9962f',0,12,16,4);f('#fff3c4',2,1,3,1);f('#8a6420',0,15,16,1)}
+  else{f('#3a2a4a',0,0,16,16);f('#4b3860',0,0,16,2);f('#2a1f36',0,14,16,2);f('#5c4878',3,6,10,1)}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;
+  return PXP[k]=new T.MeshStandardMaterial({map:t,roughness:k==='gold'?.45:.9,metalness:k==='gold'?.15:0})}
+function buildPoltrona(){const g=new T.Group();
+  box(g,pxPolT('base'),0,0,0,.5,.12,.46);box(g,pxPolT('vel'),0,.12,.02,.48,.24,.44);box(g,pxPolT('vel'),0,.32,.04,.46,.1,.44);   // base e assento fofinho
+  const bk=new T.Group();bk.position.set(0,.36,-.19);bk.rotation.x=-.14;g.add(bk);box(bk,pxPolT('back'),0,0,0,.48,.68,.12);box(bk,pxPolT('vel'),0,.62,0,.5,.1,.14);
+  for(const sx of [-.27,.27]){box(g,pxPolT('base'),sx,0,0,.07,.48,.46);box(g,pxPolT('gold'),sx,.48,.03,.1,.06,.5)}
+  box(g,pxPolT('gold'),.27,.54,.22,.08,.03,.08);   // porta-copo
   return g}
 function buildCaixote(o){const g=new T.Group();const m=realMesh('wooden_crate_01',.82,.62,.82);if(m){m.rotation.y=(o.x*.37)%.4;g.add(m);if((o.x+o.y)%2){const m2=realMesh('wooden_crate_01',.6,.45,.6);m2.position.y=.62;m2.rotation.y=.5;g.add(m2)}return g}
   bx(g,0,0,0,.82,.62,.82,'#a8743f');bx(g,0,.62,0,.84,.04,.84,'#8a5a2e');return g}

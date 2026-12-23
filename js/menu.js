@@ -88,6 +88,7 @@ a.innerHTML=`<h3>Voz por proximidade</h3><div class="row" id="cwAudRow"></div>
 <p class="mnote" id="cwDevNote">Os nomes dos aparelhos aparecem depois que você permite o microfone uma vez.</p>
 <label class="f" for="cwVolG">Volume das vozes</label><input type="range" id="cwVolG" min="0" max="150" style="width:100%;accent-color:#ffcb3d">
 <h3>Silenciar pessoas (só pra você)</h3><p class="mnote">Silenciar aqui não tira o som da pessoa pra mais ninguém.</p><div id="cwMuteList"></div>`;
+{const w=document.createElement('div');w.innerHTML='<h3>Sons da interface</h3><label class="f" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="cwUiSnd"> Fazer um "plim" baixinho quando clicar nos botões</label>';a.append(w);const cb=w.querySelector('#cwUiSnd');try{cb.checked=localStorage.getItem('cw.uisnd')!=='0'}catch(e){cb.checked=true}cb.onchange=()=>{try{localStorage.setItem('cw.uisnd',cb.checked?'1':'0')}catch(e){}if(cb.checked&&window.cwPlim)cwPlim(700)}}
 async function devs(){let L=[];try{L=await navigator.mediaDevices.enumerateDevices()}catch(e){}
   const fill=(sel,kind,key)=>{const cur=localStorage.getItem(key)||'';sel.textContent='';const d=document.createElement('option');d.value='';d.textContent='Padrão do sistema';sel.append(d);
     L.filter(x=>x.kind===kind).forEach((x,i)=>{const o=document.createElement('option');o.value=x.deviceId;o.textContent=x.label||((kind==='audioinput'?'Microfone ':'Saída ')+(i+1));if(x.deviceId===cur)o.selected=true;sel.append(o)})};

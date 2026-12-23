@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* Versão: se o navegador abriu uma cópia velha desta página (cache do GitHub Pages), pula direto pra nova sem mostrar a antiga */
-window.CW_BUILD='202612231815';
+window.CW_BUILD='202612231850';
 (function(){var B=window.CW_BUILD,d=document.documentElement,done=false,show=function(){if(!done){done=true;d.classList.remove('vchk')}};
  if(B==='dev')return;d.classList.add('vchk');setTimeout(show,2500);
  window.cwCheckVer=function(onNew){return fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(j&&j.b&&j.b!==B)onNew(j.b);else show()}).catch(show)};
@@ -593,15 +593,15 @@ aside{background:var(--panel);border-left:4px solid #1b1b22;display:grid;grid-te
   <div class="dex" id="dex"></div>
 </div></div>
 
-<script src="vendor/three-bundle.js?v=202612231815"></script>
-<script src="js/pets3d.js?v=202612231815"></script>
-<script src="js/sinuca-fisica.js?v=202612231815"></script>
+<script src="vendor/three-bundle.js?v=202612231850"></script>
+<script src="js/pets3d.js?v=202612231850"></script>
+<script src="js/sinuca-fisica.js?v=202612231850"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="js/moderacao.js?v=202612231815"></script>
-<script src="firebase-config.js?v=202612231815"></script>
-<script src="coworking-net.js?v=202612231815"></script>
+<script src="js/moderacao.js?v=202612231850"></script>
+<script src="firebase-config.js?v=202612231850"></script>
+<script src="coworking-net.js?v=202612231850"></script>
 <script>
 {
 /* ---------- base ---------- */
@@ -3176,7 +3176,7 @@ function lookOf(o){return[avStr(avOf(o)),o?.p|0]}
 
 /* ---------- prévia 3D (usada no customizador e no perfil) ---------- */
 const PREV={r:null,scene:null,cam:null,grp:null,key:''};
-function prevInit(){if(PREV.r)return;const c=document.createElement('canvas');PREV.r=new THREE.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true});PREV.r.outputColorSpace=THREE.LinearSRGBColorSpace;PREV.r.setPixelRatio(Math.min(2,devicePixelRatio||1));
+function prevInit(){if(PREV.r)return;const c=document.createElement('canvas');PREV.r=new THREE.WebGLRenderer({canvas:c,antialias:!(typeof PIX!=='undefined'&&PIX.on),alpha:true,preserveDrawingBuffer:true});PREV.r.outputColorSpace=THREE.LinearSRGBColorSpace;PREV.r.setPixelRatio(Math.min(2,devicePixelRatio||1));
   PREV.scene=new THREE.Scene();PREV.cam=new THREE.PerspectiveCamera(30,1,.1,30);PREV.scene.add(new THREE.HemisphereLight(0xffffff,0x555566,2));{const dl=new THREE.DirectionalLight(0xffffff,1.8);dl.position.set(1.5,2.5,3);PREV.scene.add(dl)}
   const disc=new THREE.Mesh(new THREE.CylinderGeometry(.62,.66,.06,40),cmat('#d9d3c7'));disc.position.y=-.03;PREV.scene.add(disc);
   const rim=new THREE.Mesh(new THREE.CylinderGeometry(.66,.68,.03,40),cmat('#9aa1b2'));rim.position.y=-.075;PREV.scene.add(rim);
@@ -3187,9 +3187,15 @@ function prevSet(av,pet){prevInit();const key=avStr(av)+'|'+pet;if(PREV.key===ke
   else{const cp=buildParts(charPartsAv(av),CPIV,PREV.grp);cp.cup.visible=false;cp.pop.visible=false}
   if(pet>=0){const pg=new THREE.Group();const vp=buildParts(petParts(pet),PPIV[pet],pg);pg.scale.setScalar(1.35/CS);pg.position.set(.42,0,.18);pg.rotation.y=-.6;PREV.grp.add(pg);PREV.p3=null;
     if(pet3(pet)&&window.PET3D){const p3=PET3D.make(pet-9,1.35/CS*CS,()=>{for(const c of pg.children)if(c!==p3.root)c.visible=false;if($('#cvOv').classList.contains('on'))prevRender($('#cvAv'),.35)});pg.add(p3.root);PREV.p3=p3}}}
-function prevRender(canvas,yaw){const w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height;prevInit();if(PREV.kk&&window.KKR){const t=performance.now(),dt=(t-(PREV.kt||t))/1000;PREV.kt=t;KKR.tick(PREV.kk,{gun:-1},dt)}if(PREV.p3)PET3D.tick(PREV.p3,0,false);PREV.r.setSize(w,h,false);PREV.cam.aspect=w/h;PREV.cam.updateProjectionMatrix();
+function prevRender(canvas,yaw){const w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height;prevInit();if(PREV.kk&&window.KKR){const t=performance.now(),dt=(t-(PREV.kt||t))/1000;PREV.kt=t;KKR.tick(PREV.kk,{gun:-1},dt)}if(PREV.p3)PET3D.tick(PREV.p3,0,false);const pk=typeof PIX!=='undefined'&&PIX.on?Math.max(2,PIX.k):1;if(pk>1){PREV.r.setPixelRatio(1);PREV.r.setSize(Math.max(8,Math.round(w/pk)),Math.max(8,Math.round(h/pk)),false)}else{PREV.r.setPixelRatio(Math.min(2,devicePixelRatio||1));PREV.r.setSize(w,h,false)}PREV.cam.aspect=w/h;PREV.cam.updateProjectionMatrix();
   PREV.cam.position.set(0,1.05,3.3);PREV.cam.lookAt(0,.62,0);PREV.grp.rotation.y=yaw;PREV.r.render(PREV.scene,PREV.cam);
-  const g=canvas.getContext('2d');if(canvas.width!==Math.round(w*(devicePixelRatio||1))){canvas.width=Math.round(w*(devicePixelRatio||1));canvas.height=Math.round(h*(devicePixelRatio||1))}g.clearRect(0,0,canvas.width,canvas.height);g.drawImage(PREV.r.domElement,0,0,canvas.width,canvas.height)}
+  const g=canvas.getContext('2d');if(canvas.width!==Math.round(w*(devicePixelRatio||1))){canvas.width=Math.round(w*(devicePixelRatio||1));canvas.height=Math.round(h*(devicePixelRatio||1))}g.clearRect(0,0,canvas.width,canvas.height);g.imageSmoothingEnabled=pk===1;
+  if(pk>1){const rc=PREV.r.domElement,lw=rc.width,lh=rc.height;const oc=PREV.oc||(PREV.oc=document.createElement('canvas'));if(oc.width!==lw||oc.height!==lh){oc.width=lw;oc.height=lh}const og=oc.getContext('2d',{willReadFrequently:true});og.clearRect(0,0,lw,lh);og.drawImage(rc,0,0);
+    // sprite de pixel: borda dura e contorno escuro em volta do boneco
+    const im=og.getImageData(0,0,lw,lh),d=im.data,A=new Uint8Array(lw*lh);for(let i=0;i<lw*lh;i++){A[i]=d[i*4+3]>=110?1:0;if(A[i])d[i*4+3]=255}
+    for(let y=0;y<lh;y++)for(let x=0;x<lw;x++){const i=y*lw+x;if(A[i])continue;if((x>0&&A[i-1])||(x<lw-1&&A[i+1])||(y>0&&A[i-lw])||(y<lh-1&&A[i+lw])){d[i*4]=58;d[i*4+1]=38;d[i*4+2]=74;d[i*4+3]=255}else d[i*4+3]=0}
+    og.putImageData(im,0,0);g.drawImage(oc,0,0,canvas.width,canvas.height)}
+  else g.drawImage(PREV.r.domElement,0,0,canvas.width,canvas.height)}
 
 /* ---------- janela de personalização ---------- */
 let AVE={av:null,pet:0,undo:[],tab:'personagem',yaw:.35,spin:true,raf:0,drag:null};
@@ -3590,16 +3596,16 @@ window.CWI=new Proxy({},{get:(_,k)=>{try{return eval(String(k))}catch(e){return 
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)cwCheckVer(toast)});
 })();
 </script>
-<script src="js/menu.js?v=202612231815"></script>
-<script src="js/tags.js?v=202612231815"></script>
-<script src="js/rack.js?v=202612231815"></script>
-<script src="js/decor.js?v=202612231815"></script>
-<script src="js/cinema.js?v=202612231815"></script>
-<script src="js/cinema-fofo.js?v=202612231815"></script>
-<script src="js/social.js?v=202612231815"></script>
-<script src="js/vitrine.js?v=202612231815"></script>
-<script src="js/cafe.js?v=202612231815"></script>
-<script src="js/chat-mobile.js?v=202612231815"></script>
-<script src="js/fofo.js?v=202612231815"></script>
+<script src="js/menu.js?v=202612231850"></script>
+<script src="js/tags.js?v=202612231850"></script>
+<script src="js/rack.js?v=202612231850"></script>
+<script src="js/decor.js?v=202612231850"></script>
+<script src="js/cinema.js?v=202612231850"></script>
+<script src="js/cinema-fofo.js?v=202612231850"></script>
+<script src="js/social.js?v=202612231850"></script>
+<script src="js/vitrine.js?v=202612231850"></script>
+<script src="js/cafe.js?v=202612231850"></script>
+<script src="js/chat-mobile.js?v=202612231850"></script>
+<script src="js/fofo.js?v=202612231850"></script>
 </body>
 </html>
