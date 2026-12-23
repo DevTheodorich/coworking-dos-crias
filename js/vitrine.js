@@ -1,5 +1,5 @@
 /* ============================================================
-   Mural da Galera (lá fora, na Área Externa, de frente pro caminho da entrada).
+   Mural de Currículos (lá fora, na Área Externa, de frente pro caminho da entrada).
    O painel 3D mostra os perfis publicados (coleção cv) passando sozinhos.
    Apertando E na frente dele abre a lista completa com rolagem, busca
    e o botão "Entrar em contato" (mensagem privada + contatos do perfil).
@@ -35,6 +35,8 @@ box(PWID+.5,.12,.32,0,PY+PHGT/2+.18,0,'#e3412b');box(PWID+.3,.04,.05,0,PY+PHGT/2
 box(.9,.05,.5,-PWID/2-.08,0,0,'#6b4226');box(.9,.05,.5,PWID/2+.08,0,0,'#6b4226');
 const scr=new T.Mesh(new T.PlaneGeometry(PWID,PHGT),new T.MeshBasicMaterial({map:tex}));scr.position.set(0,PY,.002);grp.add(scr);
 grp.position.set(PX,0,PZ);scene.add(grp);
+// texto do mural nítido (o jogo é pixelado, mas currículo tem que dar pra ler)
+{const tryC=()=>{if(W.addCrisp&&W.cssScene){if(W.addCrisp(cv,PX,PY,PZ+.012,PWID,PHGT,0))return}setTimeout(tryC,500)};tryC()}
 
 function wrap(text,maxW,maxL){const words=String(text||'').split(/\s+/),out=[];let cur='';
   for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width>maxW&&cur){out.push(cur);cur=w;if(out.length>=maxL)break}else cur=t}
@@ -43,7 +45,7 @@ function fit(t,maxW){t=String(t||'');if(g.measureText(t).width<=maxW)return t;wh
 let page=0,sig='';
 function draw(){const L=list(),per=3,pages=Math.max(1,Math.ceil(L.length/per));if(page>=pages)page=0;
   g.fillStyle='#1d2130';g.fillRect(0,0,1536,900);
-  g.fillStyle='#ffcb3d';g.font=`900 64px ${FONT}`;g.textAlign='left';g.textBaseline='alphabetic';g.fillText('Mural da Galera',48,92);
+  g.fillStyle='#ffcb3d';g.font=`900 64px ${FONT}`;g.textAlign='left';g.textBaseline='alphabetic';g.fillText('Mural de Currículos',48,92);
   g.fillStyle='#b9bdd0';g.font=`700 30px ${FONT}`;g.textAlign='right';g.fillText(L.length?`${L.length} perfi${L.length>1?'s':'l'} publicado${L.length>1?'s':''}`:'',1488,90);
   g.textAlign='left';
   if(!L.length){g.fillStyle='#eef0f6';g.font=`800 46px ${FONT}`;g.fillText('Ninguém publicou perfil ainda.',48,330);g.fillStyle='#b9bdd0';g.font=`700 34px ${FONT}`;
@@ -102,7 +104,7 @@ const st=mk('style');st.textContent=`
 @media (max-width:600px){.vit-list{grid-template-columns:1fr;height:calc(100dvh - 250px)}}`;
 document.head.append(st);
 const ov=mk('div','ov');ov.id='vitOv';ov.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="vitT">
- <div class="vit-h"><h2 id="vitT">Mural da Galera<small id="vitSub"></small></h2><button class="vit-b vit-go" id="vitMe" type="button">✏️ Meu perfil</button><button class="avx" id="vitX" type="button" aria-label="Fechar">✕</button></div>
+ <div class="vit-h"><h2 id="vitT">Mural de Currículos<small id="vitSub"></small></h2><button class="vit-b vit-go" id="vitMe" type="button">✏️ Meu perfil</button><button class="avx" id="vitX" type="button" aria-label="Fechar">✕</button></div>
  <div class="vit-tools"><input type="search" id="vitQ" placeholder="Buscar por nome, cargo, skill…" aria-label="Buscar perfis"><label><input type="checkbox" id="vitOn"> Só quem está online</label></div>
  <div class="vit-list" id="vitList" tabindex="0" aria-label="Perfis publicados"></div></div>`;
 document.body.append(ov);

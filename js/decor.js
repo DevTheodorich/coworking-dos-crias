@@ -40,8 +40,8 @@ const rugTex=cvTex(512,384,(g,w,h)=>{const r=rnd(3);g.fillStyle='#22385a';g.fill
   for(let k=0;k<9000;k++){g.fillStyle=`rgba(${r()<.5?255:0},${r()<.5?255:0},255,${r()*.035})`;g.fillRect(r()*w,r()*h,2,2)}
   g.fillStyle='rgba(220,230,245,.5)';for(let x=8;x<w;x+=10){g.fillRect(x,0,3,6);g.fillRect(x,h-6,3,6)}});
 const adTex=cvTex(256,448,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1b1030');gr.addColorStop(1,'#0c1a2c');g.fillStyle=gr;g.fillRect(0,0,w,h);g.textAlign='center';
-  g.shadowColor='#ffcb3d';g.shadowBlur=16;g.fillStyle='#ffcb3d';g.font='900 44px Nunito,system-ui,sans-serif';g.fillText('ANUNCIE',w/2,170);g.fillStyle='#ffffff';g.font='900 64px Nunito,system-ui,sans-serif';g.fillText('AQUI',w/2,240);
-  g.shadowBlur=0;g.fillStyle='#9fd8ff';g.font='700 20px Nunito,system-ui,sans-serif';g.fillText('Coworking dos crias',w/2,300);g.strokeStyle='#ffcb3d';g.lineWidth=4;g.strokeRect(14,14,w-28,h-28)});
+  g.shadowColor='#7dff8a';g.shadowBlur=16;g.fillStyle='#7dff8a';g.font='900 34px Nunito,system-ui,sans-serif';g.fillText('ESTAÇÃO',w/2,150);g.fillStyle='#ffffff';g.font='900 30px Nunito,system-ui,sans-serif';g.fillText('RETIRE SEU',w/2,215);g.fillText('PATINETE',w/2,252);
+  g.shadowBlur=0;g.fillStyle='#9fd8ff';g.font='700 20px Nunito,system-ui,sans-serif';g.fillText('Aperte E na vaga',w/2,300);g.strokeStyle='#7dff8a';g.lineWidth=4;g.strokeRect(14,14,w-28,h-28)});
 const signTex=cvTex(320,180,(g,w,h)=>{g.fillStyle='#2b3a2e';g.fillRect(0,0,w,h);g.strokeStyle='#c08a50';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);g.fillStyle='#f6efe0';g.textAlign='center';
   g.font='700 38px Caveat,Nunito,sans-serif';g.fillText('Bem-vindo!',w/2,72);g.font='600 22px Nunito,system-ui,sans-serif';g.fillStyle='#ffd88a';g.fillText('E pra interagir',w/2,118);g.fillText('Enter pro chat',w/2,148)});
 
@@ -79,10 +79,19 @@ const clothTex=cvTex(256,256,(g,w,h)=>{g.fillStyle='#fbf7ef';g.fillRect(0,0,w,h)
 {const plane=(x0,z0,x1,z1,tex=floorTex,rough=.48,sc=2)=>{const geo=new T.PlaneGeometry(x1-x0,z1-z0);geo.rotateX(-Math.PI/2);geo.translate((x0+x1)/2,0,(z0+z1)/2);
    const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)/sc,-p.getZ(i)/sc);
    const m=new T.Mesh(geo,new T.MeshStandardMaterial({map:tex,roughness:rough,metalness:0,envMapIntensity:.6}));m.position.y=.004;m.receiveShadow=true;scene.add(m)};
- plane(19,1,32,15);plane(32,8,39,15);
- plane(13,1,18,7,cafeTex,.22,2);plane(13,8,19,15,concTex,.32,3);plane(33,1,39,7,raisedTex,.4,2);
+ plane(19,1,32,15);plane(32,1,39,15);   // o canto NE (antiga sala de switches) agora é escritório: mesmo piso de madeira
+ plane(13,1,18,7,cafeTex,.22,2);
+ // estação de patinetes: asfalto em pixel art com vagas pintadas e ciclofaixa verde (textura única pra sala toda)
+ {const PX=32,c=document.createElement('canvas');c.width=6*PX;c.height=7*PX;const g=c.getContext('2d'),r=rnd(33),f=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  f('#4a4f58',0,0,c.width,c.height);for(let i=0;i<900;i++)f(r()<.5?'#555a64':'#40444c',r()*c.width|0,r()*c.height|0,2,2);
+  for(let k=0;k<=4;k++)f('#f4f4f0',(1+k)*PX-1,2,2,PX-4);f('#f4f4f0',PX,PX-3,4*PX,2);                    // vagas das 4 docas
+  for(let k=0;k<4;k++){const x=(1+k)*PX+10,y=PX+6;f('#7dff8a',x,y,12,3);f('#7dff8a',x+5,y-4,2,4)}          // setinha "vaga" verde
+  f('#2f9e55',2.5*PX,PX+12,PX*1.1,c.height-PX-12);for(let y=PX+16;y<c.height-6;y+=14)f('#e8f5e9',2.5*PX+PX*.55-1,y,2,7);   // ciclofaixa
+  const sx=2.5*PX+8,sy=4*PX;f('#e8f5e9',sx,sy+14,18,3);f('#e8f5e9',sx+14,sy,3,16);f('#e8f5e9',sx+11,sy,8,3);f('#e8f5e9',sx-1,sy+17,4,4);f('#e8f5e9',sx+15,sy+17,4,4);   // desenho do patinete no chão
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;
+  const geo=new T.PlaneGeometry(6,7);geo.rotateX(-Math.PI/2);const m=new T.Mesh(geo,new T.MeshStandardMaterial({map:t,roughness:.85}));m.position.set(16,.004,11.5);m.receiveShadow=true;scene.add(m)}
  // portas: o piso continua por baixo do batente
- plane(18,3,19,5);plane(35,7,36,8,raisedTex,.4,2);plane(12,11,13,13,concTex,.32,3);
+ plane(18,3,19,5);
  // ripas verticais de madeira na parede norte (atrás dos quadros e das TVs)
  const n=Math.floor((32-19)/.1),slat=new T.InstancedMesh(BOX,new T.MeshStandardMaterial({map:woodTex,color:lin('#c48a55'),roughness:.55}),n),mt=new T.Matrix4();
  for(let i=0;i<n;i++){mt.makeScale(.062,2.26,.03);mt.setPosition(19.05+i*.1,1.13,1.016);slat.setMatrixAt(i,mt)}
@@ -135,7 +144,12 @@ const CM={};const col=(c,e,ro=.65,me=0)=>{const k=c+'|'+(e||0)+'|'+ro+'|'+me;ret
 const bx=(g,x,y,z,w,h,d,c,o={})=>box(g,col(c,o.e,o.ro,o.me),x,y,z,w,h,d,o);
 function padNeon(g){for(const [x,z,w,d] of [[0,-.42,.84,.03],[0,.42,.84,.03],[-.42,0,.03,.84],[.42,0,.03,.84]])bx(g,x,.006,z,w,.008,d,'#5be0ff',{e:1,shadow:false})}
 function buildVeiculo(o){const g=new T.Group(),v=o.v;padNeon(g);
-  if(v==='P'){bx(g,0,0,0,.9,.05,.5,'#5a5f6c');bx(g,0,0,-.2,.9,.35,.05,'#5a5f6c');for(const dx of [-.22,.22]){bx(g,dx,.05,0,.12,.03,.5,'#2f7de1');bx(g,dx,0,.22,.05,.08,.08,'#22202a');bx(g,dx,0,-.22,.05,.08,.08,'#22202a');bx(g,dx,.05,.2,.03,.75,.03,'#c9ccd4');bx(g,dx,.8,.2,.3,.03,.03,'#22202a')}}
+  if(v==='P'){const C=['#7ed957','#1ec8c8','#ff9a2e','#9b6bff'][Math.abs(o.x*7+o.y*3)%4];   // patinete de aluguel encaixado no carregador
+    bx(g,0,0,-.36,.34,.08,.2,'#2b2d36');bx(g,0,.08,-.38,.16,1.0,.12,'#e8eaee',{round:true});bx(g,0,.86,-.31,.14,.2,.02,'#14161c');bx(g,0,.9,-.3,.1,.12,.01,'#7dff8a',{e:1,shadow:false});bx(g,0,1.08,-.38,.2,.05,.16,C);   // carregador com telinha
+    bx(g,0,.06,.02,.16,.05,.72,C,{round:true});bx(g,0,.11,.02,.13,.01,.6,'#22242b');   // prancha
+    for(const z of [-.32,.36])bx(g,0,0,z,.06,.14,.14,'#1b1c22');
+    const st=bx(g,0,.08,-.3,.04,.82,.04,'#2b2d36');bx(g,0,.88,-.3,.42,.035,.035,'#2b2d36');for(const sx of [-.21,.21])bx(g,sx,.875,-.3,.07,.045,.045,'#14161c');bx(g,0,.84,-.27,.08,.05,.03,C);   // guidão
+    bx(g,0,.0,-.3,.02,.1,.02,'#7dff8a',{e:1,shadow:false})}
   else if(v==='('){bx(g,0,0,-.4,.9,1.7,.08,'#c08a50');bx(g,0,.25,-.34,.24,1.1,.03,'#c8955c');bx(g,0,.25,-.32,.22,1.06,.01,'#2b2b30');for(const z2 of [.45,1.15])for(const sx of [-.09,.09])bx(g,sx,z2,-.3,.05,.05,.05,z2>1?'#5be0ff':'#ff6b8a')}
   else if(v===')'){bx(g,0,0,0,.8,.5,.5,'#e8e8ec');bx(g,0,.5,0,.84,.04,.54,'#9aa1b2');bx(g,0,.54,0,.5,.07,.16,'#f4f4f0');for(const sx of [-.24,.24])mesh(CYL,col('#22202a'),g,sx,.6,0,.07,.08,.07);bx(g,0,.02,0,.9,.02,.6,'#5be0ff',{e:1,shadow:false})}
   else{for(let k=0;k<3;k++){bx(g,0,.25+k*.45,-.2,.9,.04,.5,'#9aa1b2');for(let m2=0;m2<2;m2++){const c2=['#ffb3c7','#9fd8ff','#ffe28a'][k];bx(g,-.2+m2*.4,.29+k*.45,-.2,.13,.12,.22,c2,{round:true});bx(g,-.2+m2*.4,.29+k*.45,-.08,.12,.03,.05,'#f4f4f0')}}for(const sx of [-.44,.44])bx(g,sx,0,-.2,.04,1.4,.04,'#7d8290')}
@@ -256,7 +270,7 @@ function onDown(e){if(!E.on||e.button>0)return;lastEv=e;
   e.preventDefault();e.stopImmediatePropagation();
   freeSeat(o);E.from=[o.x,o.y,o.r];(o.k==='lib'?unstampX:movUnstamp)(o);E.held=o;E.r=o.r;document.body.classList.add('holding');msg('Pegou: '+nm(o)+'. Clique onde quer soltar.'+(o.k==='lib'?' Delete apaga.':''));aim(e)}
 const nm=o=>o.k==='lib'?o.nm:NAME[o.k];
-const NAME={mesa:'mesa',cadeira:'cadeira',planta:'planta',totem:'totem de anúncio',placa:'placa de boas-vindas',veiculo:'veículo',estante:'estante de switches',poste:'poste de luz',cesta:'cesta de piquenique',
+const NAME={mesa:'mesa',cadeira:'cadeira',planta:'planta',totem:'totem da estação',placa:'placa de boas-vindas',veiculo:'veículo',estante:'estante de switches',poste:'poste de luz',cesta:'cesta de piquenique',
   toalha:'toalha de piquenique',banco:'banco',sofa:'sofá',pufe:'pufe',poltrona:'poltrona',caixote:'caixote',pneus:'pilha de pneus',sacos:'sacos de areia',barricada:'barricada'};
 function drop(){const o=E.held;if(!o)return;if(!E.ok){msg('Não cabe aí: precisa ser chão livre, sem parede, móvel ou gente em cima.');return}
   o.x=E.x;o.y=E.y;o.r=E.r;(o.k==='lib'?stampX:movStamp)(o);place(o);if(o.k==='poste')lampsSync();E.held=null;document.body.classList.remove('holding');mark.visible=false;
