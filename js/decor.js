@@ -151,10 +151,10 @@ function buildBanco(){const g=new T.Group();const m=libMesh('k_benchCushion',.94
 function buildSofa(){const g=new T.Group();let m=realMesh('k_GlamVelvetSofa',2.9,.82,.95);if(!m)m=libMesh('couch_pillows',3,.85,.95);if(m){m.position.z=-.1;g.add(m);return g}
   bx(g,0,0,-.05,2.9,.3,.85,'#c4683f',{round:true});bx(g,0,0,-.38,2.9,.75,.2,'#a9532f',{round:true});return g}
 function buildPufe(o){const g=new T.Group();const m=realMesh('k_SpecularSilkPouf',.6,.3,.6);if(m){m.rotation.y=o.x+o.y;g.add(m);return g}mesh(ICO,col('#ffb3c7'),g,0,.17,0,.36,.2,.36);return g}
-function buildPoltrona(){const g=new T.Group(),f='#5b5f68',d='#202126',p='#2c2e34';
+function buildPoltrona(){const g=new T.Group(),f='#ff8fb1',d='#8a3a52',p='#e8618f';   // poltrona fofa: veludo rosa
   bx(g,0,0,0,.5,.12,.46,d);bx(g,0,.12,.02,.48,.26,.44,p);bx(g,0,.34,.04,.46,.1,.44,f,{round:true,ro:.95});   // base e assento
-  const bk=new T.Group();bk.position.set(0,.36,-.19);bk.rotation.x=-.16;g.add(bk);bx(bk,0,0,0,.48,.66,.12,f,{round:true,ro:.95});bx(bk,0,.04,.065,.4,.5,.02,'#666a73',{ro:.95});
-  for(const sx of [-.27,.27]){bx(g,sx,0,0,.07,.5,.46,d,{ro:.5});bx(g,sx,.5,.03,.09,.04,.5,'#111216',{round:true,ro:.4});mesh(CYL,col('#0c0c0f',0,.4),g,sx,.53,.24,.04,.02,.04)}
+  const bk=new T.Group();bk.position.set(0,.36,-.19);bk.rotation.x=-.16;g.add(bk);bx(bk,0,0,0,.48,.66,.12,f,{round:true,ro:.95});bx(bk,0,.04,.065,.4,.5,.02,'#ffb3c9',{ro:.95});
+  for(const sx of [-.27,.27]){bx(g,sx,0,0,.07,.5,.46,d,{ro:.5});bx(g,sx,.5,.03,.09,.04,.5,'#ffe08a',{round:true,ro:.4});mesh(CYL,col('#fff6ea',0,.4),g,sx,.53,.24,.04,.02,.04)}
   return g}
 function buildCaixote(o){const g=new T.Group();const m=realMesh('wooden_crate_01',.82,.62,.82);if(m){m.rotation.y=(o.x*.37)%.4;g.add(m);if((o.x+o.y)%2){const m2=realMesh('wooden_crate_01',.6,.45,.6);m2.position.y=.62;m2.rotation.y=.5;g.add(m2)}return g}
   bx(g,0,0,0,.82,.62,.82,'#a8743f');bx(g,0,.62,0,.84,.04,.84,'#8a5a2e');return g}

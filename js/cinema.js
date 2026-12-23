@@ -11,11 +11,11 @@ const cvTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.he
 const X0=38,X1=51,Z0=17,Z1=30,H=2.38;   // sala inteira, só poltronas
 
 // cortina vermelha pregueada
-const curtain=cvTex(256,64,(g,w,h)=>{for(let x=0;x<w;x++){const f=.5+.5*Math.sin(x/w*Math.PI*2*6);const v=.55+.45*Math.pow(f,1.4);g.fillStyle=`rgb(${120*v+18|0},${14*v+4|0},${18*v+6|0})`;g.fillRect(x,0,1,h)}});
+const curtain=cvTex(256,64,(g,w,h)=>{for(let x=0;x<w;x++){const f=.5+.5*Math.sin(x/w*Math.PI*2*6);const v=.55+.45*Math.pow(f,1.4);g.fillStyle=`rgb(${150*v+70|0},${40*v+28|0},${62*v+44|0})`;g.fillRect(x,0,1,h)}});
 curtain.repeat.set(1.6,1);
 // forro de placas escuras
-const tiles=cvTex(256,256,(g,w,h)=>{g.fillStyle='#2a2522';g.fillRect(0,0,w,h);for(let k=0;k<1800;k++){g.fillStyle=`rgba(${Math.random()<.5?255:0},${Math.random()<.5?255:0},200,${Math.random()*.035})`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}
-  g.fillStyle='#16120f';g.fillRect(0,0,w,4);g.fillRect(0,0,4,h)});
+const tiles=cvTex(256,256,(g,w,h)=>{g.fillStyle='#4a3348';g.fillRect(0,0,w,h);for(let k=0;k<1800;k++){g.fillStyle=`rgba(${Math.random()<.5?255:0},${Math.random()<.5?255:0},200,${Math.random()*.035})`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+  g.fillStyle='#3a2638';g.fillRect(0,0,w,4);g.fillRect(0,0,4,h)});
 // brilho da arandela na cortina (some/aparece com o modo de luz)
 const glow=cvTex(64,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,2,w/2,h/2,h/2);gr.addColorStop(0,'rgba(255,190,120,1)');gr.addColorStop(.35,'rgba(255,140,70,.45)');gr.addColorStop(1,'rgba(255,120,60,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)});
 glow.wrapS=glow.wrapT=T.ClampToEdgeWrapping;
@@ -31,7 +31,7 @@ add(wN,curM,(X0+X1)/2,LABY+H/2,Z0+.03,0);add(wN,curM,(X0+X1)/2,LABY+H/2,Z1-.03,M
   // grelhas de ar-condicionado
   const vm=new T.MeshStandardMaterial({color:lin('#4a4743'),roughness:.6});for(const [x,z] of [[45.5,20],[48.5,26],[41,24],[39.5,20],[43,27]]){const v=add(new T.BoxGeometry(.7,.03,.4),vm,x,LABY+2.355,z)}}
 // pilares escuros com arandela (as luzes de verdade estão em LT.cine)
-const pil=new T.MeshStandardMaterial({color:lin('#141416'),roughness:.5}),lampM=new T.MeshStandardMaterial({color:lin('#fff1dc'),emissive:lin('#ffcf9a'),emissiveIntensity:2.4,roughness:.4});
+const pil=new T.MeshStandardMaterial({color:lin('#5a2f45'),roughness:.5}),lampM=new T.MeshStandardMaterial({color:lin('#fff1dc'),emissive:lin('#ffcf9a'),emissiveIntensity:2.4,roughness:.4});
 const glowM=new T.MeshBasicMaterial({map:glow,transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.85,toneMapped:false});
 const sconces=[];
 for(const x of [39.4,41.9,44.4,46.9,49.4])for(const [z,s] of [[Z0,1],[Z1,-1]]){
@@ -39,7 +39,7 @@ for(const x of [39.4,41.9,44.4,46.9,49.4])for(const [z,s] of [[Z0,1],[Z1,-1]]){
   const l=add(new T.BoxGeometry(.12,.3,.08),lampM,x,LABY+1.45,z+s*.11);
   const g=add(new T.PlaneGeometry(.75,1.5),glowM,x,LABY+1.45,z+s*.075,s>0?0:Math.PI);g.renderOrder=3;sconces.push(l)}
 // degraus das fileiras de trás, com luzinha de degrau
-{const rm=new T.MeshStandardMaterial({color:lin('#4a2228'),roughness:.97}),led=new T.MeshStandardMaterial({color:lin('#ffb36b'),emissive:lin('#ffb36b'),emissiveIntensity:1.6});
+{const rm=new T.MeshStandardMaterial({color:lin('#8a3a52'),roughness:.97}),led=new T.MeshStandardMaterial({color:lin('#ffb36b'),emissive:lin('#ffb36b'),emissiveIntensity:1.6});
   const rise=W.CINE_RISE;for(const [x,h] of Object.entries(rise))for(const [z0,z1] of [[18,23],[25,30]]){
     const b=add(new T.BoxGeometry(1,h,z1-z0),rm,+x+.5,LABY+h/2,(z0+z1)/2);b.castShadow=false;
     add(new T.BoxGeometry(.02,.02,z1-z0-.1),led,+x+1.005,LABY+h-.03,(z0+z1)/2)}}
