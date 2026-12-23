@@ -117,7 +117,7 @@ const gf=sec('graf');gf.innerHTML='<h3>Qualidade</h3><div class="row"><button cl
 const gfxN=()=>{const G=W.GFX,n={alto:'alto',leve:'leve',min:'super leve'};$('#cwGfxN').textContent='Agora: '+(n[G&&G.q]||'alto');for(const [id,q] of [['cwGfxA','alto'],['cwGfxL','leve'],['cwGfxM','min']])$('#'+id).classList.toggle('on',!!G&&G.q===q)};
 $('#cwGfxA').onclick=()=>{W.gfxSet('alto',true);gfxN()};$('#cwGfxL').onclick=()=>{W.gfxSet('leve',true);gfxN()};$('#cwGfxM').onclick=()=>{W.gfxSet('min',true);gfxN()};
 // personagens pixelados
-{const d=document.createElement('div');d.innerHTML='<h3>Personagens pixelados</h3><label class="tg2"><input type="checkbox" id="cwPixOn"> Desenhar os personagens e pets em pixel art</label><div class="row" id="cwPixK"></div><p class="mnote">Tamanho do pixel: quanto maior, mais "retrô". O cenário continua normal.</p>';gf.append(d);
+{const d=document.createElement('div');d.innerHTML='<h3>Pixel art</h3><label class="tg2"><input type="checkbox" id="cwPixOn"> Desenhar o jogo inteiro em pixel art</label><div class="row" id="cwPixK"></div><p class="mnote">Tamanho do pixel: quanto maior, mais retrô (e mais leve pro computador).</p>';gf.append(d);
  const sync=()=>{const P=window.cwPix&&window.cwPix.get();if(!P)return;$('#cwPixOn').checked=P.on;[...$('#cwPixK').children].forEach(b=>b.classList.toggle('on',+b.dataset.k===P.k))};
  [[2,'Fino'],[3,'Médio'],[4,'Grosso'],[5,'Bem retrô']].forEach(([k,l])=>{const b=document.createElement('button');b.className='mbtn';b.dataset.k=k;b.textContent=l;b.onclick=()=>{window.cwPix.set(null,k);sync()};$('#cwPixK').append(b)});
  $('#cwPixOn').onchange=e=>{window.cwPix.set(e.target.checked);sync()};window.addEventListener('cw-menu-open',sync);setTimeout(sync,1500)}

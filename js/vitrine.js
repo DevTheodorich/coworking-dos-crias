@@ -22,7 +22,8 @@ function list(){const m=(W.CVS&&W.CVS.map)||{},out=[];
   out.sort((a,b)=>(b.on-a.on));return out}
 
 /* ---------- painel 3D ---------- */
-const PX=9.5,PZ=10.5,PWID=2.9,PHGT=1.7,PY=1.32;
+let PX=9.5,PZ=10.5;{const m=W.map,xs=[];if(m)for(let y=-(W.NORTH||24);y<(W.MH||42);y++)for(let x=0;x<(W.MW||52);x++)if(m[y]&&m[y][x]==='@'){xs.push(x);PZ=y+.5}if(xs.length)PX=(Math.min(...xs)+Math.max(...xs))/2+.5}
+const PWID=2.9,PHGT=1.7,PY=1.32;
 const cv=document.createElement('canvas');cv.width=1536;cv.height=900;const g=cv.getContext('2d');
 const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
 const lin=c=>new T.Color(c).convertSRGBToLinear();
